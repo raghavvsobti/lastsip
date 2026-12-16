@@ -1,0 +1,91 @@
+# Content: how the copy maps into the app
+
+## Sources
+
+- **Scope** (what each screen does): the product spec doc, "LastSip: quit alcohol in 7 days, scope of work".
+- **Copy** (every word the user sees): `content/full_scripts_v2.md`, version 2, approved by an independent reviewer. It is committed so the app and its tests always build from the same text.
+
+## The rule
+
+Every user-facing string comes from `content/full_scripts_v2.md` exactly. Nothing is paraphrased. A test enforces it.
+
+## How it is wired
+
+```
+content/full_scripts_v2.md
+   |  node scripts/build-content.mjs        (structure only: headings, tables, **Label:** fields, bullets)
+   v
+src/content/generated/scripts.json
+   |
+   +--> src/content/generated-modules.ts    tables and script blocks, parsed, never retyped:
+   |       badges, push texts (full + private), 17 craving scripts with pauses and
+   |       "Screen:" lines, 8 video scene tables, Home day titles, milestones, timeline
+   |
+   +--> src/content/day0.ts, days.ts, app.ts, after.ts, support.ts
+           screen copy copied verbatim into typed objects (one export per screen)
+```
+
+`src/content/content-fidelity.test.ts` walks every string exported from `src/content` and checks it appears character for character in `full_scripts_v2.md` (bold markers removed). About 1,200 strings are checked on every CI run. Keys that hold identifiers (`id`, `icon`, `tags`, `days`, ...) are skipped.
+
+### Placeholders
+
+Placeholders keep their exact text from the copy, e.g. `Day [day X] free`, and are filled at render time by `fill()` in `src/logic/copy.ts`. The "If empty" rules from the placeholder table in the copy are applied in `src/hooks/use-script-vars.ts` and in the screens (for example `[day X]` = 0 shows "Your first day starts now." on Progress, the reasons strip hides with no reasons, `[buddy name]` falls back to "my buddy").
+
+### Source tags
+
+Tags such as `[NHS]` or `[WHO 2023]` are never shown inline and never spoken. `stripSources()` removes them from the text and `<SourceLinks>` shows them as "Source: NHS" links under the card. The link targets live in `src/config/sources.ts` and must be replaced by the medical advisor with the exact page for each of the 35 facts before launch.
+
+### Pauses and spoken lines
+
+Craving scripts are parsed into segments with their pauses (`(pause)` = 2 s, `(pause 3s)` = 3 s). Spoken text never contains personal data or source tags (tested in `src/logic/scripts.test.ts`). Personal data appears only in the on-screen "Screen:" lines.
+
+### Recent copy additions
+
+- Profile "Badges" row (`[earned] of 13 earned`) and the Badges screen (title, section headings, "In [N] days" locked label): `app.profile.rows.badges`, `generated.badgesScreen`, route `src/app/badges.tsx`.
+- Home reasons strip with two reasons, one reason, or hidden: `reasonsStrip()` in `src/logic/copy.ts` (tested).
+
+## Where each part of the copy lives
+
+| Copy section | Module | Screen / route |
+|---|---|---|
+| Day 0 (0.0a to 0.7) | `day0.ts` | `src/app/age.tsx`, `consent.tsx`, lesson steps in `screens/lesson/day0-steps.tsx` |
+| Days 1 to 7 | `days.ts`, video tables in `generated-modules.ts` | `screens/lesson/day-steps.tsx`, `day7-steps.tsx`, `day7-closed.tsx` |
+| Home, lesson list, SOS, Community, Profile, clinic list | `app.ts` | `screens/home.tsx`, `app/day/[day].tsx`, `app/sos.tsx`, tabs |
+| Check-in, Progress, milestones, timeline, Tools, evening plan, slip | `after.ts` | `app/check-in.tsx`, `(tabs)/progress.tsx`, `milestone.tsx`, `timeline.tsx`, `(tabs)/tools.tsx`, `evening-plan.tsx`, `slip.tsx` |
+| Life coach, WhatsApp groups, Emergency | `support.ts` | `app/coach/*`, `app/groups/*`, `unwell.tsx`, `emergency.tsx` |
+| Craving scripts, push notifications, badges | `generated-modules.ts` | `components/script-player.tsx`, `logic/notify-plan.ts`, `app/badges.tsx` |
+
+## Decisions where the copy is silent
+
+- **Continue buttons.** Some screens in the copy have no button after their reply (for example after "Saved. These are your reasons."). The app reuses the nearest approved label: "Next" (from 0.2) to move on, "Close" (0.7) to leave a day-complete screen, "Continue" (0.4a) after "Remind me later" on 0.4b, and "Done" after a tool.
+- **Lesson list labels.** The copy defines six step labels (Video, Read card, Quiz, Write-in, Fact cards, Day complete). Steps with other screen types use the closest one: calculator (4.1) is "Fact cards"; swipe practice (5.2), breathing (6.2), 7.1 and 7.2 are "Read card"; the numbers form, contact form, recorder (6.4) and the promise (7.4) are "Write-in"; 7.0 is "Quiz".
+- **Step minutes** (`src/screens/lesson/steps.ts`) are estimates that keep each day within 20 to 30 minutes; videos use their time labels.
+- **Hangover mornings** (4.1): each answer counts as the middle of its range (0, 2, 6, 12) and "More than 15" counts as 20 (team estimate, like the 0.5 h and 4 h figures).
+- **Money saved and drinks not taken** use all alcohol-free days so far (slips included), so savings never go backwards after a slip. "Days alcohol-free" is the current run.
+- **Check-in "I feel unwell" link** shows on Days 8 to 14, i.e. days free 1 to 7.
+- **Coach check-ins** on Days 14, 30 and 90 are counted from the Day 7 promise (Day 14 = 7 days after it).
+- **Evening card** on Home shows from 2 hours before the usual drinking time until that time.
+- **SOS "Talk to someone now"**: buttons for people who are not set are hidden. Buddy matching has no backend in v1, so "Text my buddy" is hidden; "Play my script again" and "Find a clinic near me" show when no emergency contact is set.
+- **App voice.** Recorded app-voice audio for the scripts does not exist yet, so the device's text-to-speech reads the voice lines (female or male voice picked by name where the device offers one). Replace `ScriptPlayer`'s speech with recorded files when they are ready.
+
+## Strings outside the approved copy (need copy review)
+
+All of them are in `src/content/app-strings.ts` or marked `NOT IN APPROVED COPY` in code:
+
+| Where | Text |
+|---|---|
+| Screen-reader labels | "Back", "Close", "Play script", "SOS: help with a craving now", signature area label, "Day [N] done / locked / today", "Locked", "[N] of 5 stars" |
+| Validation | "Please enter a real date.", "Please pick a time." |
+| Video offline states | "This video needs the internet", offline body, "Videos are not set up in this build yet...", "Try again", "What the video says" |
+| Calls | "Calls are not available on this device. Please dial [number]." |
+| OS permission prompts (`app.config.ts`) | microphone and contacts permission texts |
+| Android notification channel | "Reminders" |
+| Small composed labels | step counters such as "2 / 7", date field hints "DD", "MM", "YYYY", "Call 998" on the empty clinic list, the "LastSip" name on a share card when the user ticks the box |
+
+## Changing copy
+
+1. Change `content/full_scripts_v2.md` (after review).
+2. Run `node scripts/build-content.mjs` if a table, script, heading or push text changed.
+3. Update the matching string in `src/content/*.ts` if it is hand-copied.
+4. Run `npm test`. The fidelity test fails on any string that no longer matches the approved file.
+5. Copy-only changes can ship over the air (docs/OTA.md).

@@ -13,8 +13,8 @@ export const VIDEO_FILES: Record<VideoId, { file: string; poster: number | null 
   mornings: { file: 'Day4_The_lost_mornings.mp4', poster: require('@/assets/posters/Day4_The_lost_mornings_poster.jpg') },
   wave: { file: 'Day6_Ride_the_wave.mp4', poster: require('@/assets/posters/Day6_Ride_the_wave_poster.jpg') },
   lastSip: { file: 'Day7_The_last_sip.mp4', poster: require('@/assets/posters/Day7_The_last_sip_poster.jpg') },
-  // Not rendered yet: the 3-minute no-drink version of 7.3. Upload it under this name.
-  lastSipNoDrink: { file: 'Day7_The_last_sip_no_drink.mp4', poster: require('@/assets/posters/Day7_The_last_sip_poster.jpg') },
+  // The 3-minute no-drink version of 7.3.
+  lastSipNoDrink: { file: 'Day7_The_last_sip_no_drink.mp4', poster: require('@/assets/posters/Day7_The_last_sip_no_drink_poster.jpg') },
   yourScript: { file: 'Day7_Final_script.mp4', poster: require('@/assets/posters/Day7_Final_script_poster.jpg') },
 };
 

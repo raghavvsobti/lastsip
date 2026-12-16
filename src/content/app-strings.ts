@@ -19,7 +19,6 @@ export const pending = {
   },
   validation: {
     dob: 'Please enter a real date.',
-    number: 'Please enter a number.',
     time: 'Please pick a time.',
   },
   video: {
