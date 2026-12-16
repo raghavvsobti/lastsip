@@ -9,6 +9,8 @@ module.exports = defineConfig([
   },
   {
     rules: {
+      // TypeScript checks namespace members; this rule misreads `export *` re-exports.
+      'import/namespace': 'off',
       'no-restricted-imports': [
         'error',
         {
