@@ -56,8 +56,14 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
+/**
+ * Subscribes to the store and applies `selector` during render. The snapshot is
+ * the state object itself, which only changes on setState, so selectors may
+ * safely build new objects.
+ */
 export function useApp<T>(selector: (s: AppState) => T): T {
-  return useSyncExternalStore(subscribe, () => selector(state));
+  const current = useSyncExternalStore(subscribe, getState);
+  return selector(current);
 }
 
 export type { AppState } from './state';
