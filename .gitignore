@@ -1,0 +1,59 @@
+# dependencies
+node_modules/
+
+# Expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# Generated native folders (Continuous Native Generation; CI runs `expo prebuild`)
+/ios
+/android
+
+# Native build output
+.kotlin/
+*.apk
+*.aab
+*.ipa
+*.orig.*
+build/
+
+# Signing material and secrets: never commit these
+*.jks
+*.keystore
+!debug.keystore
+*.p8
+*.p12
+*.key
+*.pem
+*.mobileprovision
+keystore.properties
+google-service-account*.json
+credentials.json
+credentials/
+
+# Env files (use .env.example as the template)
+.env
+.env.*
+!.env.example
+
+# Videos are hosted remotely (see docs/VIDEOS.md). Never commit them.
+*.mp4
+*.mov
+*.m4v
+
+# Metro
+.metro-health-check*
+
+# Logs
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+*.log
+
+# OS / editor
+.DS_Store
+*.tsbuildinfo
+coverage/
+.claude/settings.local.json
