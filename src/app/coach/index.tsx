@@ -11,8 +11,9 @@ import { Txt } from '@/components/text';
 import { currentRegion } from '@/config/countries';
 import { env } from '@/config/env';
 import { support } from '@/content';
+import { useNow } from '@/hooks/use-now';
 import { fill } from '@/logic/copy';
-import { coachService, welcomeMessage } from '@/services/coach';
+import { coachService, dueCoachMessages } from '@/services/coach';
 import { useApp } from '@/store';
 import { radius, spacing, useColors } from '@/theme';
 
@@ -23,7 +24,8 @@ export default function CoachChat() {
   const C = support.coach.chat;
   const messages = useApp((s) => s.coach.messages);
   const [text, setText] = useState('');
-  const all = [{ id: 'welcome', from: 'coach' as const, text: welcomeMessage(), at: 0 }, ...messages];
+  const now = useNow(60_000);
+  const all = [...dueCoachMessages(now), ...messages].sort((a, b) => a.at - b.at);
   return (
     <View style={{ flex: 1, backgroundColor: c.background }}>
       <View style={{ paddingTop: insets.top }}>

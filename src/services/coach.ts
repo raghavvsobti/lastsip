@@ -42,7 +42,30 @@ export const stubCoachService: CoachService = {
 
 export const coachService: CoachService = stubCoachService;
 
-/** The coach's welcome message (sent after Day 0), shown once at the top of the chat. */
-export function welcomeMessage(): string {
-  return fill(support.coach.messages.welcome, { 'first name': getState().firstName ?? 'there', 'coach name': env.coachName });
+/**
+ * The coach's set messages that are due now (welcome after Day 0, Day 3, Day 7,
+ * Day 14, Day 30, Day 90, after a slip). With no backend, the stub shows them
+ * at the top of the chat on the right day.
+ */
+export function dueCoachMessages(now: number): ChatMessage[] {
+  const s = getState();
+  const m = support.coach.messages;
+  const vars = { 'first name': s.firstName ?? 'there', 'coach name': env.coachName };
+  const out: ChatMessage[] = [];
+  const add = (key: keyof typeof m, at: number | undefined) => {
+    if (at !== undefined && at <= now) out.push({ id: `coach-${key}`, from: 'coach', text: fill(m[key], vars), at });
+  };
+  const done = s.program.completedAt;
+  add('welcome', done[0]);
+  add('day3', done[3]);
+  add('day7', done[7]);
+  if (s.freeSince !== undefined) {
+    const DAY = 86_400_000;
+    add('day14', s.freeSince + 7 * DAY);
+    add('day30', s.freeSince + 23 * DAY);
+    add('day90', s.freeSince + 83 * DAY);
+  }
+  const lastSlip = s.slips[s.slips.length - 1];
+  add('slip', lastSlip?.at);
+  return out.sort((a, b) => a.at - b.at);
 }
