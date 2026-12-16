@@ -18,6 +18,8 @@ export const coach = {
     banner: 'Your coach is not a doctor. In an emergency, call [local emergency number].',
   },
   book: {
+    /** Screen-reader label of the calendar button in the chat header (canvas: CoachChat). */
+    entryLabel: 'Book a call',
     title: 'Book a call with [coach name]',
     line: 'Pick a time that suits you.',
     q1: 'How long?',
