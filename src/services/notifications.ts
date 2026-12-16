@@ -62,6 +62,8 @@ export function planFor(s: AppState, now = Date.now()) {
 
 /** Cancels every scheduled notification and schedules the current plan. */
 export async function reschedule(s: AppState): Promise<void> {
+  // Ask for permission only once Day 0 is done, when reminders start to matter.
+  if (s.program.completedAt[0] === undefined) return;
   if (!(await ensurePermission())) return;
   await Notifications.cancelAllScheduledNotificationsAsync();
   for (const n of planFor(s)) {

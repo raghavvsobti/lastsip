@@ -91,6 +91,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-sharing',
     'expo-localization',
     '@react-native-community/datetimepicker',
+    './plugins/with-android-release',
   ],
   experiments: {
     typedRoutes: true,
