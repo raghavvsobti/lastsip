@@ -1,0 +1,61 @@
+name: EAS Update (disabled)
+
+# Publishes an over-the-air update to the "production" channel on every push to main.
+# DISABLED until you finish docs/OTA.md: it only runs when the repository variable
+# EAS_UPDATE_ENABLED is "true" (and needs the EXPO_TOKEN secret and EAS_PROJECT_ID variable).
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: 'Channel to publish to'
+        type: choice
+        options: [preview, production]
+        default: preview
+
+concurrency:
+  group: eas-update-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    if: vars.EAS_UPDATE_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      EAS_PROJECT_ID: ${{ vars.EAS_PROJECT_ID }}
+      EXPO_PUBLIC_VIDEO_BASE_URL: ${{ vars.EXPO_PUBLIC_VIDEO_BASE_URL }}
+      EXPO_PUBLIC_WHATSAPP_INVITE_URL: ${{ vars.EXPO_PUBLIC_WHATSAPP_INVITE_URL }}
+      EXPO_PUBLIC_COACH_NAME: ${{ vars.EXPO_PUBLIC_COACH_NAME }}
+      EXPO_PUBLIC_SHARE_URL: ${{ vars.EXPO_PUBLIC_SHARE_URL }}
+      EXPO_PUBLIC_PRIVACY_URL: ${{ vars.EXPO_PUBLIC_PRIVACY_URL }}
+      EXPO_PUBLIC_DEFAULT_EMERGENCY_NUMBER: ${{ vars.EXPO_PUBLIC_DEFAULT_EMERGENCY_NUMBER || '998' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Install
+        run: npm ci --no-audit --no-fund
+
+      - name: Check before publishing
+        run: npm run check
+
+      - name: Publish update
+        env:
+          CHANNEL: ${{ inputs.channel || 'production' }}
+          MESSAGE: ${{ github.event.head_commit.message || 'Manual update' }}
+        run: eas update --channel "$CHANNEL" --environment "$CHANNEL" --message "$MESSAGE ($GITHUB_SHA)" --non-interactive

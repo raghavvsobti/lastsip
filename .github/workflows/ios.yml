@@ -1,0 +1,114 @@
+name: iOS
+
+# Manual only.
+#  - "EAS build": cloud build on EAS (needs the EXPO_TOKEN secret and the EAS_PROJECT_ID
+#    repository variable; App Store builds also need Apple credentials set up in EAS).
+#  - "Simulator compile check": compiles the app for the iOS Simulator on a macOS
+#    runner. Needs no Apple account and no EAS account.
+
+on:
+  workflow_dispatch:
+    inputs:
+      eas_build:
+        description: 'Run an EAS build for iOS'
+        type: boolean
+        default: true
+      profile:
+        description: 'EAS build profile'
+        type: choice
+        options: [preview, production, development, development-simulator]
+        default: preview
+      simulator_check:
+        description: 'Also compile for the iOS Simulator on a macOS runner (no Apple account needed)'
+        type: boolean
+        default: true
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  EXPO_PUBLIC_VIDEO_BASE_URL: ${{ vars.EXPO_PUBLIC_VIDEO_BASE_URL }}
+  EXPO_PUBLIC_WHATSAPP_INVITE_URL: ${{ vars.EXPO_PUBLIC_WHATSAPP_INVITE_URL }}
+  EXPO_PUBLIC_COACH_NAME: ${{ vars.EXPO_PUBLIC_COACH_NAME }}
+  EXPO_PUBLIC_SHARE_URL: ${{ vars.EXPO_PUBLIC_SHARE_URL }}
+  EXPO_PUBLIC_PRIVACY_URL: ${{ vars.EXPO_PUBLIC_PRIVACY_URL }}
+  EXPO_PUBLIC_DEFAULT_EMERGENCY_NUMBER: ${{ vars.EXPO_PUBLIC_DEFAULT_EMERGENCY_NUMBER || '998' }}
+
+jobs:
+  eas-build:
+    name: EAS build (iOS, ${{ inputs.profile }})
+    if: inputs.eas_build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      EAS_PROJECT_ID: ${{ vars.EAS_PROJECT_ID }}
+    steps:
+      - name: Check EAS setup
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then echo "::error::Add the EXPO_TOKEN repository secret (expo.dev > Account settings > Access tokens). See docs/RELEASE.md."; exit 1; fi
+          if [ -z "$EAS_PROJECT_ID" ]; then echo "::error::Add the EAS_PROJECT_ID repository variable (from 'eas init'). See docs/RELEASE.md."; exit 1; fi
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Install
+        run: npm ci --no-audit --no-fund
+
+      - name: Start EAS build
+        env:
+          PROFILE: ${{ inputs.profile }}
+        run: eas build --platform ios --profile "$PROFILE" --non-interactive --no-wait
+
+  simulator-compile:
+    name: iOS Simulator compile check
+    if: inputs.simulator_check
+    runs-on: macos-15
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci --no-audit --no-fund
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ios/Pods
+            ~/Library/Caches/CocoaPods
+          key: pods-v1-${{ runner.os }}-${{ hashFiles('package-lock.json', 'app.config.ts', 'plugins/**') }}
+
+      - name: Expo prebuild (iOS) and pod install
+        run: npx expo prebuild --platform ios
+
+      - name: xcodebuild for the simulator (no code signing)
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -workspace ios/LastSip.xcworkspace \
+            -scheme LastSip \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO \
+            COMPILER_INDEX_STORE_ENABLE=NO \
+            build | tail -n 80
