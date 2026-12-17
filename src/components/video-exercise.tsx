@@ -6,7 +6,7 @@ import { useVideoPlayer, VideoView, type VideoPlayer } from 'expo-video';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { VIDEO_FILES, videoUrl } from '@/config/videos';
+import { VIDEO_FILES, videoSource } from '@/config/videos';
 import { generated, days } from '@/content';
 import { pending } from '@/content/app-strings';
 import type { VideoId } from '@/content/generated-modules';
@@ -49,7 +49,9 @@ function sceneTimes(scenes: { seconds: number }[]) {
 export function VideoExercise({ id, vars, onDone, ownRecordingUri }: Props) {
   const c = useColors();
   const copy = generated.videoCopies[id];
-  const url = videoUrl(id);
+  const source = videoSource(id);
+  // Bundled videos play offline. Only a remote URL needs the network.
+  const url = typeof source === 'string' ? source : null;
   const net = useNetworkState();
   const offline = net.isInternetReachable === false || net.isConnected === false;
   const [failed, setFailed] = useState(false);
@@ -58,7 +60,7 @@ export function VideoExercise({ id, vars, onDone, ownRecordingUri }: Props) {
   const times = useMemo(() => sceneTimes(copy.scenes), [copy.scenes]);
   const voicePlayer = useRef<AudioPlayer | null>(null);
 
-  const player = useVideoPlayer(url && !offline ? url : null, (p) => {
+  const player = useVideoPlayer(url && offline ? null : source, (p) => {
     p.timeUpdateEventInterval = 0.5;
   });
 
@@ -90,7 +92,7 @@ export function VideoExercise({ id, vars, onDone, ownRecordingUri }: Props) {
           .filter((part) => !/\[[^\]]+\]/.test(part))
       : [];
 
-  const unavailable = !url || offline || failed;
+  const unavailable = (url !== null && offline) || failed;
   const poster = VIDEO_FILES[id].poster;
 
   return (
@@ -117,18 +119,16 @@ export function VideoExercise({ id, vars, onDone, ownRecordingUri }: Props) {
                 {pending.video.offlineTitle}
               </Txt>
               <Txt variant="callout" tone="onHero">
-                {url ? pending.video.offlineBody : pending.video.notConfigured}
+                {pending.video.offlineBody}
               </Txt>
-              {url ? (
-                <Button
-                  title={pending.video.retry}
-                  variant="secondary"
-                  onPress={() => {
-                    setFailed(false);
-                    player.replace(url);
-                  }}
-                />
-              ) : null}
+              <Button
+                title={pending.video.retry}
+                variant="secondary"
+                onPress={() => {
+                  setFailed(false);
+                  player.replace(source);
+                }}
+              />
             </View>
           </>
         ) : (

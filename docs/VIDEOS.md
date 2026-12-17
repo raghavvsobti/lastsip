@@ -1,6 +1,14 @@
 # Lesson videos
 
-The eight lesson videos (about 100 MB, 1080 x 1920, H.264 + AAC) are **not** in git and not bundled in the app. The app streams them with `expo-video` from a base URL you host. Only the poster frames are committed (`assets/posters/*.jpg`, compressed to 720 px wide, about 35 KB each) and used as thumbnails and offline placeholders.
+The eight lesson videos are **bundled in the app** from `assets/videos/` (720 x 1280, H.264 CRF 30, mono AAC 64k, about 23 MB in total), so they play offline with no hosting needed. Posters (`assets/posters/*.jpg`) are bundled too.
+
+Optional: set `EXPO_PUBLIC_VIDEO_BASE_URL` to stream full-quality versions from a host instead (steps below). When it is set, the app uses the remote files and the bundled ones are only used if you remove the variable.
+
+To refresh a bundled video, compress it the same way and replace the file in `assets/videos/` (new build or OTA update):
+
+```bash
+ffmpeg -i in.mp4 -vf scale=720:1280 -c:v libx264 -preset veryfast -crf 30 -tune animation -pix_fmt yuv420p -c:a aac -b:a 64k -ac 1 -movflags +faststart assets/videos/Day1_The_trap.mp4
+```
 
 ## File names the app expects
 

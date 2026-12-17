@@ -38,8 +38,9 @@ credentials/
 .env.*
 !.env.example
 
-# Videos are hosted remotely (see docs/VIDEOS.md). Never commit them.
+# Lesson videos are bundled from assets/videos (compressed, about 23 MB). Other video files stay out.
 *.mp4
+!assets/videos/*.mp4
 *.mov
 *.m4v
 
