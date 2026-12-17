@@ -9,7 +9,7 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { useColorScheme, View } from 'react-native';
+import { Text, useColorScheme, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { pending } from '@/content/app-strings';
@@ -18,6 +18,22 @@ import { retryStorage, useApp, useStorageFailure } from '@/store';
 import { palette, spacing } from '@/theme';
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
+// Never leave the user on the splash screen: hide it after 5 s whatever happens.
+setTimeout(() => void SplashScreen.hideAsync().catch(() => undefined), 5000);
+
+/** Shown if a screen fails to draw, instead of a frozen splash screen. */
+export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Promise<void> }) {
+  useEffect(() => {
+    void SplashScreen.hideAsync().catch(() => undefined);
+  }, []);
+  return (
+    <View style={{ flex: 1, justifyContent: 'center', padding: spacing.lg, gap: spacing.md, backgroundColor: palette.light.background }}>
+      <Text style={{ fontSize: 20, fontWeight: '600', color: palette.light.text }}>Something went wrong</Text>
+      <Text selectable style={{ fontSize: 13, color: palette.light.text }}>{String(error?.message ?? error)}</Text>
+      <Button title="Try again" onPress={() => void retry()} />
+    </View>
+  );
+}
 
 export default function RootLayout() {
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';

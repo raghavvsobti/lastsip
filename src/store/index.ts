@@ -41,6 +41,8 @@ function hydrate(): AppState {
       triggers: list(parsed.triggers).filter((v) => typeof v === 'string'),
       checkIns: list(parsed.checkIns),
       slips: list(parsed.slips),
+      diary: list(parsed.diary),
+      crisisOpenedAt: list(parsed.crisisOpenedAt),
       milestonesSeen: list(parsed.milestonesSeen),
       buddy: parsed.buddy ?? base.buddy,
       program: {
