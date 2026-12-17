@@ -12,7 +12,7 @@ import { useApp } from '@/store';
 import { derive } from '@/store/derived';
 import { radius, shadows, spacing, useColors } from '@/theme';
 
-/** Body healing timeline: wins grouped by time, newest group first, with countdowns. */
+/** Body healing timeline: wins grouped by time, earliest first, with countdowns. */
 export default function Timeline() {
   const c = useColors();
   const { width, fontScale } = useWindowDimensions();

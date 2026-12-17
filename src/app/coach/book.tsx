@@ -73,7 +73,7 @@ export default function BookCall() {
           <Txt variant="heading" accessibilityRole="header">{B.q2}</Txt>
           <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
             {dayList.map((t, i) => (
-              <View key={t} style={{ minWidth: '30%', flexGrow: 1 }}>
+              <View key={t} style={{ minWidth: '45%', flexGrow: 1 }}>
                 <Choice label={fmtDay(t)} selected={dayIdx === i} onPress={() => setDayIdx(i)} />
               </View>
             ))}
@@ -81,7 +81,7 @@ export default function BookCall() {
           <Txt variant="heading" accessibilityRole="header">{B.q3}</Txt>
           <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
             {SLOTS.map((m) => (
-              <View key={m} style={{ minWidth: '30%', flexGrow: 1 }}>
+              <View key={m} style={{ minWidth: '45%', flexGrow: 1 }}>
                 <Choice label={fmtTime(m)} selected={slot === m} onPress={() => setSlot(m)} />
               </View>
             ))}

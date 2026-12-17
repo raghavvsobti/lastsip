@@ -90,10 +90,10 @@ describe('healing timeline unlocks', () => {
     expect(winState(wins[3], 10, 1)).toEqual({ reached: false, inDays: 13 });
   });
 
-  it('groups wins by time, newest group first', () => {
+  it('groups wins by time, earliest first (the order the body heals)', () => {
     const groups = groupWins(wins);
-    expect(groups.map((g) => g.when)).toEqual(['1 month', '2 weeks', '1 week', '3 days', '1 day']);
-    expect(groups[0].wins).toHaveLength(2);
+    expect(groups.map((g) => g.when)).toEqual(['1 day', '3 days', '1 week', '2 weeks', '1 month']);
+    expect(groups[groups.length - 1].wins).toHaveLength(2);
   });
 
   it('returns null when every win is reached', () => {

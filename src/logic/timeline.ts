@@ -33,7 +33,7 @@ export function groupWins<T extends WinLike & { when: string }>(wins: readonly T
     g.wins.push(w);
     groups.set(w.when, g);
   }
-  return [...groups.values()].sort((a, b) => b.days - a.days);
+  return [...groups.values()].sort((a, b) => a.days - b.days);
 }
 
 export const MILESTONE_DAYS = [1, 3, 7, 30, 90, 365] as const;
