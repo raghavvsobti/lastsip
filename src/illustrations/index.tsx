@@ -1,7 +1,7 @@
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 
-import { ThemeArt, type ArtKey } from '@/components/theme-art';
+import { ThemeArt } from '@/components/theme-art';
 import type { ProgramDay } from '@/logic/program';
 
 import * as art from './canvas';
@@ -11,13 +11,13 @@ export { art };
 
 // Preserve the original aspect ratios so changing a design does not shift
 // the lesson scroll position. Instructional scenes keep their original art.
-const themedBanners: Partial<Record<keyof typeof art, ArtKey>> = {
+const themedBanners: Partial<Record<keyof typeof art, 'home' | 'wave' | 'start'>> = {
   welcome: 'start',
   today: 'home',
-  safe: 'guide',
-  myth: 'moon',
-  money: 'savings',
-  getReady: 'flower',
+  safe: 'start',
+  myth: 'wave',
+  money: 'home',
+  getReady: 'start',
   sos: 'wave',
   celebration: 'home',
   lessonHeader: 'home',

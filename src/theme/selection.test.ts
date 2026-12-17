@@ -31,3 +31,13 @@ it.each(Object.keys(themes) as ThemeId[])('restores %s after consent and clears 
 it.each([null, undefined, 'unknown', 'constructor', {}, 4])('defaults to Harbour for %p', (value) => {
   expect(resolveTheme(value)).toBe('harbour');
 });
+
+it('follows brightness only without a saved choice', () => {
+  expect(resolveTheme(undefined, 'dark')).toBe('nocturne');
+  expect(resolveTheme(undefined, 'light')).toBe('harbour');
+  expect(resolveTheme('unknown', 'dark')).toBe('harbour');
+  for (const id of Object.keys(themes)) {
+    expect(resolveTheme(id, 'dark')).toBe(id);
+    expect(resolveTheme(id, 'light')).toBe(id);
+  }
+});

@@ -11,7 +11,7 @@ The six designs are equal parts of the product. Build features once, then verify
 | bloom | Blush and plum | Nunito and Inter | Floral illustration |
 | grove | Mint and cobalt | Space Grotesk and DM Sans | Paired tiles |
 
-Use the picker on the age screen or Profile. Harbour is the fallback for new, old or unknown settings. The selection is independent of system brightness. Nocturne and Pulse are dark. The age screen can preview without writing. Consent saves the selection with local app state. Changing appearance must leave navigation, inputs, progress and safety gates intact. Deleting all data clears the selection.
+Use the picker on the age screen or Profile. Without a saved preference the app follows system brightness, using Nocturne for dark and Harbour for light. Explicitly selecting a theme pins it, including when tapping the active default. Unrecognized saved IDs fall back to Harbour. Nocturne and Pulse are dark. The age screen can preview without writing. Consent saves the selection with local app state. Changing appearance must leave navigation, inputs, progress and safety gates intact. Deleting all data clears the selection.
 
 ## Implementation
 
@@ -24,3 +24,7 @@ Use the picker on the age screen or Profile. Harbour is the fallback for new, ol
 1. Run npm run check and both platform exports. Extend the parameterized tests for new layout variants and contrast pairs.
 2. On Android and iOS, exercise the affected flow in all six designs. Check small screens, enlarged text, screen reader labels, reduced motion, loading and errors. Check pressed, disabled and selected controls, SOS, native dialogs and system bars on both bright and dark device settings.
 3. Switch in Profile, restart offline, confirm persistence and unchanged progress, then delete data and confirm the default. Verify a pre-consent preview leaves storage empty. Record actual coverage and gaps in the PR.
+
+## Artwork
+
+See [image credits](../assets/themes/CREDITS.md). Reserve the wide home, wave and start assets for full-width image slots. Keep the smaller square assets for badges and icons.

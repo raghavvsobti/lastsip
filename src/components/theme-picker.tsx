@@ -83,8 +83,8 @@ export function ThemePicker({ compact = false }: { compact?: boolean }) {
                 accessibilityLabel={copy.names[id]}
                 accessibilityState={{ checked: selected }}
                 onPress={() => {
-                  if (selected) return;
-                  haptics.select();
+                  // Tapping the automatic default pins it across system changes.
+                  if (!selected) haptics.select();
                   setThemeId(id);
                 }}
                 style={{

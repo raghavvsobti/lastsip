@@ -183,3 +183,14 @@ describe('Tabs and safety screens', () => {
     }
   });
 });
+
+it('distinguishes the current day from completed days in Pulse', async () => {
+  setState({
+    themeId: 'pulse', consentAt: T - 4 * DAY,
+    program: { completedAt: { 0: T - 3 * DAY, 1: T - DAY }, stepReached: {} },
+  });
+  await render(<Home />);
+  expect(screen.getByText('Day 2 of 7')).toBeTruthy();
+  expect(screen.getByText('1 of 7 done')).toBeTruthy();
+  expect(screen.getByRole('progressbar', { name: '1 of 7 done' })).toBeTruthy();
+});

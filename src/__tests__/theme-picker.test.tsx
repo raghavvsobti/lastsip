@@ -44,3 +44,11 @@ it('offers all six designs in Profile, applies each immediately and preserves pr
   expect(trigger().props.accessibilityValue.text).toBe(copy.names.grove);
   expect(getState().program).toEqual(program);
 });
+
+it('can pin the current automatic theme without selecting another first', async () => {
+  setState({ consentAt: Date.now() });
+  await render(<ProfileTab />);
+  await fireEvent.press(trigger());
+  await fireEvent.press(screen.getByRole('radio', { checked: true }));
+  expect(getState().themeId).toBe('harbour');
+});

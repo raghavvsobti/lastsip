@@ -40,7 +40,7 @@ function ProgramHero({ done, day }: { done: number; day: ProgramDay }) {
   const { width, fontScale } = useWindowDimensions();
   const c = useColors();
   const heading = fill(app.homeProgram.header, { 'current day': day });
-  const completed = fill(app.homeProgram.progress, { 'days done': done });
+  const completed = fill(app.lessonList.progress, { done, total: 7 });
   const title = <Txt variant="display" accessibilityRole="header" style={{ flexShrink: 1 }}>{heading}</Txt>;
   const size = Math.max(112, Math.min(174, width - 80));
   const pulse = id === 'pulse';
@@ -65,7 +65,7 @@ function ProgramHero({ done, day }: { done: number; day: ProgramDay }) {
             )}
           </Svg>
           {pulse ? (
-            <Txt variant="bigNumber" tone="primary" numberOfLines={1} adjustsFontSizeToFit style={{ width: inner, textAlign: 'center' }}>
+            <Txt variant="heading" tone="primary" numberOfLines={1} adjustsFontSizeToFit style={{ width: inner, textAlign: 'center' }}>
               {completed}
             </Txt>
           ) : <ThemeArt name="home" style={{ width: inner, height: inner, borderRadius: radius.full }} />}
