@@ -1,0 +1,132 @@
+name: Android smoke test
+
+# Builds the release APK for x86_64, installs it on an Android emulator,
+# opens it and checks that the first screen appears. Saves logcat and a
+# screenshot either way, so a startup hang or crash shows its cause.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: android-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  ABIS: x86_64
+  EXPO_PUBLIC_DEFAULT_EMERGENCY_NUMBER: '998'
+  EXPO_PUBLIC_DEV_TOOLS: 'true'
+  NODE_ENV: production
+
+jobs:
+  smoke:
+    name: Build x86_64 APK and launch it on an emulator
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # Caches ~/.gradle (wrapper, dependencies, build cache, configuration cache).
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/') }}
+
+      - name: Install
+        run: npm ci --no-audit --no-fund
+
+      # The generated android/ folder only changes when dependencies, app config,
+      # config plugins or icons change, so cache it and skip prebuild on a hit.
+      - name: Restore prebuilt android folder
+        id: prebuild-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: android
+          key: prebuild-android-v1-${{ hashFiles('package-lock.json', 'app.config.ts', 'plugins/**', 'assets/images/**') }}
+
+      - name: Expo prebuild (Android)
+        if: steps.prebuild-cache.outputs.cache-hit != 'true'
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Save prebuilt android folder
+        if: steps.prebuild-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: android
+          key: ${{ steps.prebuild-cache.outputs.cache-primary-key }}
+
+      - name: Tune Gradle (parallel, build cache, configuration cache, ABIs)
+        working-directory: android
+        run: |
+          # expo prebuild writes gradle.properties without a trailing newline.
+          # Add one, or the first appended property is glued onto the last line.
+          [ -n "$(tail -c1 gradle.properties)" ] && echo >> gradle.properties
+          set_prop() {
+            if grep -q "^$1=" gradle.properties; then sed -i "s|^$1=.*|$1=$2|" gradle.properties; else echo "$1=$2" >> gradle.properties; fi
+          }
+          set_prop org.gradle.parallel true
+          set_prop org.gradle.caching true
+          set_prop org.gradle.configuration-cache true
+          set_prop org.gradle.configuration-cache.problems warn
+          set_prop org.gradle.jvmargs "-Xmx6g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"
+          set_prop reactNativeArchitectures "$ABIS"
+          echo "Building for ABIs: $ABIS"
+
+      - name: Signing key
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_KEY_ALIAS" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload.jks"
+            {
+              echo "LASTSIP_UPLOAD_STORE_FILE=$RUNNER_TEMP/upload.jks"
+              echo "LASTSIP_UPLOAD_STORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD"
+              echo "LASTSIP_UPLOAD_KEY_ALIAS=$ANDROID_KEY_ALIAS"
+              echo "LASTSIP_UPLOAD_KEY_PASSWORD=${ANDROID_KEY_PASSWORD:-$ANDROID_KEYSTORE_PASSWORD}"
+            } >> "$GITHUB_ENV"
+            echo "SIGNED_WITH=upload" >> "$GITHUB_ENV"
+            echo "Release APK will be signed with the upload keystore."
+          else
+            echo "SIGNED_WITH=debug" >> "$GITHUB_ENV"
+            echo "::warning title=Debug-signed APK::ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD / ANDROID_KEY_ALIAS are not set. The APK is signed with the debug key. Fine for testing, not for the Play Store. See docs/RELEASE.md."
+          fi
+
+      - name: Gradle assembleRelease
+        working-directory: android
+        run: ./gradlew assembleRelease -PreactNativeArchitectures="$ABIS" --parallel --build-cache --configuration-cache
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Launch on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: bash scripts/smoke-android.sh android/app/build/outputs/apk/release/app-release.apk
+
+      - name: Upload smoke results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-results
+          path: smoke/
