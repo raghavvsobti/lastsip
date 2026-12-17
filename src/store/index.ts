@@ -160,3 +160,13 @@ export function useApp<T>(selector: (s: AppState) => T): T {
 }
 
 export type { AppState } from './state';
+
+// Theme consumers include almost every text node. Observe only the primitive
+// selection so a diary update does not invalidate the entire screen.
+function themeSnapshot() {
+  return state.themeId;
+}
+
+export function useStoredThemeId() {
+  return useSyncExternalStore(subscribe, themeSnapshot, themeSnapshot);
+}

@@ -254,7 +254,7 @@ export function Field({
           placeholderTextColor={c.textMuted}
           accessibilityLabel={label ?? props.placeholder}
           accessibilityHint={helper}
-          selectionColor={c.primary}
+          selectionColor={process.env.EXPO_OS === 'android' ? c.primaryTint : c.primary}
           cursorColor={c.primary}
           {...props}
           onFocus={(e) => {

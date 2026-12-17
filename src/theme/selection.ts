@@ -1,4 +1,4 @@
-import { getState, setState, useApp } from '@/store';
+import { getState, setState, useStoredThemeId } from '@/store';
 
 import type { ThemeId } from './colors';
 
@@ -17,7 +17,7 @@ export function resolveTheme(value: unknown): ThemeId {
 }
 
 export function useThemeId(): ThemeId {
-  return useApp((s) => resolveTheme(s.themeId));
+  return resolveTheme(useStoredThemeId());
 }
 
 export function setThemeId(id: ThemeId) {
