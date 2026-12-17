@@ -82,6 +82,9 @@ jobs:
       - name: Tune Gradle (parallel, build cache, configuration cache, ABIs)
         working-directory: android
         run: |
+          # expo prebuild writes gradle.properties without a trailing newline.
+          # Add one, or the first appended property is glued onto the last line.
+          [ -n "$(tail -c1 gradle.properties)" ] && echo >> gradle.properties
           set_prop() {
             if grep -q "^$1=" gradle.properties; then sed -i "s|^$1=.*|$1=$2|" gradle.properties; else echo "$1=$2" >> gradle.properties; fi
           }
