@@ -1,4 +1,4 @@
-name: Android theme preview
+name: Android theme smoke
 on:
   push:
     branches: [build/themes-7d7e2ff]
@@ -29,11 +29,62 @@ jobs:
           cache-read-only: true
       - run: npm ci --include=dev --no-audit --no-fund
       - run: npx expo prebuild --platform android --no-install
-      - run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --parallel --build-cache '-Dorg.gradle.jvmargs=-Xmx5g -XX:MaxMetaspaceSize=1g'
+      - run: ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --parallel --build-cache '-Dorg.gradle.jvmargs=-Xmx5g -XX:MaxMetaspaceSize=1g'
         working-directory: android
-      - uses: actions/upload-artifact@v4
+      - name: Prepare device check
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          cat >check.py <<'PY'
+          import subprocess as sp, re, time, pathlib, xml.etree.ElementTree as ET
+          def adb(*a):
+              return sp.check_output(['adb',*map(str,a)])
+          adb('install','-r','android/app/build/outputs/apk/release/app-release.apk')
+          adb('logcat','-c')
+          adb('shell','monkey','-p','app.lastsip.mobile','-c','android.intent.category.LAUNCHER','1')
+          time.sleep(18)
+          pathlib.Path('screens').mkdir()
+          def find(label):
+              for attempt in range(4):
+                  time.sleep(1)
+                  adb('shell','uiautomator','dump','/sdcard/window.xml')
+                  root=ET.fromstring(adb('shell','cat','/sdcard/window.xml'))
+                  for el in root.iter('node'):
+                      desc=el.get('content-desc') or el.get('text') or ''
+                      if desc.split(',')[0].strip()==label:
+                          return el
+                  if label=='Grove': adb('shell','input','swipe','480','1400','480','600','400')
+              print(ET.tostring(root)[:4500])
+              raise AssertionError(label)
+          def tap(label):
+              a,b,c,d=map(int,re.findall(r'\d+',find(label).get('bounds')))
+              adb('shell','input','tap',(a+c)//2,(b+d)//2)
+          def shot(label):
+              pathlib.Path('screens/'+label+'.png').write_bytes(adb('exec-out','screencap','-p'))
+          shot('launch')
+          for label in ('Harbour','Sienna','Nocturne','Pulse','Bloom','Grove'):
+              tap('Theme')
+              tap(label)
+              item=find(label)
+              assert item.get('checked')=='true',item.attrib
+              shot(label+'-sheet')
+              adb('shell','input','keyevent','4')
+              find('Theme')
+              shot(label)
+              print('Verified', label)
+          PY
+      - uses: reactivecircus/android-emulator-runner@v2
         with:
-          name: LastSip-7d7e2ff-arm64
-          path: android/app/build/outputs/apk/release/app-release.apk
-          if-no-files-found: error
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          script: python3 check.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: theme-screens
+          path: screens/
           retention-days: 7
