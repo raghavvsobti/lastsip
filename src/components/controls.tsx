@@ -33,7 +33,7 @@ export function Choice({
         onPress();
       }}
       accessibilityRole={multi ? 'checkbox' : 'radio'}
-      accessibilityState={multi ? { checked: !!selected } : { selected: !!selected }}
+      accessibilityState={{ checked: !!selected }}
       accessibilityLabel={label}
       style={{
         minHeight: 60,
@@ -103,6 +103,8 @@ export function Chips({ options, selected, onToggle }: { options: readonly strin
             accessibilityLabel={o}
             style={{
               minHeight: 48,
+              maxWidth: '100%',
+              paddingVertical: spacing.xs,
               paddingHorizontal: spacing.md,
               borderRadius: radius.full,
               borderWidth: 1.5,
@@ -114,7 +116,7 @@ export function Chips({ options, selected, onToggle }: { options: readonly strin
             }}
           >
             {on ? <Icon name="check" size={16} color={c.onPrimary} strokeWidth={2.5} /> : null}
-            <Txt variant="label" style={{ color: on ? c.onPrimary : c.text }}>
+            <Txt variant="label" style={{ flexShrink: 1, color: on ? c.onPrimary : c.text }}>
               {o}
             </Txt>
           </PressableScale>
@@ -139,7 +141,7 @@ export function Segmented<T extends string>({ options, value, onChange }: { opti
               onChange(o.id);
             }}
             accessibilityRole="radio"
-            accessibilityState={{ selected: on }}
+            accessibilityState={{ checked: on }}
             style={{
               flex: 1,
               minHeight: 48,
@@ -223,7 +225,7 @@ export function Field({
           borderRadius: radius.md,
           borderCurve: 'continuous',
           borderWidth: focused ? 2 : 1.5,
-          borderColor: focused ? c.primary : note ? c.win : c.border,
+          borderColor: focused ? c.primary : note ? c.winIcon : c.textMuted,
           backgroundColor: c.surface,
         }}
       >
@@ -329,7 +331,7 @@ export function Stepper({ label, helper, value, onChange, min = 0, max = 300, st
 
 export function ProgressBar({ value, tone = 'win', label, height = 8 }: { value: number; tone?: 'win' | 'primary'; label?: string; height?: number }) {
   const c = useColors();
-  const pct = Math.max(0, Math.min(1, value));
+  const pct = Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0;
   return (
     <View
       accessibilityRole="progressbar"

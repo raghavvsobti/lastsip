@@ -66,6 +66,11 @@ export const actions = {
       slips: [...s.slips, { at: now, amount, causes: [] }],
     }));
   },
+  updateSlipAmount(amount: number) {
+    setState((s) => ({
+      slips: s.slips.map((slip, i) => i === s.slips.length - 1 ? { ...slip, amount } : slip),
+    }));
+  },
   saveSlipCauses(causes: string[], other?: string) {
     setState((s) => {
       const slips = [...s.slips];

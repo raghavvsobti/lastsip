@@ -10,9 +10,9 @@ const EAS_PROJECT_ID = process.env.EAS_PROJECT_ID?.trim() || undefined;
 const UPDATES_ENABLED = Boolean(EAS_PROJECT_ID);
 
 const BRAND = {
-  teal: '#0F5E5B',
-  sand: '#F5EFE6',
-  ink: '#17302E',
+  teal: '#08635D',
+  sand: '#F8F5EE',
+  ink: '#0B1D1E',
 };
 
 export default ({ config }: ConfigContext): ExpoConfig => ({

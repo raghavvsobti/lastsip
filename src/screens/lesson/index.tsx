@@ -18,7 +18,8 @@ import { Audit, ContactForm, NumbersForm, Result, Safety, Welcome, Why } from '.
 import { Breathing, Calculator, Cards, DayComplete, Facts, Goal, Myths, Record, SayNo, Situations, Triggers, VideoStep, Worry } from './day-steps';
 import { BeforeStart, Celebration, GetReady, PromiseStep, Reasons, StaySafe, Tonight } from './day7-steps';
 import { Day7Closed } from './day7-closed';
-import { DAYS, type StepKind } from './steps';
+import { StepTrack } from './step-track';
+import { DAYS, resumeIndex, type StepKind } from './steps';
 import type { StepProps } from './types';
 
 const STEP_COMPONENTS: Record<StepKind, ComponentType<StepProps>> = {
@@ -61,7 +62,18 @@ export function LessonRunner({ day }: { day: ProgramDay }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const status = useApp((s) => dayStatus(day, programState(s), now));
-  const [index, setIndex] = useState(() => Math.min(getState().program.stepReached[day] ?? 0, DAYS[day].length - 1));
+  const [index, setIndex] = useState(() => {
+    const state = getState();
+    const saved = resumeIndex(day, state.program.stepReached[day]);
+    // A partial restore may contain a valid step number without the preceding answers.
+    if (day === 0 && saved >= 2) {
+      const answers = state.audit?.answers;
+      if (!Array.isArray(answers) || answers.length !== 3 ||
+          !answers.every((a) => Number.isInteger(a) && a >= 0 && a <= 4)) return 1;
+      if (saved >= 3 && state.route !== 'safe' && state.route !== 'doctor') return 2;
+    }
+    return saved;
+  });
   const steps = DAYS[day];
   const step = steps[index];
 
@@ -81,18 +93,13 @@ export function LessonRunner({ day }: { day: ProgramDay }) {
   };
 
   const StepComponent = STEP_COMPONENTS[step.kind];
+  const done = status.kind === 'done' ? steps.length : index;
   return (
     <View style={{ flex: 1, backgroundColor: c.background }}>
       <View style={{ paddingTop: insets.top }}>
         <TopBar mode="close" label={fill(app.homeProgram.header, { 'current day': day })} onLeave={exit} />
-        <View
-          accessibilityRole="progressbar"
-          accessibilityLabel={fill(app.lessonList.progress, { done: index, total: steps.length })}
-          style={{ flexDirection: 'row', gap: 4, paddingHorizontal: spacing.lg, paddingBottom: spacing.sm }}
-        >
-          {steps.map((st, i) => (
-            <View key={st.id} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i <= index ? c.primary : c.surfaceSunk }} />
-          ))}
+        <View style={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.sm }}>
+          <StepTrack done={done} total={steps.length} active={done < steps.length} />
         </View>
       </View>
       <StepComponent key={step.id} day={day} step={step} onNext={next} onExit={exit} />

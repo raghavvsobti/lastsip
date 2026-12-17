@@ -9,7 +9,7 @@ export default function NoLine() {
   const step = DAYS[5].find((s) => s.kind === 'sayNo')!;
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
   return (
-    <Screen topBar={<TopBar />}>
+    <Screen stepLayout topBar={<TopBar />}>
       <SayNo day={5} step={step} onNext={back} onExit={back} />
     </Screen>
   );

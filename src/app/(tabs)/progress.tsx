@@ -1,13 +1,14 @@
 import { router } from 'expo-router';
-import { ScrollView, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { View, useWindowDimensions } from 'react-native';
 
 import { BadgeArt } from '@/components/badge-art';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
+import { Contours } from '@/components/contours';
 import { ProgressBar } from '@/components/controls';
 import { Icon, TIMELINE_ICONS } from '@/components/icon';
 import { PressableScale } from '@/components/pressable-scale';
+import { Screen } from '@/components/screen';
 import { Txt } from '@/components/text';
 import { after, app, generated } from '@/content';
 import { useNow } from '@/hooks/use-now';
@@ -20,57 +21,55 @@ import { radius, shadows, spacing, useColors } from '@/theme';
 
 export default function ProgressTab() {
   const c = useColors();
-  const insets = useSafeAreaInsets();
   const now = useNow();
+  const { width, fontScale } = useWindowDimensions();
   const s = useApp((x) => x);
   const d = derive(s, now);
   const p = after.progress;
   const goal = goalState(s.goal, d.saved);
   const dpw = s.numbers?.drinksPerWeek ?? 0;
 
+  const nextWinLine = d.nextWin
+    ? fill(p.healing.line, { N: d.nextWin.inDays, 'next win title': fill(d.nextWin.win.text, { 'money saved': d.savedText }) })
+    : undefined;
+
   return (
-    <ScrollView style={{ backgroundColor: c.background }} contentContainerStyle={{ padding: spacing.lg, paddingTop: insets.top + spacing.md, paddingBottom: spacing.xxl, gap: spacing.md }}>
+    <Screen contentStyle={{ paddingBottom: spacing.xxl }}>
       <Txt variant="display" accessibilityRole="header">
         {p.title}
       </Txt>
 
-      {/* Days free: the one big figure on this screen. */}
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: spacing.md, paddingVertical: spacing.sm }}>
-        <Txt style={{ fontFamily: 'BricolageGrotesque_600SemiBold', fontSize: 104, lineHeight: 104, letterSpacing: -4, color: c.primary, fontVariant: ['tabular-nums'] }}>{d.daysFree}</Txt>
-        <View style={{ flex: 1, paddingBottom: 14, gap: 2 }}>
-          <Txt variant="bodyStrong">{p.days.label}</Txt>
-          {d.daysFree === 0 ? (
-            <Txt variant="caption" tone="soft">
-              {p.days.zero}
-            </Txt>
-          ) : null}
-          {d.hasSlipped ? (
-            <Txt variant="caption" tone="soft">
-              {fill(p.days.total, { 'total free days': d.totalFreeDays })}
-            </Txt>
-          ) : null}
+      <View style={{ borderRadius: radius.xl, overflow: 'hidden', backgroundColor: c.hero }}>
+        <View accessible style={{ padding: spacing.lg, paddingBottom: 64, gap: spacing.xxs }}>
+          <Contours />
+          <Txt variant="bigNumber" numberOfLines={1} adjustsFontSizeToFit tone="onHero" style={{ fontSize: 64, lineHeight: 72, letterSpacing: -2 }}>
+            {d.daysFree}
+          </Txt>
+          <Txt variant="heading" tone="onHero">{p.days.label}</Txt>
+          {d.daysFree === 0 ? <Txt variant="callout" tone="onHero">{p.days.zero}</Txt> : null}
+          {d.hasSlipped ? <Txt variant="callout" tone="onHero">{fill(p.days.total, { 'total free days': d.totalFreeDays })}</Txt> : null}
+        </View>
+        <View style={{ padding: spacing.md, gap: spacing.md, backgroundColor: c.surface }}>
+          <View style={{ flexDirection: Math.min(width, 640) / fontScale < 370 ? 'column' : 'row', gap: spacing.md }}>
+            <View accessible style={{ flexGrow: 1, flexShrink: 1, gap: spacing.xxs }}>
+              <Txt variant="heading" tone="primary" style={{ fontVariant: ['tabular-nums'] }}>
+                {fill(p.money.value, { 'money saved': d.savedText })}
+              </Txt>
+              <Txt variant="callout" tone="soft">{p.money.label}</Txt>
+            </View>
+            <View style={{ backgroundColor: c.border, minWidth: 1, minHeight: 1 }} />
+            <View accessible style={{ flexGrow: 1, flexShrink: 1, gap: spacing.xxs }}>
+              <Txt variant="heading" tone="primary" style={{ fontVariant: ['tabular-nums'] }}>
+                {fill(p.drinks.value, { 'drinks not taken': d.drinksNotTaken })}
+              </Txt>
+              <Txt variant="callout" tone="soft">{p.drinks.label}</Txt>
+            </View>
+          </View>
+          <Txt variant="caption" tone="soft">
+            {fill(p.drinks.helper, { 'drinks per week': dpw })}
+          </Txt>
         </View>
       </View>
-
-      <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-        {[
-          { v: fill(p.money.value, { 'money saved': d.savedText }), l: p.money.label, icon: 'star' as const },
-          { v: fill(p.drinks.value, { 'drinks not taken': d.drinksNotTaken }), l: p.drinks.label, icon: 'glass' as const },
-        ].map((x) => (
-          <Card key={x.l} style={{ flex: 1, gap: spacing.xs, padding: spacing.md }}>
-            <Icon name={x.icon} size={20} color={c.winIcon} />
-            <Txt variant="heading" style={{ fontVariant: ['tabular-nums'] }} numberOfLines={2}>
-              {x.v}
-            </Txt>
-            <Txt variant="caption" tone="soft">
-              {x.l}
-            </Txt>
-          </Card>
-        ))}
-      </View>
-      <Txt variant="caption" tone="muted" style={{ paddingHorizontal: spacing.xs }}>
-        {fill(p.drinks.helper, { 'drinks per week': dpw })}
-      </Txt>
 
       <Card tone="win" style={{ gap: spacing.sm, padding: spacing.lg }}>
         {goal.kind === 'progress' || goal.kind === 'reached' ? (
@@ -95,7 +94,7 @@ export default function ProgressTab() {
         scaleTo={0.99}
         onPress={() => router.push('/timeline')}
         accessibilityRole="button"
-        accessibilityLabel={p.healing.title}
+        accessibilityLabel={[p.healing.title, nextWinLine, p.healing.button].filter(Boolean).join('. ')}
         style={{ borderRadius: radius.xl, overflow: 'hidden', backgroundColor: c.surface, boxShadow: shadows.raised }}
       >
         <Art name="today" />
@@ -105,7 +104,7 @@ export default function ProgressTab() {
             <View style={{ flexDirection: 'row', gap: spacing.sm, alignItems: 'center' }}>
               <Icon name={TIMELINE_ICONS[d.nextWin.win.icon] ?? 'heart'} color={c.primary} />
               <Txt variant="callout" tone="soft" style={{ flex: 1 }}>
-                {fill(p.healing.line, { N: d.nextWin.inDays, 'next win title': d.nextWin.win.text })}
+                {nextWinLine}
               </Txt>
             </View>
           ) : null}
@@ -130,6 +129,6 @@ export default function ProgressTab() {
         </View>
         <Icon name="chevronRight" color={c.textMuted} />
       </PressableScale>
-    </ScrollView>
+    </Screen>
   );
 }

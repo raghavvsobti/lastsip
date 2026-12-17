@@ -60,22 +60,44 @@ export function planFor(s: AppState, now = Date.now()) {
   return planNotifications(input);
 }
 
+// Serialise native writes so a late schedule cannot recreate private reminders
+// after a settings change or account deletion. Never queue a permission prompt.
+let revision = 0;
+let pending = Promise.resolve();
+
+function enqueue(task: () => Promise<void>) {
+  const result = pending.then(task);
+  pending = result.catch(() => undefined);
+  return result;
+}
+
 /** Cancels every scheduled notification and schedules the current plan. */
 export async function reschedule(s: AppState): Promise<void> {
   // Ask for permission only once Day 0 is done, when reminders start to matter.
-  if (s.program.completedAt[0] === undefined) return;
-  if (!(await ensurePermission())) return;
-  await Notifications.cancelAllScheduledNotificationsAsync();
-  for (const n of planFor(s)) {
-    await Notifications.scheduleNotificationAsync({
-      identifier: n.id,
-      content: { body: n.body, data: { full: n.full, route: n.route }, sound: false },
-      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(n.at), channelId: CHANNEL },
-    });
-  }
+  const current = ++revision;
+  if (s.program.completedAt[0] === undefined || !(await ensurePermission())) return;
+  await enqueue(async () => {
+    if (current !== revision) return;
+    await Notifications.cancelAllScheduledNotificationsAsync();
+    for (const n of planFor(s)) {
+      if (current !== revision) return;
+      await Notifications.scheduleNotificationAsync({
+        identifier: n.id,
+        content: { body: n.body, data: { full: n.full, route: n.route }, sound: false },
+        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(n.at), channelId: CHANNEL },
+      });
+    }
+  });
 }
 
 export async function cancelAll(): Promise<void> {
-  await Notifications.cancelAllScheduledNotificationsAsync();
-  await Notifications.dismissAllNotificationsAsync();
+  ++revision;
+  await enqueue(async () => {
+    // A missing native capability must not prevent the other cleanup steps.
+    await Promise.allSettled([
+      Notifications.cancelAllScheduledNotificationsAsync(),
+      Notifications.dismissAllNotificationsAsync(),
+      Promise.resolve().then(() => Notifications.clearLastNotificationResponse()),
+    ]);
+  });
 }

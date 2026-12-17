@@ -9,10 +9,18 @@ import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Txt } from '@/components/text';
+import { after } from '@/content';
 import { useApp } from '@/store';
 import { radius, shadows, spacing, useColors } from '@/theme';
 
 import { reschedule } from './notifications';
+
+// Only local destinations emitted by planNotifications are valid tap targets.
+const routes = new Set([
+  '/', '/coach', '/doctor', '/timeline', '/check-in',
+  '/script?kind=morning', '/script?kind=night', '/script?kind=trigger',
+  ...after.milestones.map(({ day }) => `/milestone?day=${day}`),
+]);
 
 export function NotificationBridge() {
   const state = useApp((s) => s);
@@ -42,15 +50,29 @@ export function NotificationBridge() {
   }, [key]);
 
   useEffect(() => {
+    let handled: string | undefined;
     const open = (r: Notifications.NotificationResponse | null) => {
-      const data = r?.notification.request.content.data as { full?: string; route?: string } | undefined;
-      if (!data) return;
-      if (data.full) setBanner(data.full);
-      if (data.route) router.push(data.route as Href);
+      const request = r?.notification?.request;
+      const data = request?.content?.data;
+      if (!request || !data || typeof data.route !== 'string' || !routes.has(data.route)) return;
+      const id = `${request.identifier}:${r.notification.date}`;
+      if (id === handled) return;
+      handled = id;
+      if (typeof data.full === 'string' && data.full) setBanner(data.full);
+      router.push(data.route as Href);
+      // Consume the tap only once, even across restarts.
+      try {
+        Notifications.clearLastNotificationResponse();
+      } catch {
+        // The native response cache may be unavailable.
+      }
     };
-    // Cold start: the tap that opened the app.
-    void Notifications.getLastNotificationResponseAsync().then(open);
     const sub = Notifications.addNotificationResponseReceivedListener(open);
+    try {
+      open(Notifications.getLastNotificationResponse());
+    } catch {
+      // The live listener still works if the cold-start cache is unavailable.
+    }
     return () => sub.remove();
   }, []);
 

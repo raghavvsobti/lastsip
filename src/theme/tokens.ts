@@ -15,14 +15,14 @@ export const fonts = {
 /** Text styles. Body text is 16+; every size scales with the user's text size setting. */
 export const type = {
   display: { fontFamily: fonts.headingBold, fontSize: 40, lineHeight: 44, letterSpacing: -0.8 },
-  title: { fontFamily: fonts.headingBold, fontSize: 30, lineHeight: 35, letterSpacing: -0.5 },
+  title: { fontFamily: fonts.headingBold, fontSize: 32, lineHeight: 38, letterSpacing: -0.75 },
   heading: { fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.2 },
   bigNumber: { fontFamily: fonts.headingBold, fontSize: 44, lineHeight: 48, letterSpacing: -0.8, fontVariant: ['tabular-nums'] as const },
   bodyLarge: { fontFamily: fonts.body, fontSize: 19, lineHeight: 29 },
   body: { fontFamily: fonts.body, fontSize: 17, lineHeight: 25 },
   bodyStrong: { fontFamily: fonts.bodySemi, fontSize: 17, lineHeight: 24 },
   callout: { fontFamily: fonts.body, fontSize: 16, lineHeight: 23 },
-  label: { fontFamily: fonts.bodySemi, fontSize: 15, lineHeight: 20 },
+  label: { fontFamily: fonts.bodySemi, fontSize: 16, lineHeight: 22 },
   caption: { fontFamily: fonts.bodyMedium, fontSize: 14, lineHeight: 19 },
   button: { fontFamily: fonts.bodySemi, fontSize: 17, lineHeight: 22 },
 } as const;

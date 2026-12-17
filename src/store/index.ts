@@ -4,28 +4,58 @@
  */
 import { useSyncExternalStore } from 'react';
 
+import { resetAgeCheck } from './age-gate';
 import { initialState, type AppState } from './state';
 import { storage } from './storage';
 
+// A failed read must never be mistaken for a fresh install. Block mutations
+// until we can recover the original snapshot. Writes can retry the latest
+// in-memory snapshot without interrupting SOS or an ongoing exercise.
+type Failure = 'load' | 'save' | 'clear';
+let failure: Failure | undefined;
+let retryClear: (() => void) | undefined;
 let state: AppState = hydrate();
 const listeners = new Set<() => void>();
 
 function hydrate(): AppState {
   try {
-    const raw = storage.load();
+    let raw: string | null;
+    try {
+      raw = storage.load();
+    } catch {
+      failure = 'load';
+      return initialState();
+    }
     if (!raw) return initialState();
     const parsed = JSON.parse(raw) as Partial<AppState>;
     const base = initialState();
+    if (!parsed || !Number.isFinite(parsed.consentAt) || (parsed.consentAt ?? 0) <= 0) return base;
+    // Older installations or partially restored data may lack collections.
+    const list = <T>(value?: T[]): T[] => Array.isArray(value) ? value.filter((v) => v != null) : [];
     return {
       ...base,
       ...parsed,
-      program: { ...base.program, ...parsed.program },
+      freeSince: Number.isFinite(parsed.freeSince) ? parsed.freeSince : undefined,
+      scriptPlays: Number.isSafeInteger(parsed.scriptPlays) ? parsed.scriptPlays! : 0,
+      reasons: list(parsed.reasons).filter((v) => typeof v === 'string'),
+      triggers: list(parsed.triggers).filter((v) => typeof v === 'string'),
+      checkIns: list(parsed.checkIns),
+      slips: list(parsed.slips),
+      milestonesSeen: list(parsed.milestonesSeen),
+      buddy: parsed.buddy ?? base.buddy,
+      program: {
+        ...parsed.program,
+        completedAt: parsed.program?.completedAt ?? {},
+        stepReached: parsed.program?.stepReached ?? {},
+        devOpened: list(parsed.program?.devOpened),
+      },
       settings: {
         ...base.settings,
         ...parsed.settings,
+        privateNotifications: parsed.settings?.privateNotifications !== false,
         reminders: { ...base.settings.reminders, ...parsed.settings?.reminders },
       },
-      coach: { ...base.coach, ...parsed.coach },
+      coach: { ...parsed.coach, messages: list(parsed.coach?.messages), ratings: list(parsed.coach?.ratings) },
       doctor: { ...base.doctor, ...parsed.doctor },
     };
   } catch {
@@ -38,24 +68,53 @@ export function getState(): AppState {
 }
 
 export function setState(update: Partial<AppState> | ((s: AppState) => Partial<AppState>)) {
+  if (failure === 'load' || failure === 'clear') return;
   const patch = typeof update === 'function' ? update(state) : update;
-  state = { ...state, ...patch };
-  storage.save(JSON.stringify(state));
-  listeners.forEach((l) => l());
+  replaceState({ ...state, ...patch });
 }
 
 /** Replaces the whole state (developer tools). */
 export function replaceState(next: AppState) {
+  if (failure === 'load' || failure === 'clear') return;
   state = next;
-  storage.save(JSON.stringify(state));
+  try {
+    storage.save(JSON.stringify(state));
+    failure = undefined;
+  } catch {
+    failure = 'save';
+  }
   listeners.forEach((l) => l());
 }
 
 /** Removes everything the user told us (Profile, "Delete my data"). */
-export function resetState() {
-  storage.clear();
+export function resetState(onCleared?: () => void, beforeClear?: () => void) {
+  resetAgeCheck();
   state = initialState();
+  try {
+    beforeClear?.();
+    storage.clear();
+    retryClear = undefined;
+    failure = undefined;
+  } catch {
+    failure = 'clear';
+    retryClear = () => resetState(onCleared, beforeClear);
+  }
   listeners.forEach((l) => l());
+  if (!failure) onCleared?.();
+}
+
+export function retryStorage() {
+  if (failure === 'clear') retryClear?.();
+  else if (failure === 'save') replaceState(state);
+  else if (failure === 'load') {
+    failure = undefined;
+    state = hydrate();
+    listeners.forEach((l) => l());
+  }
+}
+
+export function useStorageFailure() {
+  return useSyncExternalStore(subscribe, () => failure);
 }
 
 function subscribe(listener: () => void) {

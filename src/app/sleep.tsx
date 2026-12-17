@@ -9,7 +9,7 @@ export default function SleepHelp() {
   const step = DAYS[6].find((s) => s.ref === 'sleep')!;
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
   return (
-    <Screen topBar={<TopBar />}>
+    <Screen stepLayout topBar={<TopBar />}>
       <Cards day={6} step={step} onNext={back} onExit={back} />
     </Screen>
   );

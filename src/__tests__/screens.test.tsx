@@ -70,6 +70,12 @@ describe('Home', () => {
 });
 
 describe('Lessons', () => {
+  it('restores the questionnaire if a saved safety step has lost its answers', async () => {
+    setState({ consentAt: T, program: { completedAt: {}, stepReached: { 0: 2 } } });
+    await render(<LessonRunner day={0} />);
+    expect(screen.getByText(day0.auditC.questions[0].text)).toBeTruthy();
+  });
+
   it('starts Day 0 with the welcome card', async () => {
     setState({ consentAt: T });
     await render(<LessonRunner day={0} />);

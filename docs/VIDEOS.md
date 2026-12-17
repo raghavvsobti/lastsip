@@ -2,7 +2,7 @@
 
 The eight lesson videos are **bundled in the app** from `assets/videos/` (720 x 1280, H.264 CRF 30, mono AAC 64k, about 23 MB in total), so they play offline with no hosting needed. Posters (`assets/posters/*.jpg`) are bundled too.
 
-Optional: set `EXPO_PUBLIC_VIDEO_BASE_URL` to stream full-quality versions from a host instead (steps below). When it is set, the app uses the remote files and the bundled ones are only used if you remove the variable.
+Optional: set `EXPO_PUBLIC_VIDEO_BASE_URL` to stream full-quality versions from a host instead (steps below). The app falls back to bundled video if streaming fails.
 
 To refresh a bundled video, compress it the same way and replace the file in `assets/videos/` (new build or OTA update):
 
@@ -54,11 +54,12 @@ The video request carries no user data: same URL for everyone, no query paramete
 
 `src/components/video-exercise.tsx`:
 
-- No `EXPO_PUBLIC_VIDEO_BASE_URL` in the build: the poster shows with a note that videos are not set up, plus the full transcript.
-- Offline (`expo-network`) or the player reports an error: the poster, an offline message, a **Try again** button and the transcript (on-screen text and voice-over from the approved scene tables).
+- Without `EXPO_PUBLIC_VIDEO_BASE_URL`, playback uses the bundled files.
+- If the device is offline, streaming fails, or loading stalls for 15 seconds, the app switches to the bundled version of the same lesson from the beginning. Reconnecting does not interrupt local playback.
+- If local playback also fails, the poster, **Try again** and the full transcript appear. Retrying creates a new local player. The transcript includes timestamps and highlights the current scene during playback.
 - **Done** always works, so a user is never stuck on a lesson without a connection.
-- Scenes whose on-screen text contains personal placeholders (`[reason 1]`, `[my no line]`) get that text drawn over the video, since the videos themselves never contain personal data.
-- 7.5 "Your script": if the user recorded their own script on Day 6 and chose "My voice", the video is muted over scenes 2 to 8 and their recording plays instead. Scene times come from the `Sec` column of the scene table, so keep the video's scene timing in step with the copy.
+- Scenes whose on-screen text contains personal placeholders (`[reason 1]`, `[my no line]`) get that text drawn over the video, since the videos themselves never contain personal data. When personal text is available, the video stays inline so native fullscreen cannot hide it.
+- 7.5 "Your script": if the user recorded their own script on Day 6 and chose "My voice", the video uses the recording in scenes 2 to 8 while the recording is available, then restores the original audio. Scene times come from the `Sec` column of the scene table, so keep the video's scene timing in step with the copy.
 
 ## Updating posters
 

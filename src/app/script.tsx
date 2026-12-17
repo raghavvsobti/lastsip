@@ -16,7 +16,7 @@ import { actions } from '@/store/actions';
 /** Plays one craving script: /script?kind=main|morning|trigger|night|slip[&version=D]. */
 export default function ScriptScreen() {
   const params = useLocalSearchParams<{ kind?: string; version?: string }>();
-  const kind = (params.kind && params.kind in SCRIPT_KINDS ? params.kind : 'main') as ScriptKind;
+  const kind = (typeof params.kind === 'string' && Object.hasOwn(SCRIPT_KINDS, params.kind) ? params.kind : 'main') as ScriptKind;
   const vars = useScriptVars();
   const voice = useApp((s) => s.voice);
   const recordingUri = useApp((s) => s.recordingUri);

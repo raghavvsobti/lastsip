@@ -1,6 +1,7 @@
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
+import { useFocusEffect } from 'expo-router';
 import * as Speech from 'expo-speech';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { app } from '@/content';
@@ -9,12 +10,16 @@ import type { CravingScriptVersion } from '@/content/generated-modules';
 import { fill, stripPauses, stripSources, type Vars } from '@/logic/copy';
 import { scriptSeconds, speechSeconds } from '@/logic/scripts';
 import type { Voice } from '@/store/state';
-import { radius, shadows, spacing, useColors } from '@/theme';
+import { radius, spacing, useColors } from '@/theme';
 
+import { Card } from './card';
 import { Icon } from './icon';
 import { Txt } from './text';
 
-const fmt = (secs: number) => `${Math.floor(secs / 60)}:${String(Math.max(0, Math.round(secs % 60))).padStart(2, '0')}`;
+function fmt(seconds: number) {
+  const whole = Math.max(0, Math.round(seconds));
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
+}
 
 /** Fills a "Screen:" line; returns null when it still has an empty placeholder (those lines are hidden). */
 export function screenLine(line: string, vars: Vars): string[] {
@@ -55,41 +60,64 @@ export function ScriptPlayer({
   onEnd: () => void;
 }) {
   const c = useColors();
-  const own = voice === 'mine' && !!recordingUri && version.id === 'script1A';
+  const [failed, setFailed] = useState(false);
+  const own = !failed && voice === 'mine' && !!recordingUri && version.id === 'script1A';
   const [line, setLine] = useState(0);
   const [paused, setPaused] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const total = useMemo(() => scriptSeconds(version.lines), [version]);
   const player = useAudioPlayer(own ? recordingUri : null);
   const status = useAudioPlayerStatus(player);
-  const ended = useRef(false);
+  const [ended, setEnded] = useState(false);
+  const completed = useRef(false);
+  const nextSegment = useRef(0);
+
+  // The SOS route remains mounted underneath the emergency flow.
+  useFocusEffect(useCallback(() => () => setPaused(true), []));
 
   const finish = () => {
-    if (ended.current) return;
-    ended.current = true;
+    if (completed.current) return;
+    completed.current = true;
+    setEnded(true);
     onEnd();
   };
 
   // App voice: speak each segment, then wait for its pause, line by line.
   useEffect(() => {
-    if (own || paused) return;
+    if (own || paused || ended) return;
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const run = async () => {
       const id = await pickVoice(voice);
       for (let l = line; l < version.lines.length && !cancelled; l++) {
         setLine(l);
-        for (const seg of version.lines[l].segments) {
+        const segments = version.lines[l].segments;
+        for (let i = nextSegment.current; i < segments.length; i++) {
           if (cancelled) return;
-          await new Promise<void>((resolve) =>
-            Speech.speak(stripSources(seg.text), { voice: id, rate: 0.9, onDone: resolve, onStopped: resolve, onError: () => resolve() }),
-          );
+          const seg = segments[i];
+          const duration = speechSeconds(seg.text);
+          // Keep the line readable even on devices with no speech engine.
+          const spoken = await new Promise<boolean>((resolve) => {
+            timer = setTimeout(() => resolve(false), (duration * 2 + 5) * 1000);
+            try {
+              Speech.speak(stripSources(seg.text), {
+                voice: id, rate: 0.9, onDone: () => resolve(true),
+                onStopped: () => resolve(false), onError: () => resolve(false),
+              });
+            } catch {
+              resolve(false);
+            }
+          });
+          clearTimeout(timer);
           if (cancelled) return;
           await new Promise<void>((resolve) => {
-            timer = setTimeout(resolve, seg.pauseAfter * 1000);
+            timer = setTimeout(resolve, (seg.pauseAfter + (spoken ? 0 : duration)) * 1000);
           });
-          setElapsed((e) => e + speechSeconds(seg.text) + seg.pauseAfter);
+          if (cancelled) return;
+          nextSegment.current = i + 1;
+          setElapsed((e) => e + duration + seg.pauseAfter);
         }
+        nextSegment.current = 0;
       }
       if (!cancelled) finish();
     };
@@ -97,17 +125,29 @@ export function ScriptPlayer({
     return () => {
       cancelled = true;
       if (timer) clearTimeout(timer);
-      void Speech.stop();
+      void Speech.stop().catch(() => undefined);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [own, paused, version]);
+  }, [own, paused, version, ended, voice]);
 
   // Own recording: play it and move the on-screen line along in proportion.
   useEffect(() => {
-    if (!own) return;
-    if (paused) player.pause();
-    else player.play();
-  }, [own, paused, player]);
+    if (!own || ended) return;
+    try {
+      if (paused) player.pause();
+      else player.play();
+    } catch {
+      // Native playback may fail before the first status event arrives.
+      queueMicrotask(() => setFailed(true));
+    }
+  }, [own, paused, player, ended]);
+  useEffect(() => {
+    if (!own || paused || ended || status.didJustFinish) return;
+    if (status.error || !status.playing) {
+      const timer = setTimeout(() => setFailed(true), status.error ? 0 : 6000);
+      return () => clearTimeout(timer);
+    }
+  }, [own, paused, ended, status.error, status.playing, status.didJustFinish]);
   const ownLine = useMemo(() => {
     if (!own || !status.duration) return 0;
     const share = status.currentTime / status.duration;
@@ -125,39 +165,52 @@ export function ScriptPlayer({
 
   const shown = own ? ownLine : line;
   const current = version.lines[shown];
-  const left = own ? Math.max(0, (status.duration || total) - status.currentTime) : Math.max(0, total - elapsed);
+  const duration = own && status.duration ? status.duration : total;
+  const left = ended ? 0 : Math.max(0, duration - (own ? status.currentTime : elapsed));
+  const progress = duration > 0 ? Math.max(0, 1 - left / duration) : 0;
   const extras = current.screen.flatMap((s) => screenLine(s, vars));
 
   return (
-    <View style={{ gap: spacing.lg }}>
-      <View accessibilityLiveRegion="polite" style={{ minHeight: 220, gap: spacing.md }}>
-        <Txt variant="title" style={{ fontFamily: 'BricolageGrotesque_500Medium', fontSize: 30, lineHeight: 38 }}>
-          {stripSources(stripPauses(current.voice))}
-        </Txt>
-        {extras.map((x) => (
-          <View key={x} style={{ backgroundColor: c.winSoft, borderRadius: radius.md, padding: spacing.md }}>
-            <Txt variant="heading" style={{ color: c.onWinSoft }}>
-              {x}
-            </Txt>
-          </View>
-        ))}
-      </View>
-      <View style={{ height: 4, borderRadius: 2, backgroundColor: c.surfaceSunk, overflow: 'hidden' }}>
-        <View style={{ width: `${Math.min(100, Math.max(0, (1 - left / Math.max(1, own ? status.duration || total : total)) * 100))}%`, height: '100%', backgroundColor: c.primary }} />
-      </View>
+    <Card style={{ gap: spacing.lg, padding: spacing.lg }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
         <Pressable
           onPress={() => setPaused((p) => !p)}
           accessibilityRole="button"
           accessibilityLabel={paused ? pending.a11y.play : app.sos.pauseLabel}
-          style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: c.primary, alignItems: 'center', justifyContent: 'center', boxShadow: shadows.button }}
+          disabled={ended}
+          accessibilityState={{ disabled: ended }}
+          style={({ pressed }) => ({
+            width: 56, height: 56, borderRadius: 28, backgroundColor: pressed ? c.primaryPressed : c.primary,
+            alignItems: 'center', justifyContent: 'center',
+          })}
         >
-          <Icon name={paused ? 'play' : 'pause'} color={c.onPrimary} />
+          <Icon name={ended ? 'check' : paused ? 'play' : 'pause'} color={c.onPrimary} />
         </Pressable>
-        <Txt variant="label" tone="soft" style={{ fontVariant: ['tabular-nums'] }}>
-          {fill(own ? app.sos.playerMine : app.sos.playerApp, { 'time left': fmt(left) })}
-        </Txt>
+        <View style={{ flex: 1, gap: spacing.xs }}>
+          <Txt variant="label" tone="soft" style={{ fontVariant: ['tabular-nums'] }}>
+            {fill(own ? app.sos.playerMine : app.sos.playerApp, { 'time left': fmt(left) })}
+          </Txt>
+          <View style={{ height: 24, flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+            {Array.from({ length: 36 }, (_, i) => (
+              <View
+                key={i}
+                style={{
+                  height: 4 + 20 * Math.abs(Math.sin(i * 0.46) * Math.cos(i * 0.87)),
+                  flex: 1, borderRadius: radius.full, backgroundColor: i < progress * 36 ? c.primary : c.border,
+                }}
+              />
+            ))}
+          </View>
+        </View>
       </View>
-    </View>
+      <View accessibilityLiveRegion="polite" style={{ minHeight: 190, gap: spacing.md }}>
+        <Txt variant="title">{stripSources(stripPauses(current.voice))}</Txt>
+        {extras.map((x, i) => (
+          <View key={i} style={{ backgroundColor: c.primaryTint, borderRadius: radius.md, padding: spacing.md }}>
+            <Txt variant="heading" style={{ color: c.onPrimaryTint }}>{x}</Txt>
+          </View>
+        ))}
+      </View>
+    </Card>
   );
 }

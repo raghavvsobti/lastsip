@@ -20,9 +20,9 @@ export function SourceLinks({ tags }: { tags: readonly string[] }) {
           key={t}
           accessibilityRole="link"
           accessibilityLabel={`${after.timeline.source}: ${sourceLabel(t)}`}
-          onPress={() => SOURCE_URLS[t] && void WebBrowser.openBrowserAsync(SOURCE_URLS[t])}
+          onPress={() => SOURCE_URLS[t] && void WebBrowser.openBrowserAsync(SOURCE_URLS[t]).catch(() => undefined)}
           hitSlop={8}
-          style={{ minHeight: 32, justifyContent: 'center' }}
+          style={{ minHeight: 44, justifyContent: 'center' }}
         >
           <Txt variant="caption" style={{ color: c.primary, textDecorationLine: 'underline' }}>
             {`${after.timeline.source}: ${sourceLabel(t)}`}
@@ -38,13 +38,19 @@ export function SourceLinks({ tags }: { tags: readonly string[] }) {
  * the text and shown as source links underneath.
  */
 export function Paragraphs({ lines, variant = 'bodyLarge', numbered }: { lines: readonly string[]; variant?: 'body' | 'bodyLarge' | 'callout'; numbered?: boolean }) {
+  const c = useColors();
   const tags = lines.flatMap(sourcesOf);
   return (
     <View style={{ gap: spacing.sm }}>
-      {lines.map((l, i) => (
-        <Txt key={i} variant={variant}>
-          {numbered ? `${i + 1}. ${stripSources(l)}` : stripSources(l)}
-        </Txt>
+      {lines.map((line, i) => numbered ? (
+        <View key={i} style={{ flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start' }} accessible>
+          <View style={{ minWidth: 30, minHeight: 30, paddingHorizontal: spacing.xs, borderRadius: 15, backgroundColor: c.primaryTint, justifyContent: 'center' }}>
+            <Txt variant="label" style={{ color: c.onPrimaryTint, textAlign: 'center' }}>{i + 1}</Txt>
+          </View>
+          <Txt variant={variant} style={{ flex: 1 }}>{stripSources(line)}</Txt>
+        </View>
+      ) : (
+        <Txt key={i} variant={variant}>{stripSources(line)}</Txt>
       ))}
       <SourceLinks tags={tags} />
     </View>

@@ -15,7 +15,7 @@ jest.mock('@/store/storage', () => {
 });
 
 // Native modules that have no JS fallback in Jest.
-jest.mock('expo-contacts', () => ({ presentContactPickerAsync: jest.fn(async () => null) }));
+jest.mock('expo-contacts', () => ({ Contact: { presentPicker: jest.fn(async () => null) } }));
 jest.mock('react-native-view-shot', () => ({ captureRef: jest.fn(async () => 'file:///tmp/card.png') }));
 jest.mock('expo-sharing', () => ({ isAvailableAsync: jest.fn(async () => false), shareAsync: jest.fn() }));
 jest.mock('expo-speech', () => ({ speak: jest.fn(), stop: jest.fn(async () => undefined), getAvailableVoicesAsync: jest.fn(async () => []) }));
@@ -84,3 +84,6 @@ jest.mock('react-native-reanimated', () => {
   };
 });
 jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
+
+// Keep layout measurable in Jest. GPU rendering needs a device check.
+jest.mock('@shopify/react-native-skia', () => ({ Canvas: () => null, vec: (x: number, y: number) => ({ x, y }) }));

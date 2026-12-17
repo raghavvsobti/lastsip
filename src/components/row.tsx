@@ -26,7 +26,7 @@ export function Row({
   trailing?: React.ReactNode;
 }) {
   const c = useColors();
-  const tint = danger ? c.sos : c.primary;
+  const tint = danger ? c.onSosSoft : c.primary;
   return (
     <PressableScale
       scaleTo={0.985}
@@ -41,7 +41,7 @@ export function Row({
       disabled={!onPress}
       accessibilityRole={onPress ? 'button' : undefined}
       accessibilityLabel={[label, line, action].filter(Boolean).join('. ')}
-      style={{ minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.sm, paddingHorizontal: spacing.md }}
+      style={{ minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.sm, paddingHorizontal: spacing.md }}
     >
       {icon ? (
         <View style={{ width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: danger ? c.sosSoft : c.primaryTint }}>
@@ -49,26 +49,17 @@ export function Row({
         </View>
       ) : null}
       <View style={{ flex: 1, gap: 2 }}>
-        <Txt variant="bodyStrong" style={danger ? { color: c.sos } : undefined}>
+        <Txt variant="bodyStrong" style={danger ? { color: tint } : undefined}>
           {label}
         </Txt>
         {line ? (
-          <Txt variant="caption" tone="soft" numberOfLines={2}>
+          <Txt variant="caption" tone="soft">
             {line}
           </Txt>
         ) : null}
+        {action && !trailing ? <Txt variant="label" style={{ color: tint, marginTop: spacing.xxs }}>{action}</Txt> : null}
       </View>
-      {trailing ??
-        (action ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
-            <Txt variant="label" style={{ color: tint }}>
-              {action}
-            </Txt>
-            <Icon name="chevronRight" size={18} color={c.textMuted} />
-          </View>
-        ) : onPress ? (
-          <Icon name="chevronRight" size={18} color={c.textMuted} />
-        ) : null)}
+      {trailing ?? (onPress ? <Icon name="chevronRight" size={18} color={c.textMuted} /> : null)}
     </PressableScale>
   );
 }

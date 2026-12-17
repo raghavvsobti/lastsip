@@ -8,7 +8,7 @@ import { DAYS } from '@/screens/lesson/steps';
 export default function EditGoal() {
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
   return (
-    <Screen topBar={<TopBar />}>
+    <Screen stepLayout topBar={<TopBar />}>
       <Goal day={4} step={DAYS[4][1]} onNext={back} onExit={back} />
     </Screen>
   );

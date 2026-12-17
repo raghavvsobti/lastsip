@@ -6,7 +6,7 @@ import { fonts, useColors } from '@/theme';
 
 import { Icon, type IconName } from './icon';
 
-const ICONS: Record<string, IconName> = { index: 'home', progress: 'award', community: 'user', tools: 'sos', profile: 'user' };
+const ICONS: Record<string, IconName> = { index: 'home', progress: 'award', community: 'message', tools: 'sos', profile: 'user' };
 
 export function AppTabs() {
   const c = useColors();
@@ -15,6 +15,7 @@ export function AppTabs() {
       screenOptions={({ route }) => ({
         headerShown: false,
         tabBarActiveTintColor: c.primary,
+        tabBarActiveBackgroundColor: c.primaryTint,
         tabBarInactiveTintColor: c.textMuted,
         tabBarStyle: { backgroundColor: c.surface, borderTopColor: c.border, height: 64, paddingTop: 6 },
         tabBarLabelStyle: { fontFamily: fonts.bodySemi, fontSize: 11 },

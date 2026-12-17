@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
@@ -10,10 +10,11 @@ import { ShareCard } from '@/components/share-card';
 import { Title, Txt } from '@/components/text';
 import { after } from '@/content';
 import { actions } from '@/store/actions';
-import { spacing } from '@/theme';
+import { radius, spacing, useColors } from '@/theme';
 
 /** Milestone screens (Day 1, 3, 7, 30, 90, 365). */
 export default function Milestone() {
+  const c = useColors();
   const { day: raw } = useLocalSearchParams<{ day: string }>();
   const day = Number(raw);
   const m = after.milestones.find((x) => x.day === day);
@@ -21,7 +22,7 @@ export default function Milestone() {
   useEffect(() => {
     if (m) actions.markMilestoneSeen(m.day);
   }, [m]);
-  if (!m) return null;
+  if (!m) return <Redirect href="/" />;
   const x = after.milestoneExtras;
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
@@ -50,8 +51,10 @@ export default function Milestone() {
   return (
     <Screen topBar={<TopBar mode="close" onLeave={close} />}>
       <View style={{ alignItems: 'center', gap: spacing.sm }}>
-        <BadgeArt earned size={112} />
-        <Txt variant="label" tone="win">
+        <View style={{ backgroundColor: c.winSoft, borderRadius: radius.full, padding: spacing.md }}>
+          <BadgeArt earned size={112} />
+        </View>
+        <Txt variant="label" style={{ color: c.winIcon, textAlign: 'center', letterSpacing: 0.6 }}>
           {m.badge}
         </Txt>
         <Title style={{ textAlign: 'center' }}>{m.title}</Title>
