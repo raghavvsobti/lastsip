@@ -26,7 +26,7 @@ function hydrate(): AppState {
       failure = 'load';
       return initialState();
     }
-    if (!raw) return initialState();
+    if (!raw) return smokeSeed() ?? initialState();
     const parsed = JSON.parse(raw) as Partial<AppState>;
     const base = initialState();
     if (!parsed || !Number.isFinite(parsed.consentAt) || (parsed.consentAt ?? 0) <= 0) return base;
@@ -63,6 +63,26 @@ function hydrate(): AppState {
   } catch {
     return initialState();
   }
+}
+
+/**
+ * Emulator smoke tests only (EXPO_PUBLIC_SMOKE_SEED=1, never set in APKs for people):
+ * start as a user who finished Day 0 so every screen behind consent can be opened.
+ */
+function smokeSeed(): AppState | undefined {
+  if (process.env.EXPO_PUBLIC_SMOKE_SEED !== '1') return undefined;
+  const now = Date.now();
+  const base = initialState();
+  return {
+    ...base,
+    consentAt: now - 2 * 86_400_000,
+    audit: { answers: [2, 2, 1], score: 5 },
+    safety: Array.from({ length: 9 }, () => false),
+    mood: { answers: [0, 0], score: 0, at: now - 2 * 86_400_000 },
+    route: 'safe',
+    reasons: ['health'],
+    program: { ...base.program, completedAt: { 0: now - 2 * 86_400_000 }, devOpened: [1, 2, 3, 4, 5, 6, 7] },
+  };
 }
 
 export function getState(): AppState {
