@@ -2,8 +2,9 @@ import { Redirect, router } from 'expo-router';
 import { useState, type ComponentType } from 'react';
 import { View } from 'react-native';
 
-import { ProgressBar } from '@/components/controls';
-import { Screen, TopBar } from '@/components/screen';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { TopBar } from '@/components/screen';
 import { app } from '@/content';
 import { fill } from '@/logic/copy';
 import { dayStatus, type ProgramDay } from '@/logic/program';
@@ -11,7 +12,7 @@ import { useNow } from '@/hooks/use-now';
 import { getState, useApp } from '@/store';
 import { actions } from '@/store/actions';
 import { programState } from '@/store/derived';
-import { spacing } from '@/theme';
+import { spacing, useColors } from '@/theme';
 
 import { Audit, ContactForm, NumbersForm, Result, Safety, Welcome, Why } from './day0-steps';
 import { Breathing, Calculator, Cards, DayComplete, Facts, Goal, Myths, Record, SayNo, Situations, Triggers, VideoStep, Worry } from './day-steps';
@@ -57,6 +58,8 @@ const STEP_COMPONENTS: Record<StepKind, ComponentType<StepProps>> = {
  */
 export function LessonRunner({ day }: { day: ProgramDay }) {
   const now = useNow();
+  const c = useColors();
+  const insets = useSafeAreaInsets();
   const status = useApp((s) => dayStatus(day, programState(s), now));
   const [index, setIndex] = useState(() => Math.min(getState().program.stepReached[day] ?? 0, DAYS[day].length - 1));
   const steps = DAYS[day];
@@ -78,20 +81,21 @@ export function LessonRunner({ day }: { day: ProgramDay }) {
   };
 
   const StepComponent = STEP_COMPONENTS[step.kind];
-  const isVideo = step.kind === 'video';
   return (
-    <Screen
-      topBar={
-        <View style={{ gap: spacing.xs }}>
-          <TopBar mode="close" label={fill(app.homeProgram.header, { 'current day': day })} onLeave={exit} />
-          <View style={{ paddingHorizontal: spacing.lg }}>
-            <ProgressBar value={(index + 1) / steps.length} tone="primary" label={fill(app.lessonList.progress, { done: index, total: steps.length })} />
-          </View>
+    <View style={{ flex: 1, backgroundColor: c.background }}>
+      <View style={{ paddingTop: insets.top }}>
+        <TopBar mode="close" label={fill(app.homeProgram.header, { 'current day': day })} onLeave={exit} />
+        <View
+          accessibilityRole="progressbar"
+          accessibilityLabel={fill(app.lessonList.progress, { done: index, total: steps.length })}
+          style={{ flexDirection: 'row', gap: 4, paddingHorizontal: spacing.lg, paddingBottom: spacing.sm }}
+        >
+          {steps.map((st, i) => (
+            <View key={st.id} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i <= index ? c.primary : c.surfaceSunk }} />
+          ))}
         </View>
-      }
-      contentStyle={isVideo ? { paddingTop: spacing.md } : undefined}
-    >
+      </View>
       <StepComponent key={step.id} day={day} step={step} onNext={next} onExit={exit} />
-    </Screen>
+    </View>
   );
 }

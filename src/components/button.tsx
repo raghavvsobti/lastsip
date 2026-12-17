@@ -1,13 +1,15 @@
-import * as Haptics from 'expo-haptics';
-import { ActivityIndicator, Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
+import { ActivityIndicator, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { radius, spacing, useColors } from '@/theme';
+import { haptics } from '@/lib/haptics';
+import { radius, shadows, spacing, useColors } from '@/theme';
 
 import { Icon, type IconName } from './icon';
+import { PressableScale } from './pressable-scale';
 import { Txt } from './text';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'sos' | 'sosSoft';
 
+/** 56 pt buttons with spring press feedback and a haptic tap on commit. */
 export function Button({
   title,
   onPress,
@@ -18,6 +20,7 @@ export function Button({
   accessibilityLabel,
   accessibilityHint,
   style,
+  size = 'lg',
 }: {
   title: string;
   onPress?: () => void;
@@ -28,37 +31,40 @@ export function Button({
   accessibilityLabel?: string;
   accessibilityHint?: string;
   style?: StyleProp<ViewStyle>;
+  size?: 'lg' | 'md';
 }) {
   const c = useColors();
   const look = {
-    primary: { bg: c.primary, pressed: c.primaryPressed, fg: c.onPrimary, border: 'transparent' },
-    secondary: { bg: c.surface, pressed: c.surfaceSunk, fg: c.primary, border: c.border },
-    ghost: { bg: 'transparent', pressed: c.surfaceSunk, fg: c.primary, border: 'transparent' },
-    sos: { bg: c.sos, pressed: c.sosPressed, fg: c.onSos, border: 'transparent' },
-    sosSoft: { bg: c.sosSoft, pressed: c.sosSoft, fg: c.onSosSoft, border: c.sos },
+    primary: { bg: c.primary, fg: c.onPrimary, border: 'transparent', shadow: shadows.button },
+    secondary: { bg: c.surface, fg: c.text, border: c.border, shadow: shadows.card },
+    ghost: { bg: 'transparent', fg: c.primary, border: 'transparent', shadow: undefined },
+    sos: { bg: c.sos, fg: c.onSos, border: 'transparent', shadow: shadows.sos },
+    sosSoft: { bg: c.sosSoft, fg: c.onSosSoft, border: 'transparent', shadow: undefined },
   }[variant];
+  const off = disabled || loading;
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? title}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: !!disabled, busy: !!loading }}
-      disabled={disabled || loading}
+      disabled={off}
       onPress={() => {
-        if (process.env.EXPO_OS === 'ios') void Haptics.selectionAsync();
+        if (variant === 'sos') haptics.heavy();
+        else haptics.tap();
         onPress?.();
       }}
-      style={({ pressed }) => [
+      style={[
         {
-          minHeight: 52,
+          minHeight: size === 'lg' ? 56 : 48,
           paddingVertical: spacing.sm,
-          paddingHorizontal: spacing.md,
+          paddingHorizontal: spacing.lg,
           borderRadius: radius.md,
           borderCurve: 'continuous',
           borderWidth: look.border === 'transparent' ? 0 : 1,
           borderColor: look.border,
-          backgroundColor: pressed ? look.pressed : look.bg,
-          opacity: disabled ? 0.45 : 1,
+          backgroundColor: off && variant === 'primary' ? c.surfaceSunk : look.bg,
+          boxShadow: off ? undefined : look.shadow,
           alignItems: 'center',
           justifyContent: 'center',
         },
@@ -69,12 +75,12 @@ export function Button({
         <ActivityIndicator color={look.fg} />
       ) : (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
-          {icon ? <Icon name={icon} size={20} color={look.fg} strokeWidth={2} /> : null}
-          <Txt variant="button" style={{ color: look.fg, textAlign: 'center' }}>
+          {icon ? <Icon name={icon} size={20} color={off && variant === 'primary' ? c.textMuted : look.fg} strokeWidth={2} /> : null}
+          <Txt variant="button" style={{ color: off && variant === 'primary' ? c.textMuted : look.fg, textAlign: 'center' }}>
             {title}
           </Txt>
         </View>
       )}
-    </Pressable>
+    </PressableScale>
   );
 }

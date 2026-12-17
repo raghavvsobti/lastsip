@@ -20,7 +20,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   name: 'LastSip',
   slug: 'lastsip',
   version: '1.0.0',
-  platforms: ['ios', 'android'],
+  // Web is used only to render screens for design review (docs/screens). Ship iOS and Android.
+  platforms: ['ios', 'android', 'web'],
+  web: { bundler: 'metro', output: 'single', favicon: './assets/images/favicon.png' },
   orientation: 'portrait',
   icon: './assets/images/icon.png',
   scheme: 'lastsip',

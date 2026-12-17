@@ -52,16 +52,35 @@ jest.mock('expo-notifications', () => ({
 jest.mock('@react-native-community/datetimepicker', () => () => null);
 // Small Reanimated stand-in covering the APIs the app uses (the package mock needs native worklets).
 jest.mock('react-native-reanimated', () => {
-  const { View } = jest.requireActual('react-native');
+  const RN = jest.requireActual('react-native');
   const identity = (v: unknown) => v;
+  const chain: Record<string, unknown> = {};
+  for (const k of ['duration', 'delay', 'easing', 'springify', 'damping', 'reduceMotion', 'withInitialValues']) chain[k] = () => chain;
   return {
     __esModule: true,
-    default: { View },
-    useSharedValue: (v: unknown) => ({ value: v }),
+    default: { View: RN.View, Text: RN.Text, ScrollView: RN.ScrollView, createAnimatedComponent: (c: unknown) => c },
+    createAnimatedComponent: (c: unknown) => c,
+    useSharedValue: (v: unknown) => {
+      let value = v;
+      return { get: () => value, set: (n: unknown) => (value = n), value };
+    },
     useAnimatedStyle: (fn: () => object) => fn(),
     useReducedMotion: () => false,
     withTiming: identity,
-    Easing: { inOut: () => identity, quad: identity },
+    withSpring: identity,
+    withDelay: (_: number, v: unknown) => v,
+    withRepeat: identity,
+    withSequence: (...v: unknown[]) => v[v.length - 1],
+    Easing: { inOut: () => identity, quad: identity, bezier: () => identity, out: () => identity },
+    FadeIn: chain,
+    FadeOut: chain,
+    FadeInDown: chain,
+    FadeInUp: chain,
+    FadeInRight: chain,
+    FadeOutLeft: chain,
+    ZoomIn: chain,
+    LinearTransition: chain,
+    ReduceMotion: { System: 'system' },
   };
 });
 jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);

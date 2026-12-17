@@ -58,3 +58,4 @@ yarn-error.*
 *.tsbuildinfo
 coverage/
 .claude/settings.local.json
+dist-web/

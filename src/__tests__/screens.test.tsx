@@ -65,7 +65,7 @@ describe('Home', () => {
     expect(screen.getByText('Day 12 free')).toBeTruthy();
     expect(screen.getByText(app.homeAfter.checkIn)).toBeTruthy();
     expect(screen.getByText('Next health win in 2 days.')).toBeTruthy();
-    expect(screen.getByText(support.coach.card.button)).toBeTruthy();
+    expect(screen.getByLabelText(support.coach.card.button)).toBeTruthy();
   });
 });
 

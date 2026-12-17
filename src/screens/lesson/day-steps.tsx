@@ -1,12 +1,15 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ScrollView, View, useWindowDimensions } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { BreathingCircle } from '@/components/breathing';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { Paragraphs, SourceLinks } from '@/components/copy-text';
-import { Choice, Field, Reply } from '@/components/controls';
+import { CelebrationMoment } from '@/components/celebration';
+import { Chips, Choice, Field, Reply, Segmented } from '@/components/controls';
+import { StepLayout } from '@/components/step-layout';
 import { ScriptRecorder } from '@/components/recorder';
 import { ShareCard } from '@/components/share-card';
 import { Title, Txt } from '@/components/text';
@@ -18,7 +21,10 @@ import { daysPerYear, exampleTotal, hoursPerYear, moneyInTenYears, moneyPerYear 
 import { getState, setState, useApp } from '@/store';
 import { money } from '@/store/derived';
 import { currentRegion } from '@/config/countries';
-import { spacing, useColors } from '@/theme';
+import { haptics } from '@/lib/haptics';
+import { radius, shadows, spacing, useColors } from '@/theme';
+
+import { QuestionCount } from './day0-steps';
 
 import type { StepProps } from './types';
 
@@ -29,12 +35,15 @@ export function VideoStep({ step, onNext }: StepProps) {
   const recordingUri = useApp((s) => (s.voice === 'mine' ? s.recordingUri : undefined));
   const id = (step.ref === 'lastSip' && noDrink ? 'lastSipNoDrink' : step.ref) as VideoId;
   return (
-    <VideoExercise
-      id={id}
-      vars={{ 'reason 1': reasons[0], 'reason 2': reasons[1], 'reason 3': reasons[2], 'my no line': noLine }}
-      ownRecordingUri={id === 'yourScript' ? recordingUri : undefined}
-      onDone={onNext}
-    />
+    <StepLayout footer={<Button title={days.VIDEO_DONE} onPress={onNext} />}>
+      <VideoExercise
+        id={id}
+        vars={{ 'reason 1': reasons[0], 'reason 2': reasons[1], 'reason 3': reasons[2], 'my no line': noLine }}
+        ownRecordingUri={id === 'yourScript' ? recordingUri : undefined}
+        onDone={onNext}
+        hideDone
+      />
+    </StepLayout>
   );
 }
 
@@ -44,187 +53,199 @@ const CARD_SETS = {
   sleep: days.day6.sleep,
 } as const;
 
-/** Read cards, swipe (or tap) through. */
+const CARD_ART = { liar: 'myth', push: 'getReady', sleep: 'myth' } as const;
+
+/** Read cards, one per screen; tap the button (or swipe) to go on. */
 export function Cards({ step, onNext }: StepProps) {
   const set = CARD_SETS[step.ref as keyof typeof CARD_SETS];
-  const { width } = useWindowDimensions();
+  const c = useColors();
   const [page, setPage] = useState(0);
   const last = page === set.cards.length - 1;
-  const pageWidth = width - spacing.lg * 2;
+  const card = set.cards[page];
   return (
-    <View style={{ gap: spacing.md }}>
-      <ScrollView
-        horizontal
-        pagingEnabled
-        showsHorizontalScrollIndicator={false}
-        onMomentumScrollEnd={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / pageWidth))}
-        contentOffset={{ x: page * pageWidth, y: 0 }}
-      >
-        {set.cards.map((card, i) => (
-          <View key={card.title} style={{ width: pageWidth, paddingRight: spacing.xs }} accessibilityElementsHidden={i !== page}>
-            <Card style={{ gap: spacing.md, padding: spacing.lg, minHeight: 320 }}>
-              <Title>{card.title}</Title>
-              <Paragraphs lines={card.body} numbered={'numbered' in card && card.numbered} />
-              {'tags' in card && card.tags ? <SourceLinks tags={card.tags} /> : null}
-            </Card>
-          </View>
-        ))}
-      </ScrollView>
-      <View style={{ flexDirection: 'row', justifyContent: 'center', gap: spacing.xs }} accessibilityElementsHidden>
-        {set.cards.map((card, i) => (
-          <View key={card.title} style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: i === page ? '#0E5C57' : '#CFC6B9' }} />
+    <StepLayout
+      key={page}
+      illustration={page === 0 ? CARD_ART[step.ref as keyof typeof CARD_ART] : undefined}
+      footer={<Button title={last ? set.button : day0.auditC.button} onPress={() => (last ? onNext() : setPage(page + 1))} />}
+    >
+      <View style={{ flexDirection: 'row', gap: 6 }} accessibilityElementsHidden>
+        {set.cards.map((x, i) => (
+          <View key={x.title} style={{ width: i === page ? 20 : 8, height: 8, borderRadius: 4, backgroundColor: i === page ? c.primary : c.surfaceSunk }} />
         ))}
       </View>
-      <Button title={last ? set.button : day0.auditC.button} onPress={() => (last ? onNext() : setPage(page + 1))} />
-    </View>
+      <Title>{card.title}</Title>
+      <Paragraphs lines={card.body} numbered={'numbered' in card && card.numbered} />
+      {'tags' in card && card.tags ? <SourceLinks tags={card.tags} /> : null}
+    </StepLayout>
   );
 }
 
-/** 1.2 My triggers (tick boxes plus text box). */
+/** 1.2 My triggers (chips plus a text box). */
 export function Triggers({ onNext }: StepProps) {
   const t = days.day1.triggers;
   const [picked, setPicked] = useState<string[]>(getState().triggers.filter((x) => (t.options as readonly string[]).includes(x)));
-  const [otherOn, setOtherOn] = useState(false);
   const [other, setOther] = useState('');
   const [done, setDone] = useState(false);
+  const otherOn = picked.includes(t.other);
   const toggle = (o: string) => setPicked((p) => (p.includes(o) ? p.filter((x) => x !== o) : [...p, o]));
   return (
-    <View style={{ gap: spacing.md }}>
+    <StepLayout
+      footer={
+        done ? (
+          <Button title={day0.auditC.button} onPress={onNext} />
+        ) : (
+          <Button
+            title={t.button}
+            disabled={!picked.filter((p) => p !== t.other).length && !other.trim()}
+            onPress={() => {
+              const chosen = picked.filter((p) => p !== t.other);
+              setState((s) => ({ triggers: [...new Set([...s.triggers, ...chosen, ...(otherOn && other.trim() ? [other.trim()] : [])])] }));
+              haptics.success();
+              setDone(true);
+            }}
+          />
+        )
+      }
+    >
       <Title>{t.title}</Title>
       <Txt variant="bodyLarge">{t.question}</Txt>
-      {t.options.map((o) => (
-        <Choice key={o} multi label={o} selected={picked.includes(o)} onPress={() => toggle(o)} />
-      ))}
-      <Choice multi label={t.other} selected={otherOn} onPress={() => setOtherOn(!otherOn)} />
-      {otherOn ? <Field placeholder={t.otherPlaceholder} value={other} onChangeText={setOther} maxLength={80} /> : null}
-      {done ? (
-        <>
-          <Reply text={t.reply} />
-          <Button title={day0.auditC.button} onPress={onNext} />
-        </>
-      ) : (
-        <Button
-          title={t.button}
-          disabled={!picked.length && !other.trim()}
-          onPress={() => {
-            setState((s) => ({ triggers: [...new Set([...s.triggers, ...picked, ...(otherOn && other.trim() ? [other.trim()] : [])])] }));
-            setDone(true);
-          }}
-        />
-      )}
-    </View>
+      <Chips options={[...t.options, t.other]} selected={picked} onToggle={toggle} />
+      {otherOn ? <Field placeholder={t.otherPlaceholder} value={other} onChangeText={setOther} maxLength={80} autoFocus /> : null}
+      {done ? <Reply text={t.reply} /> : null}
+    </StepLayout>
   );
 }
 
-/** 2.1 True or false? */
+/** 2.1 True or false? One myth per screen. */
 export function Myths({ onNext }: StepProps) {
   const m = days.day2.myths;
+  const c = useColors();
   const [i, setI] = useState(0);
   const [pick, setPick] = useState<'true' | 'false' | null>(null);
   const [closing, setClosing] = useState(false);
   if (closing) {
     return (
-      <View style={{ gap: spacing.md }}>
+      <StepLayout illustration="safe" footer={<Button title={m.button} onPress={onNext} />}>
         <Reply text={m.closing} tone="win" />
-        <Button title={m.button} onPress={onNext} />
-      </View>
+      </StepLayout>
     );
   }
   const item = m.items[i];
   const reply = pick === 'true' ? item.replyTrue : pick === 'false' ? item.replyFalse : null;
   return (
-    <View style={{ gap: spacing.md }}>
-      {i === 0 ? <Txt variant="callout">{m.intro}</Txt> : null}
-      <Txt variant="caption" tone="muted">{`${i + 1} / ${m.items.length}`}</Txt>
-      <Title>{`"${item.myth}"`}</Title>
-      <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-        <View style={{ flex: 1 }}>
-          <Choice label={m.options.true} selected={pick === 'true'} onPress={() => setPick('true')} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Choice label={m.options.false} selected={pick === 'false'} onPress={() => setPick('false')} />
-        </View>
-      </View>
+    <StepLayout
+      key={i}
+      illustration={i === 0 ? 'myth' : undefined}
+      footer={
+        <Button
+          title={day0.auditC.button}
+          disabled={!reply}
+          onPress={() => {
+            setPick(null);
+            if (i < m.items.length - 1) setI(i + 1);
+            else setClosing(true);
+          }}
+        />
+      }
+    >
+      {i === 0 ? (
+        <Txt variant="callout" tone="soft">
+          {m.intro}
+        </Txt>
+      ) : null}
+      <QuestionCount n={i + 1} of={m.items.length} />
+      <Card style={{ padding: spacing.lg }}>
+        <Txt variant="title" style={{ fontSize: 26, lineHeight: 32 }}>{`"${item.myth}"`}</Txt>
+      </Card>
+      <Segmented
+        options={[
+          { id: 'true', label: m.options.true },
+          { id: 'false', label: m.options.false },
+        ]}
+        value={pick}
+        onChange={setPick}
+      />
       {reply ? (
-        <>
-          {'answerLine' in item ? <Txt variant="bodyStrong">{item.answerLine}</Txt> : <Txt variant="bodyStrong">{item.answer}</Txt>}
+        <Animated.View entering={FadeInDown.duration(220)} style={{ gap: spacing.sm }}>
+          <Txt variant="heading" style={{ color: c.primary }}>
+            {'answerLine' in item ? item.answerLine : item.answer}
+          </Txt>
           <Reply text={stripSources(reply)} />
           <SourceLinks tags={sourcesOf(reply)} />
-          <Button
-            title={day0.auditC.button}
-            onPress={() => {
-              setPick(null);
-              if (i < m.items.length - 1) setI(i + 1);
-              else setClosing(true);
-            }}
-          />
-        </>
+        </Animated.View>
       ) : null}
-    </View>
+    </StepLayout>
   );
 }
 
-/** 3.2 Fact cards. */
+/** 3.2 Fact cards: one number, one line, a source link. */
 export function Facts({ onNext }: StepProps) {
   const f = days.day3.facts;
   const c = useColors();
   return (
-    <View style={{ gap: spacing.md }}>
+    <StepLayout illustration="today" footer={<Button title={f.button} onPress={onNext} />}>
       <Txt variant="bodyLarge">{f.intro}</Txt>
-      {f.cards.map((card) => (
-        <Card key={card.big} style={{ gap: spacing.xs }}>
-          <Txt variant="title" style={{ color: c.primary }}>
-            {card.big}
-          </Txt>
-          <Txt variant="bodyLarge">{card.line}</Txt>
-          <SourceLinks tags={card.tags} />
-        </Card>
+      {f.cards.map((card, i) => (
+        <View key={card.big} style={{ flexDirection: 'row', gap: spacing.md }}>
+          <View style={{ alignItems: 'center' }}>
+            <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: i < 4 ? c.primary : c.win, marginTop: 6 }} />
+            {i < f.cards.length - 1 ? <View style={{ flex: 1, width: 2, backgroundColor: c.border, marginTop: 4 }} /> : null}
+          </View>
+          <View style={{ flex: 1, gap: 4, paddingBottom: spacing.md }}>
+            <Txt variant="heading" style={{ color: i < 4 ? c.primary : c.winIcon }}>
+              {card.big}
+            </Txt>
+            <Txt variant="body">{card.line}</Txt>
+            <SourceLinks tags={card.tags} />
+          </View>
+        </View>
       ))}
-      <Button title={f.button} onPress={onNext} />
-    </View>
+    </StepLayout>
   );
 }
 
-/** Generic one-box write-in (3.3). */
+/** 3.3 What worries me most. */
 export function Worry({ onNext }: StepProps) {
   const w = days.day3.worry;
   const [text, setText] = useState(getState().worry ?? '');
   const [done, setDone] = useState(false);
   return (
-    <View style={{ gap: spacing.md }}>
+    <StepLayout
+      footer={
+        done ? (
+          <Button title={day0.auditC.button} onPress={onNext} />
+        ) : (
+          <Button
+            title={w.button}
+            disabled={!text.trim()}
+            onPress={() => {
+              setState({ worry: text.trim() });
+              haptics.success();
+              setDone(true);
+            }}
+          />
+        )
+      }
+    >
       <Title>{w.title}</Title>
       <Txt variant="bodyLarge">{w.question}</Txt>
       <Txt variant="callout" tone="soft">
         {w.helper}
       </Txt>
       <Field multiline placeholder={w.placeholder} value={text} onChangeText={setText} maxLength={500} />
-      {done ? (
-        <>
-          <Reply text={w.reply} tone="win" />
-          <Button title={day0.auditC.button} onPress={onNext} />
-        </>
-      ) : (
-        <Button
-          title={w.button}
-          disabled={!text.trim()}
-          onPress={() => {
-            setState({ worry: text.trim() });
-            setDone(true);
-          }}
-        />
-      )}
-    </View>
+      {done ? <Reply text={w.reply} tone="win" /> : null}
+    </StepLayout>
   );
 }
 
-function Big({ value, label }: { value: string; label: string }) {
+function Big({ value, label, tone = 'default' }: { value: string; label: string; tone?: 'default' | 'win' }) {
   const c = useColors();
   return (
-    <Card>
-      <Txt variant="bigNumber" style={{ color: c.text }}>
+    <Card tone={tone === 'win' ? 'win' : 'surface'} style={{ gap: 2, padding: spacing.lg }}>
+      <Txt variant="bigNumber" style={{ color: tone === 'win' ? c.onWinSoft : c.text }} adjustsFontSizeToFit numberOfLines={1}>
         {value}
       </Txt>
-      <Txt variant="callout" tone="soft">
+      <Txt variant="callout" style={{ color: tone === 'win' ? c.onWinSoft : c.textSoft }}>
         {label}
       </Txt>
     </Card>
@@ -241,29 +262,26 @@ export function Calculator({ onNext }: StepProps) {
   const cost = numbers?.costPerDrink ?? 0;
   const hours = Math.round(hoursPerYear(dpw, hangover));
   return (
-    <View style={{ gap: spacing.md }}>
+    <StepLayout illustration="money" footer={<Button title={k.button} onPress={onNext} />}>
       <Title>{k.title}</Title>
       <Txt variant="callout" tone="soft">
         {k.intro}
       </Txt>
-      <Big value={money(moneyPerYear(dpw, cost))} label={k.perYearLabel} />
+      <Big tone="win" value={money(moneyPerYear(dpw, cost))} label={k.perYearLabel} />
       <Big value={money(moneyInTenYears(dpw, cost))} label={k.tenYearsLabel} />
       <Txt variant="label">{k.hangoverQuestion}</Txt>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
-        {k.hangoverOptions.map((o, i) => (
-          <View key={o} style={{ minWidth: '30%', flexGrow: 1 }}>
-            <Choice label={o} selected={hangover === i} onPress={() => setState({ hangoverAnswer: i })} />
-          </View>
-        ))}
-      </View>
+      <Chips
+        options={k.hangoverOptions}
+        selected={hangover === undefined ? [] : [k.hangoverOptions[hangover]]}
+        onToggle={(o) => setState({ hangoverAnswer: (k.hangoverOptions as readonly string[]).indexOf(o) })}
+      />
       {/* "Show 'about' before the number": the label says "about [days per year] full days". */}
       <Big value={`${hours}`} label={fill(k.hoursLabel, { 'days per year': daysPerYear(hours) })} />
       <Txt variant="caption" tone="soft">
         {fill(k.example, { 'example price': money(region.examplePrice), 'example total': money(exampleTotal(region.examplePrice)) })}
       </Txt>
       <Reply text={k.reply} tone="win" />
-      <Button title={k.button} onPress={onNext} />
-    </View>
+    </StepLayout>
   );
 }
 
@@ -271,70 +289,105 @@ export function Calculator({ onNext }: StepProps) {
 export function Goal({ onNext }: StepProps) {
   const g = days.day4.goal;
   const saved = getState().goal;
+  const region = currentRegion();
   const [text, setText] = useState(saved?.text ?? '');
   const [price, setPrice] = useState(saved?.price ? String(saved.price) : '');
   const [done, setDone] = useState(false);
   return (
-    <View style={{ gap: spacing.md }}>
-      <Title>{g.title}</Title>
-      <Txt variant="bodyLarge">{g.question}</Txt>
-      <Field placeholder={g.placeholder} value={text} onChangeText={setText} maxLength={80} />
-      <Field label={g.priceLabel} value={price} onChangeText={setPrice} keyboardType="decimal-pad" />
-      {done ? (
-        <>
-          <Reply text={g.reply} tone="win" />
+    <StepLayout
+      footer={
+        done ? (
           <Button title={day0.auditC.button} onPress={onNext} />
-        </>
-      ) : (
-        <Button
-          title={g.button}
-          disabled={!text.trim()}
-          onPress={() => {
-            const p = Number(price.replace(',', '.'));
-            setState({ goal: { text: text.trim(), price: p > 0 ? p : undefined } });
-            setDone(true);
-          }}
-        />
-      )}
-    </View>
-  );
-}
-
-/** 5.2 Ways to say no. */
-export function SayNo({ onNext }: StepProps) {
-  const s = days.day5.sayNo;
-  const [picked, setPicked] = useState<string | null>(null);
-  const [said, setSaid] = useState(false);
-  return (
-    <View style={{ gap: spacing.md }}>
-      <Txt variant="callout">{s.intro}</Txt>
-      {s.lines.map((line) => (
-        <Card key={line} tone={picked === line ? 'tint' : 'surface'} style={{ gap: spacing.sm }}>
-          <Txt variant="heading">{`"${line}"`}</Txt>
+        ) : (
           <Button
-            title={s.pick}
-            variant={picked === line ? 'primary' : 'secondary'}
+            title={g.button}
+            disabled={!text.trim()}
             onPress={() => {
-              setPicked(line);
-              setSaid(false);
-              setState({ noLine: line });
+              const p = Number(price.replace(',', '.'));
+              setState({ goal: { text: text.trim(), price: p > 0 ? p : undefined } });
+              haptics.success();
+              setDone(true);
             }}
           />
-        </Card>
-      ))}
-      {picked ? <Reply text={s.afterPick} /> : null}
-      {picked && !said ? <Button title={s.saidButton} onPress={() => setSaid(true)} /> : null}
-      {said ? (
-        <>
-          <Reply text={s.reply} tone="win" />
-          <Button title={day0.auditC.button} onPress={onNext} />
-        </>
-      ) : null}
-    </View>
+        )
+      }
+    >
+      <Title>{g.title}</Title>
+      <Txt variant="bodyLarge">{g.question}</Txt>
+      <Field placeholder={g.placeholder} value={text} onChangeText={setText} maxLength={80} returnKeyType="next" />
+      <Field label={g.priceLabel} value={price} onChangeText={setPrice} keyboardType="decimal-pad" prefix={region.currency} placeholder="0" />
+      {done ? <Reply text={g.reply} tone="win" /> : null}
+    </StepLayout>
   );
 }
 
-/** 5.3 What would you do? */
+/** 5.2 Ways to say no: swipe cards, pick one, say it three times. */
+export function SayNo({ onNext }: StepProps) {
+  const s = days.day5.sayNo;
+  const c = useColors();
+  const { width } = useWindowDimensions();
+  const [picked, setPicked] = useState<string | null>(null);
+  const [said, setSaid] = useState(false);
+  const cardWidth = Math.min(width - spacing.lg * 2 - 32, 320);
+  return (
+    <StepLayout
+      footer={
+        said ? (
+          <Button title={day0.auditC.button} onPress={onNext} />
+        ) : picked ? (
+          <Button title={s.saidButton} onPress={() => { haptics.success(); setSaid(true); }} />
+        ) : null
+      }
+    >
+      <Txt variant="callout" tone="soft">
+        {s.intro}
+      </Txt>
+      <ScrollView
+        horizontal
+        snapToInterval={cardWidth + spacing.sm}
+        decelerationRate="fast"
+        showsHorizontalScrollIndicator={false}
+        style={{ marginHorizontal: -spacing.lg }}
+        contentContainerStyle={{ paddingHorizontal: spacing.lg, gap: spacing.sm }}
+      >
+        {s.lines.map((line) => {
+          const on = picked === line;
+          return (
+            <View
+              key={line}
+              style={{
+                width: cardWidth,
+                minHeight: 220,
+                borderRadius: radius.xl,
+                padding: spacing.lg,
+                justifyContent: 'space-between',
+                backgroundColor: on ? c.hero : c.surface,
+                boxShadow: shadows.raised,
+              }}
+            >
+              <Txt variant="title" style={{ color: on ? c.onHero : c.text, fontSize: 26, lineHeight: 32 }}>{`"${line}"`}</Txt>
+              <Button
+                size="md"
+                title={s.pick}
+                variant={on ? 'secondary' : 'primary'}
+                icon={on ? 'check' : undefined}
+                onPress={() => {
+                  setPicked(line);
+                  setSaid(false);
+                  setState({ noLine: line });
+                }}
+              />
+            </View>
+          );
+        })}
+      </ScrollView>
+      {picked && !said ? <Reply text={s.afterPick} /> : null}
+      {said ? <Reply text={s.reply} tone="win" /> : null}
+    </StepLayout>
+  );
+}
+
+/** 5.3 What would you do? One situation per screen. */
 export function Situations({ onNext }: StepProps) {
   const q = days.day5.situations;
   const [i, setI] = useState(0);
@@ -342,35 +395,45 @@ export function Situations({ onNext }: StepProps) {
   const [closing, setClosing] = useState(false);
   if (closing) {
     return (
-      <View style={{ gap: spacing.md }}>
+      <StepLayout illustration="safe" footer={<Button title={q.button} onPress={onNext} />}>
         <Reply text={q.closing} tone="win" />
-        <Button title={q.button} onPress={onNext} />
-      </View>
+      </StepLayout>
     );
   }
   const item = q.items[i];
   return (
-    <View style={{ gap: spacing.md }}>
-      {i === 0 ? <Txt variant="callout">{q.intro}</Txt> : null}
-      <Txt variant="caption" tone="muted">{`${i + 1} / ${q.items.length}`}</Txt>
-      <Title>{item.situation}</Title>
-      {item.options.map((o, k) => (
-        <Choice key={o} label={o} selected={pick === k} tone={pick === k && k === item.best ? 'correct' : 'default'} onPress={() => setPick(k)} />
-      ))}
-      {pick !== null ? (
-        <>
-          <Reply text={item.replies[pick]} tone={pick === item.best ? 'win' : 'tint'} />
-          <Button
-            title={day0.auditC.button}
-            onPress={() => {
-              setPick(null);
-              if (i < q.items.length - 1) setI(i + 1);
-              else setClosing(true);
-            }}
-          />
-        </>
+    <StepLayout
+      key={i}
+      footer={
+        <Button
+          title={day0.auditC.button}
+          disabled={pick === null}
+          onPress={() => {
+            setPick(null);
+            if (i < q.items.length - 1) setI(i + 1);
+            else setClosing(true);
+          }}
+        />
+      }
+    >
+      {i === 0 ? (
+        <Txt variant="callout" tone="soft">
+          {q.intro}
+        </Txt>
       ) : null}
-    </View>
+      <QuestionCount n={i + 1} of={q.items.length} />
+      <Title>{item.situation}</Title>
+      <View accessibilityRole="radiogroup" style={{ gap: spacing.sm }}>
+        {item.options.map((o, k) => (
+          <Choice key={o} label={o} selected={pick === k} tone={pick === k && k === item.best ? 'correct' : 'default'} onPress={() => setPick(k)} />
+        ))}
+      </View>
+      {pick !== null ? (
+        <Animated.View entering={FadeInDown.duration(220)}>
+          <Reply text={item.replies[pick]} tone={pick === item.best ? 'win' : 'tint'} />
+        </Animated.View>
+      ) : null}
+    </StepLayout>
   );
 }
 
@@ -383,7 +446,7 @@ export function BreathingTool({ onDone, showIntro = true }: { onDone: () => void
     <View style={{ gap: spacing.lg }}>
       {showIntro ? <Title>{b.title}</Title> : null}
       {state === 'idle' ? <Txt variant="bodyLarge">{b.intro}</Txt> : null}
-      {state !== 'done' ? <BreathingCircle key={run} running={state === 'running'} onFinish={() => setRunState('done')} /> : null}
+      {state !== 'done' ? <BreathingCircle key={run} running={state === 'running'} onFinish={() => { haptics.success(); setRunState('done'); }} /> : null}
       {state === 'running' && run === 0 ? (
         <Txt variant="callout" tone="soft" style={{ textAlign: 'center' }}>
           {b.voice}
@@ -393,6 +456,7 @@ export function BreathingTool({ onDone, showIntro = true }: { onDone: () => void
       {state === 'done' ? (
         <>
           <Reply text={b.after} tone="win" />
+          <Button title={b.done} onPress={onDone} />
           <Button
             title={b.again}
             variant="secondary"
@@ -401,7 +465,6 @@ export function BreathingTool({ onDone, showIntro = true }: { onDone: () => void
               setRunState('running');
             }}
           />
-          <Button title={b.done} onPress={onDone} />
         </>
       ) : null}
     </View>
@@ -409,15 +472,19 @@ export function BreathingTool({ onDone, showIntro = true }: { onDone: () => void
 }
 
 export function Breathing({ onNext }: StepProps) {
-  return <BreathingTool onDone={onNext} />;
+  return (
+    <StepLayout>
+      <BreathingTool onDone={onNext} />
+    </StepLayout>
+  );
 }
 
 export function Record({ onNext }: StepProps) {
   return (
-    <View style={{ gap: spacing.md }}>
+    <StepLayout>
       <Title>{days.day6.record.title}</Title>
       <ScriptRecorder onFinished={onNext} />
-    </View>
+    </StepLayout>
   );
 }
 
@@ -430,25 +497,33 @@ const COMPLETE = {
   6: days.day6.complete,
 } as const;
 
-/** Day complete: badge, message, share. Day 0 has its own message and a Close button. */
+/** Day complete: a dawn glow with the medal, the message, share. */
 export function DayComplete({ day, onExit }: StepProps) {
   const route = useApp((s) => s.route);
   const c = useColors();
+  useEffect(() => {
+    haptics.success();
+  }, []);
   if (day === 0) {
     return (
-      <View style={{ gap: spacing.lg, alignItems: 'stretch' }}>
-        <Reply text={day0.day0Complete.message} tone="win" />
-        <Button title={day0.day0Complete.button} onPress={onExit} />
-      </View>
+      <StepLayout footer={<Button title={day0.day0Complete.button} onPress={onExit} />}>
+        <CelebrationMoment />
+        <Txt variant="title" style={{ textAlign: 'center' }}>
+          {day0.day0Complete.message.split('. ')[0] + '.'}
+        </Txt>
+        <Txt variant="bodyLarge" tone="soft" style={{ textAlign: 'center' }}>
+          {day0.day0Complete.message.split('. ').slice(1).join('. ')}
+        </Txt>
+      </StepLayout>
     );
   }
   const d = COMPLETE[day as keyof typeof COMPLETE];
   return (
-    <View style={{ gap: spacing.md }}>
-      <Txt variant="label" style={{ color: c.onWinSoft, textAlign: 'center' }}>
-        {d.badge}
+    <StepLayout footer={<Button title={day0.day0Complete.button} variant="secondary" onPress={() => router.replace('/')} />}>
+      <CelebrationMoment label={d.badge} />
+      <Txt variant="bodyLarge" style={{ textAlign: 'center' }}>
+        {d.message}
       </Txt>
-      <Txt variant="bodyLarge">{d.message}</Txt>
       {day === 6 && route === 'doctor' ? (
         <Card tone="win">
           <Txt variant="bodyStrong" style={{ color: c.onWinSoft }}>
@@ -457,7 +532,6 @@ export function DayComplete({ day, onExit }: StepProps) {
         </Card>
       ) : null}
       <ShareCard text={d.shareText} badge={d.badge} />
-      <Button title={day0.day0Complete.button} variant="ghost" onPress={() => router.replace('/')} />
-    </View>
+    </StepLayout>
   );
 }

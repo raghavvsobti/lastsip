@@ -9,7 +9,7 @@ import type { CravingScriptVersion } from '@/content/generated-modules';
 import { fill, stripPauses, stripSources, type Vars } from '@/logic/copy';
 import { scriptSeconds, speechSeconds } from '@/logic/scripts';
 import type { Voice } from '@/store/state';
-import { radius, spacing, useColors } from '@/theme';
+import { radius, shadows, spacing, useColors } from '@/theme';
 
 import { Icon } from './icon';
 import { Txt } from './text';
@@ -131,7 +131,9 @@ export function ScriptPlayer({
   return (
     <View style={{ gap: spacing.lg }}>
       <View accessibilityLiveRegion="polite" style={{ minHeight: 220, gap: spacing.md }}>
-        <Txt variant="title">{stripSources(stripPauses(current.voice))}</Txt>
+        <Txt variant="title" style={{ fontFamily: 'BricolageGrotesque_500Medium', fontSize: 30, lineHeight: 38 }}>
+          {stripSources(stripPauses(current.voice))}
+        </Txt>
         {extras.map((x) => (
           <View key={x} style={{ backgroundColor: c.winSoft, borderRadius: radius.md, padding: spacing.md }}>
             <Txt variant="heading" style={{ color: c.onWinSoft }}>
@@ -140,12 +142,15 @@ export function ScriptPlayer({
           </View>
         ))}
       </View>
+      <View style={{ height: 4, borderRadius: 2, backgroundColor: c.surfaceSunk, overflow: 'hidden' }}>
+        <View style={{ width: `${Math.min(100, Math.max(0, (1 - left / Math.max(1, own ? status.duration || total : total)) * 100))}%`, height: '100%', backgroundColor: c.primary }} />
+      </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
         <Pressable
           onPress={() => setPaused((p) => !p)}
           accessibilityRole="button"
           accessibilityLabel={paused ? pending.a11y.play : app.sos.pauseLabel}
-          style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: c.primary, alignItems: 'center', justifyContent: 'center' }}
+          style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: c.primary, alignItems: 'center', justifyContent: 'center', boxShadow: shadows.button }}
         >
           <Icon name={paused ? 'play' : 'pause'} color={c.onPrimary} />
         </Pressable>
