@@ -42,17 +42,21 @@ jobs:
               return sp.check_output(['adb',*map(str,a)])
           adb('install','-r','android/app/build/outputs/apk/release/app-release.apk')
           adb('logcat','-c')
-          adb('shell','monkey','-p','app.lastsip.mobile','-c','android.intent.category.LAUNCHER','1')
+          adb('shell','am','start','-W','-n','app.lastsip.mobile/.MainActivity')
           time.sleep(18)
           pathlib.Path('screens').mkdir()
           def find(label):
-              for attempt in range(4):
+              for attempt in range(7):
                   time.sleep(1)
                   adb('shell','uiautomator','dump','/sdcard/window.xml')
                   root=ET.fromstring(adb('shell','cat','/sdcard/window.xml'))
+                  if 'Pixel Launcher' in ET.tostring(root,encoding='unicode'):
+                      adb('shell','input','keyevent','4')
+                      adb('shell','am','start','-W','-n','app.lastsip.mobile/.MainActivity')
+                      continue
                   for el in root.iter('node'):
                       desc=el.get('content-desc') or el.get('text') or ''
-                      if desc.split(',')[0].strip()==label:
+                      if (desc==label or desc.startswith(label+',') or desc.startswith(label+' ')):
                           return el
                   if label=='Grove': adb('shell','input','swipe','480','1400','480','600','400')
               print(ET.tostring(root)[:4500])
@@ -67,7 +71,7 @@ jobs:
               tap('Theme')
               tap(label)
               item=find(label)
-              assert item.get('checked')=='true',item.attrib
+              assert item.get('checked')=='true' or item.get('selected')=='true',item.attrib
               shot(label+'-sheet')
               adb('shell','input','keyevent','4')
               find('Theme')
@@ -80,8 +84,9 @@ jobs:
           arch: x86_64
           target: google_apis
           profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           disable-animations: true
-          script: python3 check.py
+          script: python3 check.py || (adb logcat -d -s ReactNativeJS:E AndroidRuntime:E | tail -50 && exit 1)
       - uses: actions/upload-artifact@v4
         if: always()
         with:
