@@ -90,6 +90,7 @@ export default function RootLayout() {
           <Stack.Screen name="sos" options={{ presentation: 'fullScreenModal' }} />
           <Stack.Screen name="unwell" options={{ presentation: 'modal' }} />
           <Stack.Screen name="emergency" options={{ presentation: 'fullScreenModal' }} />
+          <Stack.Screen name="crisis" options={{ presentation: 'fullScreenModal' }} />
           <Stack.Screen name="check-in" options={{ presentation: 'modal' }} />
           <Stack.Screen name="slip" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
           <Stack.Screen name="milestone" options={{ presentation: 'modal' }} />

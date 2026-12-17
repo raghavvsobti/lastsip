@@ -350,6 +350,10 @@ export const day7 = {
       'Before Day 7, please see a doctor. For you, stopping alcohol all at once is dangerous. A doctor helps you stop safely.',
       'Do not stop suddenly before you see them. When your doctor gives you a plan, come back and tap "I have seen a doctor".',
     ],
+    bodyOther:
+      "You've done Days 1 to 6. Well done. Before Day 7, please see a doctor. Your answers show you need a doctor's help to plan stopping safely. When your doctor gives you a plan, come back and tap \"I have seen a doctor\".",
+    bodyPregnantStopNow:
+      "You've done Days 1 to 6. Well done. Before Day 7, please see a doctor or midwife. Keep not drinking. When they have seen you, come back and tap 'I have seen a doctor'.",
     buttons: { clinic: 'Find a clinic near me', seen: 'I have seen a doctor' },
   },
   beforeStart: {

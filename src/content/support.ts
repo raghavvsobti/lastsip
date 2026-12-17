@@ -86,12 +86,32 @@ export const whatsapp = {
   },
 } as const;
 
+/** The crisis card ("You're not alone"). Opens from "I feel unwell", the mood card, the coach word list and the doctor card. */
+export const crisis = {
+  title: "You're not alone",
+  body: [
+    "Thank you for telling us. You matter, and you don't have to carry this on your own.",
+    'Please talk to someone now. These people are trained to help, day or night. The call is private.',
+  ],
+  call: 'Call [local crisis line]',
+  callContact: 'Call my emergency contact ([contact name])',
+  callEmergency: 'Call [local emergency number] if you are in danger right now',
+  waitTitle: 'While you wait:',
+  wait: [
+    'Stay with someone, or go where there are other people.',
+    'Put anything you might use to hurt yourself out of reach.',
+    'Try not to drink any more right now. Alcohol makes these thoughts stronger and makes acting on them more likely.',
+  ],
+  footer: 'LastSip does not replace a doctor.',
+} as const;
+
 export const emergency = {
   entry: {
     label: 'I feel unwell',
     question: 'Are you shaking, sweating a lot, confused, or seeing or hearing things?',
     yes: 'Yes',
     no: 'No, I have a craving',
+    crisis: "I'm having thoughts of hurting myself",
   },
   title: 'Get help now',
   lead: 'If you have any of these signs, call [local emergency number] now.',

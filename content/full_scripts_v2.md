@@ -11,6 +11,8 @@ LastSip is a 7-day quit-alcohol app. This is the final word-for-word copy (versi
 - **Standard drink picture text (all countries):** One drink is a small glass of beer (250 ml). Or a small glass of wine (100 ml). Or one shot of spirits (30 ml). Each has about 10 grams of alcohol [WHO].
 - **Sharing.** Above every share button, show: "This card goes to whoever you share it with. Your name and drinking stay private." Share cards carry no app name by default. A tick box under the card reads: "Add the LastSip name to this card." It is unticked every time. The owner has not decided on the footer yet, so this file uses the safer default: off, opt-in each time.
 - **Private notifications.** In Profile, "Private notifications" is On by default. When On, the lock screen shows only the private text of each push (see "Push notifications"). The full text shows only when the user opens the alert in LastSip.
+- **Sources.** Every health fact needs a source: WHO (including IARC), NHS, NICE, NIH (including NIAAA and NIDA), CDC, a national clinical guideline (ASAM, AASM, SAMHSA), or a peer-reviewed study or standard clinical textbook.
+- **Pregnancy flag.** Users who answer "Yes" to safety Question 7 have the pregnancy flag. See "Pregnancy flag" under screen 0.4b for every rule.
 - **Medical sign-off.** Every line marked with a source tag needs the medical advisor's check before launch. A list of facts to check is at the end of this file.
 - **Day opening rule.** The next day opens 12 hours after the last day is done.
 
@@ -73,6 +75,8 @@ Each day, we look at one thing people believe about alcohol. Then we check if it
 
 On Day 7, you have one last drink. After that, you are a non-drinker.
 
+If you're pregnant or trying to get pregnant, we'll ask about it in a moment and help you plan the safest way to stop.
+
 First, a few quick questions to keep you safe.
 
 **Small print:** LastSip does not replace a doctor.
@@ -131,7 +135,7 @@ Score bands: 0 to 2, 3 to 7, 8 to 12. These use the lower (women's) AUDIT-C cut-
 
 Screen type: Quiz (yes or no, one question per screen)
 
-**Intro text:** Now 7 yes or no questions. They keep you safe. For some people, stopping alcohol all at once is dangerous. We need to know if you are one of them. Please answer honestly.
+**Intro text:** Now 9 yes or no questions. They keep you safe. For some people, stopping alcohol all at once is dangerous. We need to know if you are one of them. Please answer honestly.
 
 **Question 1:** Do you drink every day?
 
@@ -145,7 +149,11 @@ Screen type: Quiz (yes or no, one question per screen)
 
 **Question 6:** Do you have liver problems, heart problems, or a mental health condition?
 
-**Question 7:** Are you pregnant, or taking medicine for sleep, anxiety or strong pain?
+**Question 7:** Are you pregnant, or trying to get pregnant?
+
+**Question 8:** Do you take medicine for sleep, anxiety or strong pain?
+
+**Question 9:** Do you use any other drugs, like cannabis, cocaine, speed, heroin, or painkillers or sleeping pills not prescribed to you?
 
 **Answer options (every question):** Yes / No
 
@@ -153,11 +161,51 @@ Screen type: Quiz (yes or no, one question per screen)
 
 **Reply after "No":** "Thanks. Next question."
 
-**Button after question 7:** See my result
+**Button after question 9:** Next
+
+## 0.3b Your mood
+
+Screen type: Quiz (one question per screen)
+
+**Intro text:** Two quick questions about your mood. Think about the last 2 weeks.
+
+**Question 1:** In the last 2 weeks, how often have you had little interest or joy in doing things?
+
+**Question 2:** In the last 2 weeks, how often have you felt down, sad or hopeless?
+
+**Answer options (both questions):** Not at all / On some days / On more than half the days / Nearly every day
+
+**Link under every question:** Thoughts of hurting yourself? Get support now (opens the crisis card, see Emergency screen)
+
+**Button after question 2:** See my result
+
+Dev note: these are the two PHQ-2 questions [Kroenke 2003]. Score each answer 0, 1, 2 or 3 in the order shown. A total of 3 or more shows the mood card below. A lower total goes straight to 0.4a or 0.4b. The mood score does not change the 0.4a or 0.4b routing.
+
+### Mood card (total of 3 or more)
+
+Screen type: Read card
+
+**Title:** Let's look after your mood too
+
+**Body:**
+
+Thank you for answering. Your answers show your mood has been low for a while.
+
+That is common when drinking is part of life. It is not your fault, and it is not a weakness.
+
+Please talk to a doctor about your mood. Low mood has good treatments. You don't have to wait until you stop drinking to get help.
+
+Keep going with LastSip as well. The two go well together.
+
+**Red box at the bottom:** Thoughts of hurting yourself? Please talk to someone today.
+
+**Button in the red box:** Get support now (opens the crisis card)
+
+**Buttons:** Find a clinic near me / Continue
 
 ## 0.4a Safe to continue
 
-Shown when all 7 safety answers are "No" AND the AUDIT-C score is 7 or less AND the Question 2 answer (screen 0.2) is not "10 or more".
+Shown when all 9 safety answers are "No" AND the AUDIT-C score is 7 or less AND the Question 2 answer (screen 0.2) is not "10 or more".
 
 Screen type: Read card
 
@@ -181,9 +229,15 @@ Screen type: Read card with 3 buttons
 
 **Title:** Please see a doctor first
 
-**Extra line at the top when Question 7 is "Yes":** If you are pregnant, the safest choice is to stop drinking soon, with a doctor's help. Talk to a doctor or midwife this week. If you take medicine for sleep, anxiety or strong pain, ask your doctor how alcohol and stopping affect it.
+**Top line for `pregnant_stop_now`:** You're pregnant, so the safest choice is to stop drinking now. Your answers don't show your body has got used to alcohol, so it is safe for you to stop today. Please tell your doctor or midwife this week that you have been drinking.
 
-**Body:**
+**Top line for `pregnant_dependent`:** You're pregnant, so the goal is to stop drinking soon, with help. Stopping all at once is also hard on your body and your baby if you drink a lot. Please see a doctor or midwife in the next day or two. They help you stop safely.
+
+**Extra line at the top when Question 8 is "Yes":** If you take medicine for sleep, anxiety or strong pain, ask your doctor how alcohol and stopping affect it.
+
+**Extra line at the top when Question 9 is "Yes":** Using other drugs as well as alcohol makes stopping riskier. Tell your doctor about every drug you use, so they plan a safe way to stop.
+
+**Body, when the route came from safety Questions 1 to 5, an AUDIT-C score of 8 or more, or "10 or more" drinks a day:**
 
 Your body has got used to alcohol. That is not your fault. It happens when someone drinks often.
 
@@ -191,9 +245,19 @@ For you, stopping all at once is dangerous. It causes shaking and fits (seizures
 
 A doctor helps you stop safely. They give you medicine and check on you. This is called a detox. It is common, and doctors do it every day.
 
+**Body for `pregnant_stop_now` (replaces the body below):** It is safe for you to stop today. Your doctor or midwife checks on you and your baby and gives you support. That is not your fault. It happens to many people.
+
+**Body, for all other routes (safety Questions 6 to 9 only):**
+
+Your answers show you need a doctor's help to plan stopping. That is not your fault. Some health problems, pregnancy, and some medicines or drugs change how stopping affects your body. A doctor checks what is safe for you.
+
+**Then, for every route:**
+
 Here is your plan:
 
 1. Do Days 1 to 6 now. Do not stop suddenly before you see a doctor.
+   - For `pregnant_stop_now` (replaces the second sentence): "Stop drinking now. Keep doing one lesson a day. The lessons help you stay stopped."
+   - For `pregnant_dependent` (replaces the second sentence): "Don't stop suddenly on your own. Please see a doctor or midwife in the next day or two. They help you stop safely and soon."
 2. See a doctor before Day 7. Tell them you plan to stop drinking.
 3. Plan your Day 7 with your doctor. Follow their plan, not ours, if the two are different. If your doctor gives you medicine to help you stop, do not have the Day 7 drink. Do Day 7 without it.
 
@@ -215,7 +279,18 @@ Day 7 stays closed until you tell us you have seen a doctor and have a plan.
 - After "No, not yet": "Please ask your doctor for a plan before Day 7. Day 7 stays closed until you have one. Tap 'I have a plan' when you do."
 - Buttons after "No, not yet": I have a plan / Find a clinic near me
 
-**After "Remind me later":** "No problem. We'll remind you in 3 days. Days 1 to 6 stay open for you." (Push text: see "Doctor reminder" under Push notifications.)
+**After "Remind me later":** "No problem. We'll remind you in 3 days. Days 1 to 6 stay open for you." (Push text: see "Doctor reminder" under Push notifications.) For `pregnant_dependent`, it says "No problem. We'll remind you tomorrow. Days 1 to 6 stay open for you."
+
+### Pregnancy flag (safety Question 7 = "Yes")
+
+The flag has two parts. `pregnant_stop_now` = pregnant AND none of the dependence routes. `pregnant_dependent` = pregnant AND any dependence route. Dependence routes are safety Questions 1 to 5, an AUDIT-C score of 8 or more, "10 or more" drinks a day, or D.5.
+
+1. The 0.4b top line is the matching pregnancy top line above.
+2. Every "keep drinking as normal", "keep drinking as you do now", "carry on as you normally would", "have your drink", "no need to stop yet" and "do not stop suddenly" line is replaced by the pregnancy line. For `pregnant_stop_now`: "You're pregnant, so please don't drink. If you find it hard, tell your doctor or midwife." For `pregnant_dependent`: "You're pregnant, so follow your doctor's or midwife's plan for stopping. If you haven't seen them yet, please go in the next day or two." This covers screen 1.1 scene 2, screen 1.3 card 2 and the exercise lines in exercises.md.
+3. Screen 1.1 scene 2 plays the variant voice-over: "Welcome to Day 1. Today, your only job is to watch, and to be honest with yourself."
+4. Day 7 always uses the no-drink version of 7.1 and 7.3. "Do it with a drink" never shows for either flag.
+5. Day 7 lock. For `pregnant_dependent`, Day 7 stays closed until "I have seen a doctor" and "Yes, I have a plan". For `pregnant_stop_now`, Day 7 opens after "I have seen a doctor". The "Yes, I have a plan" step is not needed, because she has already stopped.
+6. The Day 6 task-card item "One drink only bought for Day 7" is hidden, and the 6.5 message uses the no-drink line: "Tomorrow, you do Day 7 with your reasons, not a glass. Don't buy a drink."
 
 ## 0.5 Your why
 
@@ -318,6 +393,8 @@ Screen type: Video exercise
 
 Total: about 186 seconds (3 min 6 s).
 
+Pregnancy flag: scene 2 uses the variant voice-over "Welcome to Day 1. Today, your only job is to watch, and to be honest with yourself." The on-screen text adds the pregnancy line for the user's flag (`pregnant_stop_now` or `pregnant_dependent`, see "Pregnancy flag").
+
 ## 1.2 Write-in: My triggers
 
 Screen type: Write-in (tick boxes plus text box)
@@ -366,6 +443,18 @@ But before your next drink, stop for a few seconds. Notice the craving. Ask your
 Is it stress? Tiredness? Boredom? Hunger?
 
 Give it a name. Then have your drink if you want it. That is all.
+
+**Card 2 body for users with the pregnancy flag:**
+
+First line for `pregnant_stop_now`: You're pregnant, so please don't drink. If you find it hard, tell your doctor or midwife.
+
+First line for `pregnant_dependent`: You're pregnant, so follow your doctor's or midwife's plan for stopping. If you haven't seen them yet, please go in the next day or two.
+
+Before you reach for a drink, stop for a few seconds. Notice the craving. Ask yourself: "What is this feeling?"
+
+Is it stress? Tiredness? Boredom? Hunger?
+
+Give it a name. That is all.
 
 **Button:** Got it
 
@@ -778,8 +867,8 @@ Screen type: Video exercise
 |---|---|---|---|---|
 | 1 | A calm ocean at sunrise. Small waves. | Day 6: Ride the wave | Welcome to Day 6. Tomorrow is your last drink. Today, you get ready for what comes after. Let's talk about cravings, and how to handle them. | 13 |
 | 2 | A wave starts to rise far out at sea. The person from earlier days watches from the beach. | Cravings are normal | After you stop, you'll feel cravings sometimes. That's normal. Every non-drinker has felt them, most of all in the first weeks. A craving is not a sign that something is wrong. It's a sign that an old habit is fading. | 19 |
-| 3 | The wave rises, peaks, and falls. A simple curved line traces its shape across the screen. | Rise. Peak. Fall. | A craving is like a wave. It rises. It peaks. Then it falls. It always falls. Most cravings fade within minutes, not hours [NHS]. | 12 |
-| 4 | A kitchen timer ticks. As the hand moves, the wave shrinks. | It passes | Here's the key. The craving passes whether you drink or not. A drink ends this one craving. But it also teaches your brain to send the next one, and the next. | 15 |
+| 3 | The wave rises, peaks, and falls. A simple curved line traces its shape across the screen. | Rise. Peak. Fall. | A craving is like a wave. It rises. It peaks. Then it falls. It always falls, even when it feels like it won't. | 12 |
+| 4 | A kitchen timer ticks. As the hand moves, the wave shrinks. | It passes. When data exists, add: "Your urge went from [before] to [after] in 10 minutes." | Here's the key. The craving passes whether you drink or not. A drink ends this one craving. But it also teaches your brain to send the next one, and the next. | 15 |
 | 5 | The person runs into the sea and pushes against a wave. It knocks them over. They stand up, wet and tired. | Fighting doesn't work | Most people try to fight a craving. They grit their teeth and tell themselves, "Don't think about a drink." But fighting a wave only knocks you over. | 13 |
 | 6 | The person paddles out on a surfboard and rides the wave calmly to the shore. | Ride it | So you don't fight the wave. You ride it. Here's how. First, notice it. Say to yourself, "This is a craving. It's a wave. It will pass." | 13 |
 | 7 | Close-up of the person, eyes closed. A soft circle grows as they breathe in, holds, and shrinks as they breathe out. A small counter shows 1 to 5. | Breathe in 5. Hold 5. Out 5. | Second, breathe slowly. In for 5 seconds. Hold for 5. Out for 5. Let's do one now. Breathe in, 2, 3, 4, 5. Hold, 2, 3, 4, 5. And out, 2, 3, 4, 5. | 24 |
@@ -788,6 +877,8 @@ Screen type: Video exercise
 | 10 | A calendar runs along the bottom. Each week, the waves get smaller, until the sea is almost flat. | Each wave gets smaller | Here's what happens over time. Each wave you ride makes the next one smaller. The cravings come less often. They get weaker. And one day, you notice you haven't had one in a while. | 17 |
 | 11 | The sea goes still. A plain card appears with a red cross icon and the word "Emergency". Calm, clear design, no alarm sounds. | A craving is not dangerous. These signs are. | One more thing. A craving is a feeling. It is not dangerous. But some signs are. After you stop, watch for these signs. Bad shaking. Seeing or hearing things that aren't there. Feeling confused. A fit. These are not cravings. Call emergency services straight away. Tap SOS, then "I feel unwell", to see how. | 26 |
 | 12 | Back to the calm sea at sunrise. | Next: 5-5-5 breathing | Next, you'll practise the breathing, then get ready for sleep. Tap Done, and let's practise. | 8 |
+
+**Scene 1 voice-over for users sent to 0.4b and both pregnancy flags (record this version for them, the redo keeps its own line under the Slip rule):** Welcome to Day 6. Tomorrow is Day 7. Today, you get ready for what comes after. Let's talk about cravings, and how to handle them.
 
 Total: about 192 seconds (3 min 12 s).
 
@@ -840,9 +931,17 @@ Source tag for card 2: [NHS]
 
 **Button:** Got it
 
-**Message the app shows if the user logs 3 bad nights in a row (from the daily check-in):**
+**Message after 3 bad nights in a row** (sleep "Badly" in the daily check-in, or a rested score of 3 or lower in the sleep log):
 
-"You've had 3 hard nights in a row. That's tough. Please talk to a doctor. Poor sleep is common after stopping alcohol, and a doctor knows how to help."
+"You've had 3 hard nights in a row. That's tough, and it's common after stopping. Sleep usually gets better within a few weeks [NIAAA]. Try the Sleep reset. It takes 5 minutes to set up."
+
+**Buttons:** Start sleep reset (opens O2.1 directly) / Not now
+
+**Extra line in the first 7 days after Day 7:** Bad sleep with shaking, sweating or confusion? Tap SOS, then "I feel unwell".
+
+**Message after 2 weeks of poor sleep** (sleep "Badly", or a rested score of 3 or lower, on 10 of the last 14 nights):
+
+"Your sleep has been hard for 2 weeks. Please talk to a doctor. Poor sleep after stopping has good treatments, and most don't need sleeping pills [AASM 2017]."
 
 **Buttons:** Find a doctor / Not now
 
@@ -898,19 +997,33 @@ Goal: the user has one last drink (or none, if they are on a doctor's plan), pou
 
 Lock rule: Day 7 stays closed for users sent to screen 0.4b until they tap "I have seen a doctor" and then "Yes, I have a plan".
 
+Slip rule: when a user redoes Day 7 after a slip, Day 7 always uses the no-drink version of 7.1 and 7.3. There is no planned last drink after a slip. The "Do it with a drink" button and the 7.0 drink questions do not show.
+
+On a redo after a slip, use these lines instead:
+
+- **6.1 scene 1 voice-over:** "Welcome back to Day 6. Tomorrow, you do Day 7 again, without a drink. Today, you get ready for what comes after. Let's talk about cravings, and how to handle them."
+- **6.5 message:** "Day 6 done. You know how to ride a wave, calm your body and sleep better. Tomorrow, you do Day 7 again, with your reasons, not a glass. Don't buy a drink."
+- **Home Day 7 day line:** "Your fresh start."
+- **Day 7 push (full):** "Today is Day 7 again. Your fresh start. Find 30 quiet minutes and open LastSip."
+- **Day 7 push (private):** "You have a new message."
+
 ## 7.0a Day 7 closed (users sent to 0.4b only)
 
 Screen type: Read card
 
 **Title:** Day 7 is waiting for you
 
-**Body:**
+**Body, when the route came from safety Questions 1 to 5, an AUDIT-C score of 8 or more, "10 or more" drinks a day, or D.5:**
 
 You've done Days 1 to 6. Well done.
 
 Before Day 7, please see a doctor. For you, stopping alcohol all at once is dangerous. A doctor helps you stop safely.
 
 Do not stop suddenly before you see them. When your doctor gives you a plan, come back and tap "I have seen a doctor".
+
+**Body for all other routes:** You've done Days 1 to 6. Well done. Before Day 7, please see a doctor. Your answers show you need a doctor's help to plan stopping safely. When your doctor gives you a plan, come back and tap "I have seen a doctor".
+
+**Body for `pregnant_stop_now`:** You've done Days 1 to 6. Well done. Before Day 7, please see a doctor or midwife. Keep not drinking. When they have seen you, come back and tap 'I have seen a doctor'.
 
 **Buttons:** Find a clinic near me / I have seen a doctor
 
@@ -925,6 +1038,8 @@ Screen type: Quiz (yes or no, one question per screen)
 **Extra line at the top for users sent to 0.4b:** Your doctor's plan comes first today. If your doctor said not to drink, do this lesson without a drink.
 
 **Buttons for users sent to 0.4b (before the questions):** Do it with a drink / Do it without a drink
+
+**Users with the pregnancy flag** do not see these buttons or Questions 1 and 3. Day 7 always uses the no-drink version for them.
 
 **Question 1:** In the last 3 days, did you drink a lot more than usual?
 
@@ -963,20 +1078,20 @@ Here is what you need:
 
 - One drink. Only one.
 - A quiet place where nobody will interrupt you.
-- 20 minutes.
+- 30 minutes.
 - Your phone on silent, with other apps closed.
 
 No drink with you? Tap "I don't have a drink".
 
 **Buttons:** I'm ready / I don't have a drink (plays the no-drink version)
 
-**No-drink version body** (shown when 7.0 Question 2 was Yes, or the user chose "Do it without a drink" or "I don't have a drink"):
+**No-drink version body** (shown when 7.0 Question 2 was Yes, the user chose "Do it without a drink" or "I don't have a drink", the user is redoing Day 7 after a slip, or the user has the pregnancy flag):
 
 You made it to Day 7. Six days of facts. Six days of seeing the trap clearly.
 
 Today, you do this lesson without a drink. That is the safe choice for you.
 
-You need a quiet place and 20 minutes. Put your phone on silent.
+You need a quiet place and 30 minutes. Put your phone on silent.
 
 **Button:** I'm ready
 
@@ -1012,7 +1127,7 @@ Note: the user follows along with their real drink. Leave the pauses in. Use onl
 | 4 | Small pictures from Day 2 float past: a feather, a scale, a pillow. | The old story | For years, your brain told you this drink meant calm. Fun. A reward. On Day 2, you checked those stories one by one. Now, let's check the drink itself. | 14 |
 | 5 | The person takes a slow sip and holds it, eyes closed. Their face is calm and curious. | Hold it | Take one slow sip. Don't swallow yet. Hold it in your mouth. (pause 3s) Notice the taste. Is it sweet? Bitter? Does it burn a little? (pause 3s) There's no right answer. Only what you notice. | 22 |
 | 6 | The person swallows. The camera stays on their face. Nothing changes around them. | What changed? | Now swallow. Feel it go down. (pause 3s) Wait a moment. Notice what changes. (pause 5s) For most people, nothing big happens. A warm throat. A taste. No problem solved. Whatever you felt, notice it. The promise was always bigger than the drink. | 27 |
-| 7 | The drink sits on the table. Three questions appear one by one. | What has it given me? / What has it taken? / Is it worth it? | If you want, take one more sip. Or don't. It's your choice. (pause 3s) Now ask yourself three questions. What has this given me? (pause 3s) What has this taken from me? (pause 3s) Is it worth it? (pause 3s) | 28 |
+| 7 | The drink sits on the table. Three questions appear one by one. | What has it given me? / What has it taken? / Is it worth it? When data exists, add: "Your test: [actual 1 hour] after one hour. [actual morning] the next morning." | If you want, take one more sip. Or don't. It's your choice. (pause 3s) Now ask yourself three questions. What has this given me? (pause 3s) What has this taken from me? (pause 3s) Is it worth it? (pause 3s) | 28 |
 | 8 | The user's reasons appear on screen, one after another, in large text. | [reason 1] / [reason 2] / [reason 3] | Read your reasons on the screen. (pause 5s) These are what you choose today. | 12 |
 | 9 | The person stands, walks to the sink and pours the drink away. Slow motion. | Pour it away | Now stand up. Take your drink to the sink. (pause 3s) Pour it away. Slowly. Watch it go. (pause 5s) That's alcohol your body never has to clean up. | 21 |
 | 10 | The empty bottle goes into the bin. The lid closes. | Clear it out | Put the empty bottle in the bin. If there's other alcohol at home, pour it away too, today or tomorrow. A clear home makes the next few weeks easier. | 14 |
@@ -1023,7 +1138,7 @@ Total: about 244 seconds (4 min 4 s).
 
 ### 7.3 No-drink version
 
-Shown when 7.0 Question 2 was Yes, or the user chose "Do it without a drink" or "I don't have a drink". It replaces scenes 1, 2, 3, 5, 6, 7, 9, 10 and 12. Scenes 4, 8 and 11 stay the same. Time label: 3 min.
+Shown when 7.0 Question 2 was Yes, the user chose "Do it without a drink" or "I don't have a drink", the user is redoing Day 7 after a slip, or the user has the pregnancy flag. It replaces scenes 1, 2, 3, 5, 6, 7, 9, 10 and 12. Scenes 4, 8 and 11 stay the same. Time label: 3 min.
 
 | Scene | Visual direction | On-screen text | Voice-over | Sec |
 |---|---|---|---|---|
@@ -1180,7 +1295,7 @@ The tab bar shows on every main screen: Home / Progress / Community / Tools / Pr
 | 4 | Money and time | What does alcohol cost you each year? |
 | 5 | Saying no | Easy ways to say no to a drink. |
 | 6 | Cravings and sleep | Set up your tools for after Day 7. |
-| 7 | The last sip | Your last drink, and your first day free. |
+| 7 | The last sip | Your last drink, and your first day free. (On a redo after a slip, or with the pregnancy flag: "Your fresh start.") |
 
 ### Lesson list
 
@@ -1196,7 +1311,7 @@ The tab bar shows on every main screen: Home / Progress / Community / Tools / Pr
 - **Check-in button:** Start
 - **Check-in card after it is done:** Checked in today. See you tomorrow.
 - **Coach card:** as in "Coach card on Home" (Life coach)
-- **Evening card (shown 2 hours before [usual drinking time]):** Evening is coming. Got a drink you like ready in the fridge? Your script is one tap away.
+- **Evening card (shown 2 hours before [usual drinking time]):** Evening is coming. Got an alcohol-free drink you like ready in the fridge? Your script is one tap away.
 - **Health card:** Next health win in [N] days.
 - **Health card button:** See all
 - **SOS button:** SOS
@@ -1215,16 +1330,19 @@ Screen type: Script player (opens from the red SOS button on Home)
 
 **Button, always at the bottom:** I feel unwell (opens the "I feel unwell" question screen, see Emergency screen)
 
+**Line above the player (one only, first match):** Your truer thought: [truer thought] (for 7 days after ongoing exercise 3), else Your top trigger: [trigger 1].
+
 **Order:** the main craving script plays first. The 5-5-5 breathing comes after it, never at the same time.
 
 **When the script ends:**
 
 **Question:** How do you feel now?
 
-**Buttons:** Better / Still strong
+**Buttons:** Better / Still strong / Surf it
 
 - After "Better": "Well done. You rode that wave." Button: Close
-- After "Still strong": "Let's breathe together." Then the 5-5-5 breathing tool (screen 6.2) plays.
+- After "Still strong": first, when a plan exists, the line "Your plan for [trigger 1]: [trigger plan 1]". Then "Let's breathe together." Then the 5-5-5 breathing tool (screen 6.2) plays.
+- After "Surf it": opens the urge-surfing guide (ongoing exercise 1 in exercises.md).
 
 **After the breathing, the same question shows again.** If the user taps "Still strong" again:
 
@@ -1232,7 +1350,7 @@ Screen type: Script player (opens from the red SOS button on Home)
 
 **Body:** Saying a craving out loud to someone often helps it pass.
 
-**Buttons:** Text my buddy / Message my coach / Call [contact name]
+**Buttons:** Message [support name] (only if ticked on 7.7b) / Text my buddy / Message my coach / Call [contact name]
 
 Dev note: hide any button whose person is not set. If none is set, show "Play my script again" and "Find a clinic near me".
 
@@ -1340,7 +1458,8 @@ Screen type: Quiz (one question per screen, shown once a day from Day 8)
 
 - Question 4 = Yes: opens the Slip flow.
 - Question 1 = Hard, or Question 3 = Strong: "Thanks for telling us. Let's ride this one together." Then the main craving script plays.
-- Question 2 = Badly for 3 days in a row: the screen 6.3 message ("You've had 3 hard nights in a row...").
+- Question 2 = Badly on 10 of the last 14 nights: the screen 6.3 "2 weeks of poor sleep" message.
+- Question 2 = Badly for 3 days in a row: the screen 6.3 "3 bad nights in a row" message, with its first-week extra line.
 - Question 3 = A few: "A few cravings is normal. Each one you ride makes the next one smaller. Nice work."
 - All other answers: "Day [day X] free. Nice work. See you tomorrow."
 
@@ -1555,11 +1674,11 @@ Screen type: Read card with buttons
 **Buttons:**
 
 - Play my slip script (plays Script 5)
-- Redo Day 6 and Day 7 (Day 6 opens now. Day 7 opens 12 hours after you finish it.)
+- Redo Day 6 and Day 7 (Day 6 opens now. Day 7 opens 12 hours after you finish it, always in the no-drink version.)
 - Message my coach
 - I'm OK, back to Home
 
-**Reply after "Redo Day 6 and Day 7":** "Good plan. Day 6 is open now. Take it at your own pace."
+**Reply after "Redo Day 6 and Day 7":** "Good plan. Day 6 is open now. Take it at your own pace. This time, Day 7 has no drink. You do it with your reasons, not a glass."
 
 **Reply after "I'm OK, back to Home":** "Good. Your new counter starts now. You know how to do this."
 
@@ -1689,7 +1808,7 @@ Your moderator is [moderator name]. Message them with any problem.
 
 ### Evening posts (rotate, one a day, 1 hour before the most common drinking time in the group)
 
-1. "Evening is the hardest time for many of us. Got a drink you like in the fridge? Sparkling water, juice, tea?"
+1. "Evening is the hardest time for many of us. Got an alcohol-free drink you like in the fridge? Sparkling water, juice, tea?"
 2. "Craving tonight? Name it. Breathe 5-5-5. It rises, it peaks, it falls."
 3. "Tonight's line, if someone offers you a drink: 'No thanks, I don't drink.' Short and calm."
 4. "Tip: plan a proper meal for your old drinking time. A full plate and a busy hand help the evening pass."
@@ -1746,7 +1865,7 @@ Short scripts the user hears or reads when a craving hits. Each one is 60 to 90 
 | [next lesson day] | The next program day the user has not done | Always filled |
 | [usual drinking time] | Time from screen 0.6 | Show "your usual time" |
 | [my no line] | Line picked on screen 5.2 | "No thanks, I don't drink." |
-| [my plan] | Plan set in Tools, "My evening plan" | "Make a hot drink and watch a show" |
+| [my plan] | The Day 6 evening plan slot at [usual drinking time]. Else the Tools "My evening plan" choice. | "Make a hot drink and watch a show" |
 | [money saved] | From the money counter | Hide the line |
 | [goal] | Goal from screen 4.2 | Hide the line |
 | [buddy name] | Buddy from Community | Show "my buddy" |
@@ -1993,7 +2112,7 @@ In one hour, it's my old drinking time. Let me get ready now, while I feel calm.
 
 Where will I be tonight? Who will I be with? What will I drink instead? (pause)
 
-I'll have a drink I like ready in the fridge. Sparkling water, juice, or tea. And I'll eat a proper meal, so I'm not running on empty. (pause)
+I'll have an alcohol-free drink I like ready in the fridge. Sparkling water, juice, or tea. And I'll eat a proper meal, so I'm not running on empty. (pause)
 
 If someone offers me a drink, then I say my line. If I'm home alone and the craving hits, then I tap SOS and play my script. (pause)
 
@@ -2189,8 +2308,9 @@ All under 90 characters. The app rotates the lines within each group.
 | 4 | Day 4 is ready. What does alcohol cost you each year? Let's count. | You have a new message. |
 | 5 | Day 5 is ready. Learn easy ways to say no to a drink. | You have a new message. |
 | 6 | Day 6 is ready. Set up your craving tools for tomorrow. | You have a new message. |
-| 7 | Today is Day 7. Your last drink. Find 20 quiet minutes and open LastSip. | You have a new message. |
+| 7 | Today is Day 7. Your last drink. Find 30 quiet minutes and open LastSip. | You have a new message. |
 | 7 (users sent to 0.4b) | Day 7 is open. Follow your doctor's plan first, then open today's lesson. | You have a new message. |
+| 7 (redo after a slip) | Today is Day 7 again. Your fresh start. Find 30 quiet minutes and open LastSip. | You have a new message. |
 | 7 (evening) | Your first night as a non-drinker. Your sleep script is ready. | You have a new message. |
 
 ## Morning
@@ -2209,7 +2329,7 @@ All under 90 characters. The app rotates the lines within each group.
 |---|---|---|
 | 1 | [usual drinking time] is close. Your plan is ready. Tap for your script. | You have a new message. |
 | 2 | The old habit wakes up soon. You know how to ride the wave. | You have a new message. |
-| 3 | Evening is coming. Got a drink you like ready in the fridge? | You have a new message. |
+| 3 | Evening is coming. Got an alcohol-free drink you like in the fridge? | You have a new message. |
 | 4 | A craving later? It will pass. Your script is one tap away. | You have a new message. |
 
 ## Night
@@ -2251,7 +2371,7 @@ Sent at the usual drinking time plus 3 hours.
 |---|---|---|
 | 1 | Have you seen a doctor yet? Day 7 opens once you have. Tap to update. | You have a reminder. Tap to see. |
 
-Sent 3 days after the user taps "Remind me later" on screen 0.4b, then every 3 days until they update.
+Sent 3 days after the user taps "Remind me later" on screen 0.4b, then every 3 days until they update. For `pregnant_dependent`, it is sent after 1 day, then daily.
 
 ## Coach call reminder
 
@@ -2320,6 +2440,35 @@ Screen type: Emergency (red header, white background, large text)
 
 - Yes: opens the Emergency screen
 - No, I have a craving: opens the main craving script
+- I'm having thoughts of hurting myself: opens the crisis card
+
+## Crisis card
+
+Screen type: Emergency (calm colours, large text). Opens from the "I feel unwell" screen, the mood card (screen 0.3b), the coach chat word list and the "When to see a doctor" card.
+
+**Title:** You're not alone
+
+**Body:**
+
+Thank you for telling us. You matter, and you don't have to carry this on your own.
+
+Please talk to someone now. These people are trained to help, day or night. The call is private.
+
+**Big button:** Call [local crisis line]
+
+**Second button:** Call my emergency contact ([contact name])
+
+**Third button:** Call [local emergency number] if you are in danger right now
+
+**While you wait:**
+
+- Stay with someone, or go where there are other people.
+- Put anything you might use to hurt yourself out of reach.
+- Try not to drink any more right now. Alcohol makes these thoughts stronger and makes acting on them more likely.
+
+**Footer:** LastSip does not replace a doctor.
+
+**Dev note:** opening this card alerts the lead counsellor only if the user has agreed to coach support in Profile. The card itself never sends a message without the user tapping a button. This copy matches the crisis card in exercises.md word for word.
 
 ## Emergency screen copy
 
@@ -2399,7 +2548,7 @@ For the medical advisor. Every line below appears with a source tag. Each needs 
 22. About 2.6 million deaths a year worldwide, nearly 1 in every 20 deaths (Day 3 video, scene 11) [WHO 2024].
 23. In Europe, about half of alcohol-caused cancers come from light or moderate drinking (Day 3, fact card 5) [WHO 2023].
 24. Healing over days, weeks, months and years (Day 3 video, scene 13, and fact cards 1 to 4) [NHS] [NIAAA] [WHO 2023].
-25. Most cravings fade within minutes, not hours (Day 6 video, scene 3) [NHS].
+25. Day 6 video, scene 3 no longer says how long a craving lasts. No time claim to check.
 26. Sleep is deeper and more restful after a few weeks without alcohol (screen 6.3) [NIAAA].
 27. Sleep habits: same wake time, no screens 1 hour before bed, no caffeine after 2 pm, get up after 20 minutes awake (screen 6.3) [NHS].
 28. Alcohol and many stop-drinking medicines are a dangerous mix (screen 7.0) [NHS].
@@ -2410,3 +2559,12 @@ For the medical advisor. Every line below appears with a source tag. Each needs 
 33. After several days of heavy drinking, stopping again might be risky (Slip flow, screen 2) [NHS].
 34. Fit first aid steps (Emergency screen) [NHS].
 35. Lots of people slip on the way to stopping for good (Script 5, Version C) [NIAAA].
+36. PHQ-2 questions, scoring and the cut-off of 3 (screen 0.3b) [Kroenke 2003].
+37. Low mood has good treatments, and help does not have to wait until drinking stops (screen 0.3b) [NHS].
+38. Alcohol makes thoughts of self-harm stronger and acting on them more likely (crisis card) [NICE NG225] [WHO 2014].
+39. Using other drugs as well as alcohol makes stopping riskier (screen 0.4b, Question 9 line) [NIDA].
+40. Sleep usually gets better within a few weeks of stopping (screen 6.3, 3-night message) [NIAAA].
+41. Poor sleep after stopping has good treatments, and most don't need sleeping pills (screen 6.3, 2-week message) [AASM 2017].
+42. Stopping all at once is hard on the body and the baby for pregnant women who drink a lot (screen 0.4b, pregnancy line) [NICE CG115].
+43. Pregnant women who are not dependent are safe to stop drinking at once, and are advised not to drink at all (screen 0.4b, `pregnant_stop_now`) [NHS].
+44. Pregnant women who are dependent need medical help to stop (screen 0.4b, `pregnant_dependent`) [NICE CG115].

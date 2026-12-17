@@ -202,8 +202,8 @@ export const slip = {
       coach: 'Message my coach',
       ok: "I'm OK, back to Home",
     },
-    redoNote: 'Day 6 opens now. Day 7 opens 12 hours after you finish it.',
-    replyRedo: 'Good plan. Day 6 is open now. Take it at your own pace.',
+    redoNote: 'Day 6 opens now. Day 7 opens 12 hours after you finish it, always in the no-drink version.',
+    replyRedo: 'Good plan. Day 6 is open now. Take it at your own pace. This time, Day 7 has no drink. You do it with your reasons, not a glass.',
     replyOk: 'Good. Your new counter starts now. You know how to do this.',
   },
 } as const;

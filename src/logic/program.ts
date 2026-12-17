@@ -12,6 +12,7 @@
  * Day 6 is finished again.
  */
 import type { SafetyRoute } from './audit';
+import { day7Locked, type PregnancyFlag, type RouteKind } from './safety';
 import { HOUR } from './time';
 
 export const DAY_GAP_MS = 12 * HOUR;
@@ -24,11 +25,16 @@ export interface ProgramState {
   route?: SafetyRoute;
   /** "I have seen a doctor" then "Yes, I have a plan". */
   doctorPlanConfirmed: boolean;
+  /** "I have seen a doctor" was tapped (enough for pregnant_stop_now). */
+  doctorSeen?: boolean;
+  /** Which 0.4b body applies, and the pregnancy flag. Missing = dependence, no flag (the safest reading). */
+  routeKind?: RouteKind;
+  pregnancy?: PregnancyFlag;
   /** Set by the slip flow's "Redo Day 6 and Day 7". */
   day6ReopenedAt?: number;
   /**
    * Days opened with the developer shortcut (EXPO_PUBLIC_DEV_TOOLS builds only).
-   * They skip the 12-hour rule and, for testing only, the Day 7 doctor lock.
+   * They skip the 12-hour rule only. Day 7 stays doctor-locked on the 0.4b path.
    */
   devOpened?: readonly ProgramDay[];
 }
@@ -40,8 +46,9 @@ export type DayStatus =
   | { kind: 'blocked' }
   | { kind: 'doctorLocked' };
 
-export function isDay7Locked(state: Pick<ProgramState, 'route' | 'doctorPlanConfirmed'>): boolean {
-  return state.route === 'doctor' && !state.doctorPlanConfirmed;
+export function isDay7Locked(state: Pick<ProgramState, 'route' | 'doctorPlanConfirmed' | 'doctorSeen' | 'routeKind' | 'pregnancy'>): boolean {
+  if (state.route !== 'doctor') return false;
+  return day7Locked(state.routeKind ?? 'dependence', state.pregnancy ?? 'none', { seen: Boolean(state.doctorSeen), planConfirmed: state.doctorPlanConfirmed });
 }
 
 /** When a day opens, or null if the day before is not done yet. */
@@ -57,10 +64,13 @@ export function opensAt(day: ProgramDay, state: ProgramState): number | null {
 export function dayStatus(day: ProgramDay, state: ProgramState, now: number): DayStatus {
   const done = state.completedAt[day];
   if (done !== undefined) return { kind: 'done', at: done };
-  if (state.devOpened?.includes(day)) return { kind: 'open', since: now };
+  const dev = state.devOpened?.includes(day) ?? false;
   const at = opensAt(day, state);
+  // The developer shortcut skips the 12-hour rule only. It never opens Day 7 for a user
+  // on the 0.4b path unless the doctor-plan flag is set too.
+  if (day === 7 && isDay7Locked(state) && (at !== null || dev)) return { kind: 'doctorLocked' };
+  if (dev) return { kind: 'open', since: now };
   if (at === null) return { kind: 'blocked' };
-  if (day === 7 && isDay7Locked(state)) return { kind: 'doctorLocked' };
   return at <= now ? { kind: 'open', since: at } : { kind: 'waiting', opensAt: at };
 }
 

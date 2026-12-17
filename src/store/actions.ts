@@ -1,5 +1,6 @@
 /** State changes used by screens. Each one is a small, named update. */
 import { auditScore, safetyRoute, type AuditAnswers } from '@/logic/audit';
+import { phq2Score } from '@/logic/safety';
 import type { CheckInAnswers } from '@/logic/checkin';
 import { redoDays6And7, type ProgramDay } from '@/logic/program';
 import { applySlip } from '@/logic/streak';
@@ -7,7 +8,7 @@ import { localDateKey } from '@/logic/time';
 
 import { getState, setState } from './index';
 import { programState } from './derived';
-import type { Numbers } from './state';
+import type { DiaryRecord, Numbers } from './state';
 
 export const actions = {
   consent() {
@@ -20,6 +21,24 @@ export const actions = {
     const audit = getState().audit;
     if (!audit) throw new Error('AUDIT-C answers are missing');
     setState({ safety, route: safetyRoute(audit.answers, safety) });
+  },
+  saveMood(a: number, b: number) {
+    setState({ mood: { answers: [a, b], score: phq2Score(a, b), at: Date.now() } });
+  },
+  /** D.1 to D.4 saved. Returns nothing; the rules in logic/safety decide what shows next. */
+  logDiary(entry: Omit<DiaryRecord, 'id' | 'loggedAt'>) {
+    const now = Date.now();
+    setState((s) => ({ diary: [...s.diary, { ...entry, id: String(now), loggedAt: now }].slice(-60) }));
+  },
+  /** D.5 shown: dependence for good, and the flags are recomputed from the answers. */
+  escalateDiary() {
+    setState((s) => ({ diaryEscalated: true, diaryFlags: { ...s.diaryFlags, d5Shown: true } }));
+  },
+  markDiaryRule(rule: 'd6Shown' | 'd7') {
+    setState((s) => ({ diaryFlags: { ...s.diaryFlags, ...(rule === 'd7' ? { d7LastShownAt: Date.now() } : { d6Shown: true }) } }));
+  },
+  openCrisisCard() {
+    setState((s) => ({ crisisOpenedAt: [...(s.crisisOpenedAt ?? []), Date.now()].slice(-20) }));
   },
   doctorSeen() {
     setState((s) => ({ doctor: { ...s.doctor, seenAt: Date.now() } }));
@@ -48,7 +67,7 @@ export const actions = {
     setState((s) =>
       s.program.completedAt[day] !== undefined
         ? {}
-        : { program: { ...s.program, completedAt: { ...s.program.completedAt, [day]: Date.now() }, stepReached: { ...s.program.stepReached, [day]: 0 } } },
+        : { program: { ...s.program, completedAt: { ...s.program.completedAt, [day]: Date.now() }, stepReached: { ...s.program.stepReached, [day]: 0 } }, ...(day === 7 ? { slipRedo: false } : {}) },
     );
   },
   signPromise(ownLine: string | undefined, signature: string) {
@@ -83,7 +102,7 @@ export const actions = {
   redoDays6And7() {
     setState((s) => {
       const next = redoDays6And7(programState(s), Date.now());
-      return { program: { ...s.program, completedAt: next.completedAt, day6ReopenedAt: next.day6ReopenedAt, stepReached: { ...s.program.stepReached, 6: 0, 7: 0 } } };
+      return { program: { ...s.program, completedAt: next.completedAt, day6ReopenedAt: next.day6ReopenedAt, stepReached: { ...s.program.stepReached, 6: 0, 7: 0 } }, slipRedo: true };
     });
   },
   markMilestoneSeen(day: number) {

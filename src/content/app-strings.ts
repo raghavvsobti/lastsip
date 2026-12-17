@@ -18,6 +18,9 @@ export const dev = {
   done: 'Done',
 } as const;
 
+/** Lesson list label for the drink diary step (named in exercises_integration.md, not in the approved copy). */
+export const diaryLabel = 'Diary';
+
 export const pending = {
   a11y: {
     back: 'Back',

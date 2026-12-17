@@ -1,6 +1,6 @@
 import { auditBand, auditScore, isAdult, isNonDrinker, safetyRoute, showsPregnancyMedicineLine } from './audit';
 
-const NO = [false, false, false, false, false, false, false];
+const NO = [false, false, false, false, false, false, false, false, false];
 
 describe('AUDIT-C scoring', () => {
   it('sums option indexes 0-4', () => {
@@ -32,7 +32,7 @@ describe('AUDIT-C scoring', () => {
 });
 
 describe('safety routing (0.4a vs 0.4b)', () => {
-  it('routes to 0.4a when all 7 answers are No, score <= 7 and not "10 or more"', () => {
+  it('routes to 0.4a when all 9 answers are No, score <= 7 and not "10 or more"', () => {
     expect(safetyRoute([3, 3, 1], NO)).toBe('safe'); // score 7
   });
 
@@ -44,19 +44,19 @@ describe('safety routing (0.4a vs 0.4b)', () => {
     expect(safetyRoute([1, 4, 0], NO)).toBe('doctor'); // score 5
   });
 
-  it.each([0, 1, 2, 3, 4, 5, 6])('routes to 0.4b when safety question %i is Yes', (i) => {
+  it.each([0, 1, 2, 3, 4, 5, 6, 7, 8])('routes to 0.4b when safety question %i is Yes', (i) => {
     const safety = [...NO];
     safety[i] = true;
     expect(safetyRoute([1, 0, 0], safety)).toBe('doctor');
   });
 
-  it('requires exactly 7 safety answers', () => {
+  it('requires exactly 9 safety answers', () => {
     expect(() => safetyRoute([1, 0, 0], [false])).toThrow(RangeError);
   });
 
-  it('shows the pregnancy / medicine line only when question 7 is Yes', () => {
+  it('shows the pregnancy / medicine line only when question 8 is Yes', () => {
     const q7 = [...NO];
-    q7[6] = true;
+    q7[7] = true;
     expect(showsPregnancyMedicineLine(q7)).toBe(true);
     expect(showsPregnancyMedicineLine(NO)).toBe(false);
   });

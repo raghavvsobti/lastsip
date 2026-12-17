@@ -373,3 +373,64 @@ export function Reply({ text, tone = 'tint' }: { text: string; tone?: 'tint' | '
     </View>
   );
 }
+
+/**
+ * 0 to 10 slider: a 56 pt tall touch track, the value above the thumb, a haptic tick on
+ * every step, and increment/decrement actions for screen readers. Built on the responder
+ * system so it needs no native module.
+ */
+export function Slider({ label, ends, value, onChange, min = 0, max = 10 }: { label: string; ends: readonly [string, string]; value: number | null; onChange: (v: number) => void; min?: number; max?: number }) {
+  const c = useColors();
+  const [width, setWidth] = useState(0);
+  const THUMB = 28;
+  const span = Math.max(width - THUMB, 1);
+  const v = value ?? min;
+  const set = (x: number) => {
+    const next = Math.round(Math.min(Math.max((x - THUMB / 2) / span, 0), 1) * (max - min)) + min;
+    if (next !== value) {
+      haptics.select();
+      onChange(next);
+    }
+  };
+  return (
+    <View style={{ gap: spacing.xs }}>
+      <Txt variant="label">{label}</Txt>
+      <View
+        accessible
+        accessibilityRole="adjustable"
+        accessibilityLabel={label}
+        accessibilityValue={{ min, max, now: v }}
+        onAccessibilityAction={(e) => {
+          if (e.nativeEvent.actionName === 'increment') onChange(Math.min(v + 1, max));
+          if (e.nativeEvent.actionName === 'decrement') onChange(Math.max(v - 1, min));
+        }}
+        accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+        onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+        onStartShouldSetResponder={() => true}
+        onMoveShouldSetResponder={() => true}
+        onResponderTerminationRequest={() => false}
+        onResponderGrant={(e) => set(e.nativeEvent.locationX)}
+        onResponderMove={(e) => set(e.nativeEvent.locationX)}
+        style={{ height: 72, justifyContent: 'flex-end' }}
+      >
+        <View style={{ height: 8, borderRadius: 4, backgroundColor: c.surfaceSunk, justifyContent: 'center' }}>
+          <View style={{ height: 8, borderRadius: 4, backgroundColor: c.primary, width: THUMB / 2 + ((v - min) / (max - min)) * span, opacity: value === null ? 0.35 : 1 }} />
+        </View>
+        <View style={{ position: 'absolute', left: ((v - min) / (max - min)) * span, bottom: 0, width: THUMB, alignItems: 'center' }} pointerEvents="none">
+          <Txt variant="bodyStrong" style={{ fontVariant: ['tabular-nums'], opacity: value === null ? 0.4 : 1, marginBottom: 6 }}>
+            {value === null ? '' : String(v)}
+          </Txt>
+          <View style={{ width: THUMB, height: THUMB, borderRadius: THUMB / 2, backgroundColor: c.surface, borderWidth: 3, borderColor: c.primary, boxShadow: shadows.card, marginBottom: -10 }} />
+        </View>
+      </View>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: spacing.xs }}>
+        <Txt variant="caption" tone="soft">
+          {ends[0]}
+        </Txt>
+        <Txt variant="caption" tone="soft">
+          {ends[1]}
+        </Txt>
+      </View>
+    </View>
+  );
+}

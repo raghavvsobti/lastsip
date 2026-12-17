@@ -7,17 +7,19 @@ import { Icon, type IconName } from '@/components/icon';
 import { Screen, TopBar } from '@/components/screen';
 import { Title, Txt } from '@/components/text';
 import { app } from '@/content';
+import { diaryLabel } from '@/content/app-strings';
 import { useNow } from '@/hooks/use-now';
 import { fill } from '@/logic/copy';
 import { dayStatus, PROGRAM_DAYS, type ProgramDay } from '@/logic/program';
 import { StepTrack } from '@/screens/lesson/step-track';
-import { DAYS, resumeIndex, type StepType } from '@/screens/lesson/steps';
+import { activeSteps, resumeIndex, type StepType } from '@/screens/lesson/steps';
 import { useApp } from '@/store';
 import { programState } from '@/store/derived';
 import { radius, spacing, useColors } from '@/theme';
 
 const icons: Record<StepType, IconName> = {
   video: 'play', read: 'leaf', quiz: 'bulb', writeIn: 'pen', facts: 'star', complete: 'award',
+  diary: 'pen',
 };
 
 export default function LessonList() {
@@ -30,10 +32,11 @@ export default function LessonList() {
 function DayOverview({ day }: { day: ProgramDay }) {
   const c = useColors();
   const now = useNow();
-  const reached = useApp((s) => resumeIndex(day, s.program.stepReached[day]));
+  const redo = useApp((s) => s.slipRedo);
+  const reached = useApp((s) => resumeIndex(day, s.program.stepReached[day], s.slipRedo));
   const status = useApp((s) => dayStatus(day, programState(s), now));
   const card = app.dayCards.find((d) => d.day === day)!;
-  const steps = DAYS[day];
+  const steps = activeSteps(day, redo);
   const doneCount = status.kind === 'done' ? steps.length : reached;
   const L = app.lessonList;
   return (
@@ -70,7 +73,7 @@ function DayOverview({ day }: { day: ProgramDay }) {
                 <View style={{ width: 2, flex: 1, minHeight: spacing.md, backgroundColor: i === steps.length - 1 ? 'transparent' : c.border }} />
               </View>
               <View style={{ flex: 1, justifyContent: 'center', gap: spacing.xxs, paddingVertical: spacing.sm }}>
-                <Txt variant="bodyStrong">{fill(L.meta, { type: L.types[st.type], minutes: st.minutes })}</Txt>
+                <Txt variant="bodyStrong">{fill(L.meta, { type: (st.type === 'diary' ? diaryLabel : L.types[st.type]), minutes: st.minutes })}</Txt>
                 <Txt variant="caption" tone={next ? 'primary' : 'soft'}>{st.id} · {L.states[state]}</Txt>
               </View>
             </View>

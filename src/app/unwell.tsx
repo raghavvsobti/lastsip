@@ -21,6 +21,7 @@ export default function Unwell() {
         <>
           <Button title={e.yes} variant="sos" onPress={() => router.replace('/emergency')} />
           <Button title={e.no} variant="secondary" onPress={() => router.replace('/script?kind=main')} />
+          <Button title={e.crisis} variant="ghost" onPress={() => router.replace('/crisis')} />
         </>
       }
     >

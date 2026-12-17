@@ -24,12 +24,36 @@ export interface Numbers {
   bedTime: string;
 }
 
+export interface DiaryRecord {
+  id: string;
+  loggedAt: number;
+  drank: boolean;
+  drinkTypes?: string[];
+  count?: number;
+  firstDrinkAt?: string;
+  where?: string;
+  withWhom?: string[];
+  moodBefore?: number;
+  moodMorning?: number;
+  morningFlags?: string[];
+}
+
 export interface AppState {
   version: 1;
   /** Age check passed and data consent given (0.0a, 0.0b). DOB itself is never stored. */
   consentAt?: number;
   audit?: { answers: AuditAnswers; score: number };
   safety?: boolean[];
+  /** PHQ-2 answers (option index 0 to 3) and total, screen 0.3b. The mood score never changes the route. */
+  mood?: { answers: [number, number]; score: number; at: number };
+  /** D.5 has shown: the route is dependence for good (never reversed automatically). */
+  diaryEscalated?: boolean;
+  /** The drink diary, one entry per D.1 to D.4 run. Stored on the device only. */
+  diary: DiaryRecord[];
+  diaryFlags?: { d5Shown?: boolean; d6Shown?: boolean; d7LastShownAt?: number };
+  /** True during a redo of Day 6 and Day 7 after a slip. */
+  slipRedo?: boolean;
+  crisisOpenedAt?: number[];
   route?: SafetyRoute;
   doctor: { seenAt?: number; planConfirmedAt?: number; remindLaterAt?: number };
   reasons: string[];
@@ -76,6 +100,7 @@ export const initialState = (): AppState => ({
   version: 1,
   doctor: {},
   reasons: [],
+  diary: [],
   program: { completedAt: {}, stepReached: {} },
   triggers: [],
   voice: 'female',

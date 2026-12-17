@@ -14,18 +14,21 @@ import { actions } from '@/store/actions';
 import { programState } from '@/store/derived';
 import { spacing, useColors } from '@/theme';
 
-import { Audit, ContactForm, NumbersForm, Result, Safety, Welcome, Why } from './day0-steps';
+import { Audit, ContactForm, Mood, NumbersForm, Result, Safety, Welcome, Why } from './day0-steps';
 import { Breathing, Calculator, Cards, DayComplete, Facts, Goal, Myths, Record, SayNo, Situations, Triggers, VideoStep, Worry } from './day-steps';
 import { BeforeStart, Celebration, GetReady, PromiseStep, Reasons, StaySafe, Tonight } from './day7-steps';
+import { Diary } from './diary-step';
 import { Day7Closed } from './day7-closed';
 import { StepTrack } from './step-track';
-import { DAYS, resumeIndex, type StepKind } from './steps';
+import { activeSteps, resumeIndex, type StepKind } from './steps';
 import type { StepProps } from './types';
 
 const STEP_COMPONENTS: Record<StepKind, ComponentType<StepProps>> = {
   welcome: Welcome,
   audit: Audit,
   safety: Safety,
+  mood: Mood,
+  diary: Diary,
   result: Result,
   why: Why,
   numbers: NumbersForm,
@@ -64,7 +67,7 @@ export function LessonRunner({ day }: { day: ProgramDay }) {
   const status = useApp((s) => dayStatus(day, programState(s), now));
   const [index, setIndex] = useState(() => {
     const state = getState();
-    const saved = resumeIndex(day, state.program.stepReached[day]);
+    const saved = resumeIndex(day, state.program.stepReached[day], state.slipRedo);
     // A partial restore may contain a valid step number without the preceding answers.
     if (day === 0 && saved >= 2) {
       const answers = state.audit?.answers;
@@ -74,7 +77,7 @@ export function LessonRunner({ day }: { day: ProgramDay }) {
     }
     return saved;
   });
-  const steps = DAYS[day];
+  const steps = activeSteps(day, useApp((s) => s.slipRedo));
   const step = steps[index];
 
   if (status.kind === 'doctorLocked') return <Day7Closed />;

@@ -5,7 +5,13 @@ import { programState } from './derived';
 import { devActions } from './dev-actions';
 import { getState, resetState, setState } from './index';
 
-beforeEach(() => resetState());
+beforeEach(() => {
+  process.env.EXPO_PUBLIC_DEV_TOOLS = 'true';
+  resetState();
+});
+afterAll(() => {
+  delete process.env.EXPO_PUBLIC_DEV_TOOLS;
+});
 
 describe('developer actions', () => {
   it('jumpTo opens the chosen day now, with earlier days done', () => {
@@ -49,5 +55,23 @@ describe('developer actions', () => {
     setState({ consentAt: 1 });
     devActions.clearOnboarding();
     expect(getState().consentAt).toBeUndefined();
+  });
+});
+
+describe('developer shortcut in production builds', () => {
+  it('has no effect when EXPO_PUBLIC_DEV_TOOLS is off', () => {
+    devActions.openDay(3);
+    process.env.EXPO_PUBLIC_DEV_TOOLS = 'false';
+    expect(dayStatus(3, programState(getState()), Date.now()).kind).toBe('blocked');
+    delete process.env.EXPO_PUBLIC_DEV_TOOLS;
+    expect(dayStatus(3, programState(getState()), Date.now()).kind).toBe('blocked');
+  });
+
+  it('never opens Day 7 for a 0.4b user without the doctor plan, even in a test build', () => {
+    setState({ route: 'doctor', audit: { answers: [1, 0, 0], score: 1 }, safety: [true, false, false, false, false, false, false, false, false] });
+    devActions.jumpTo(7);
+    expect(dayStatus(7, programState(getState()), Date.now()).kind).toBe('doctorLocked');
+    devActions.openDay(7);
+    expect(dayStatus(7, programState(getState()), Date.now()).kind).toBe('doctorLocked');
   });
 });

@@ -5,7 +5,7 @@
  */
 import { render, screen } from '@testing-library/react-native';
 
-import { after, app, day0, days, support } from '@/content';
+import { after, app, day0, days, exercises, support } from '@/content';
 import { DAY_GAP_MS } from '@/logic/program';
 import { DAY } from '@/logic/time';
 import { LessonRunner } from '@/screens/lesson';
@@ -98,11 +98,36 @@ describe('Lessons', () => {
       consentAt: T,
       route: 'doctor',
       doctor: { seenAt: T, planConfirmedAt: T },
-      program: { completedAt: Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((d) => [d, T - 10 * DAY + d * DAY_GAP_MS])), stepReached: {} },
+      program: { completedAt: Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((d) => [d, T - 10 * DAY + d * DAY_GAP_MS])), stepReached: { 7: 1 } },
     });
     await render(<LessonRunner day={7} />);
     expect(screen.getByText(days.day7.beforeStart.title)).toBeTruthy();
     expect(screen.getByText(days.day7.beforeStart.doctorChoice.withoutDrink)).toBeTruthy();
+  });
+
+  it('starts Days 1 to 7 with the drink diary question', async () => {
+    setState({
+      consentAt: T,
+      program: { completedAt: Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((d) => [d, T - 10 * DAY + d * DAY_GAP_MS])), stepReached: {} },
+    });
+    await render(<LessonRunner day={7} />);
+    expect(screen.getByText(exercises.diary.d1.question)).toBeTruthy();
+  });
+
+  it('skips the diary on a redo of Day 7 after a slip and hides the drink choice', async () => {
+    setState({
+      consentAt: T,
+      slipRedo: true,
+      route: 'doctor',
+      audit: { answers: [1, 0, 0], score: 1 },
+      safety: [true, false, false, false, false, false, false, false, false],
+      doctor: { seenAt: T, planConfirmedAt: T },
+      program: { completedAt: Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((d) => [d, T - 10 * DAY + d * DAY_GAP_MS])), stepReached: {} },
+    });
+    await render(<LessonRunner day={7} />);
+    expect(screen.queryByText(exercises.diary.d1.question)).toBeNull();
+    expect(screen.getByText(days.day7.beforeStart.title)).toBeTruthy();
+    expect(screen.queryByText(days.day7.beforeStart.doctorChoice.withDrink)).toBeNull();
   });
 
   it.each([1, 2, 3, 4, 5, 6] as const)('renders the first step of Day %i', async (d) => {

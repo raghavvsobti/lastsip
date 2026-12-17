@@ -3,7 +3,7 @@
 ## Sources
 
 - **Scope** (what each screen does): the product spec doc, "LastSip: quit alcohol in 7 days, scope of work".
-- **Copy** (every word the user sees): `content/full_scripts_v2.md`, version 2, approved by an independent reviewer. It is committed so the app and its tests always build from the same text.
+- **Copy** (every word the user sees): `content/full_scripts_v2.md`, version 2, and `content/exercises.md` (the daily exercises), both approved by an independent reviewer. They are committed so the app and its tests always build from the same text. `content/exercises_integration.md` says where each exercise sits, what it saves and the safety rules; the rules are implemented in `src/logic/safety.ts`.
 
 ## The rule
 
@@ -89,3 +89,15 @@ All of them are in `src/content/app-strings.ts` or marked `NOT IN APPROVED COPY`
 3. Update the matching string in `src/content/*.ts` if it is hand-copied.
 4. Run `npm test`. The fidelity test fails on any string that no longer matches the approved file.
 5. Copy-only changes can ship over the air (docs/OTA.md).
+
+
+## Safety and exercises (version 2 copy)
+
+- **Safety check** has 9 questions (7 pregnancy, 8 medicine, 9 other drugs), then 0.3b Your mood (PHQ-2, `phq2Score`, mood card at 3 or more) and the crisis card (`src/app/crisis.tsx`, copy in `support.crisis`). The mood score never changes the route.
+- **Routing** (`routeKind`, `pregnancyFlag`, `day7Locked`, `noDrinkDay7`, `skipsDiary`, D.5 to D.7 in `src/logic/safety.ts`) is pure and covered by `src/logic/safety.test.ts`. `slipRedo` (set by "Redo Day 6 and Day 7") forces the no-drink Day 7 and skips the diary on Days 6 and 7.
+- **Drink diary** D.1 to D.4 with D.5 to D.7 is the first step of Days 1 to 7 (`src/screens/lesson/diary-step.tsx`, copy in `src/content/exercises.ts`, checked word for word against `content/exercises.md`).
+- **Developer shortcut** never opens Day 7 for a 0.4b user without the doctor-plan flag, and is ignored in builds without `EXPO_PUBLIC_DEV_TOOLS`.
+
+| Where | Text |
+|---|---|
+| Lesson list | "Diary" (step label named in `exercises_integration.md`) |

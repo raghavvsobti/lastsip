@@ -2,19 +2,33 @@
 import { currentRegion } from '@/config/countries';
 import { after, days, generated } from '@/content';
 import { formatMoney, drinksNotTaken, moneySaved } from '@/logic/money';
+import { devToolsEnabled } from '@/logic/dev-unlock';
+import { pregnancyFlag, routeKind, SAFETY_QUESTIONS, type SafetyInput } from '@/logic/safety';
 import { currentDay, daysDone, programComplete, type ProgramState } from '@/logic/program';
 import { bestStreak, daysFree, hoursFree, totalFreeDays } from '@/logic/streak';
 import { earnedBadges, nextWin } from '@/logic/timeline';
 
 import type { AppState } from './state';
 
+/** Safety input from the stored answers. Older saves with 7 answers are padded with No. */
+export function safetyInputOf(s: AppState): SafetyInput | undefined {
+  if (!s.audit || !s.safety) return undefined;
+  const answers = Array.from({ length: SAFETY_QUESTIONS }, (_, i) => Boolean(s.safety![i]));
+  return { audit: s.audit.answers, answers, diaryEscalated: s.diaryEscalated };
+}
+
 export function programState(s: AppState): ProgramState {
+  const input = safetyInputOf(s);
   return {
+    routeKind: input ? routeKind(input) : undefined,
+    pregnancy: input ? pregnancyFlag(input) : undefined,
+    doctorSeen: s.doctor.seenAt !== undefined,
     completedAt: s.program.completedAt,
-    route: s.route,
+    route: s.diaryEscalated ? 'doctor' : s.route,
     doctorPlanConfirmed: s.doctor.planConfirmedAt !== undefined,
     day6ReopenedAt: s.program.day6ReopenedAt,
-    devOpened: s.program.devOpened,
+    // Ignored unless this build has developer tools on (never in production builds).
+    devOpened: devToolsEnabled(process.env.EXPO_PUBLIC_DEV_TOOLS) ? s.program.devOpened : undefined,
   };
 }
 

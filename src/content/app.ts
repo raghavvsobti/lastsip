@@ -50,7 +50,7 @@ export const homeAfter = {
   checkIn: 'Daily check-in. 30 seconds.',
   checkInButton: 'Start',
   checkInDone: 'Checked in today. See you tomorrow.',
-  evening: 'Evening is coming. Got a drink you like ready in the fridge? Your script is one tap away.',
+  evening: 'Evening is coming. Got an alcohol-free drink you like ready in the fridge? Your script is one tap away.',
   health: 'Next health win in [N] days.',
   healthButton: 'See all',
   sos: 'SOS',

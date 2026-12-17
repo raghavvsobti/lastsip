@@ -9,7 +9,7 @@ This file adds one "Daily exercise" to each day from Day 0 to Day 7, a daily dri
 - **New placeholders** are listed in "exercises_integration.md". Empty-state rules are there too.
 - **Time.** Each exercise takes 10 minutes or less. The time budget for each whole day is in the table below. No day goes over 35 minutes.
 - **Users sent to screen 0.4b** (see a doctor first) get extra lines in some exercises. They are marked "Extra line for users sent to 0.4b". The rule for them stays the same all week: keep drinking as you do now, and do not cut down sharply before your doctor has a plan.
-- **Pregnancy flag.** Users who answer "Yes" to safety Question 7 ("Are you pregnant, or trying to get pregnant?") have the pregnancy flag. For them, every "keep drinking as you do now", "carry on as you normally would" and "no need to stop yet" line is replaced by the on-screen line: "You're pregnant, so follow your doctor's or midwife's plan for stopping, not this week's lessons." These replacements are marked "Line for users with the pregnancy flag". Day 7 always uses the no-drink version for them.
+- **Pregnancy flag.** Users who answer "Yes" to safety Question 7 ("Are you pregnant, or trying to get pregnant?") have the pregnancy flag. It has two parts. `pregnant_stop_now` = pregnant AND none of the dependence routes. `pregnant_dependent` = pregnant AND any dependence route. Dependence routes are safety Questions 1 to 5, AUDIT-C 8 or more, "10 or more" drinks a day, or D.5. For them, every "keep drinking as you do now", "carry on as you normally would", "have your drink", "do not stop suddenly" and "no need to stop yet" line is replaced by the pregnancy line. For `pregnant_stop_now`: "You're pregnant, so please don't drink. If you find it hard, tell your doctor or midwife." For `pregnant_dependent`: "You're pregnant, so follow your doctor's or midwife's plan for stopping. If you haven't seen them yet, please go in the next day or two." These replacements are marked "Line for users with the pregnancy flag". Day 7 always uses the no-drink version for both.
 - **Sources.** Every health fact needs a source: WHO (including IARC), NHS, NICE, NIH (including NIAAA and NIDA), CDC, a national clinical guideline (ASAM, AASM, SAMHSA), or a peer-reviewed study or standard clinical textbook.
 - **Ratings.** Every slider runs from 0 to 10, with labels at both ends. The number shows above the thumb as the user moves it.
 - **Skips.** Every text field is optional unless marked "required". The user is always free to tap "Skip" on an exercise. A skipped exercise shows on the lesson list as "Skipped. Do it later." and stays open until Day 7 ends.
@@ -55,7 +55,9 @@ Screen type: Quiz (one question)
 
 **Reply if "No":** "Thanks for logging. A day without alcohol is fine. Keep things as they are this week. No need to drink more, and no need to stop yet."
 
-**Reply if "No", for users with the pregnancy flag:** "Thanks for logging. A day without alcohol is good for you and your baby. Keep following your doctor's or midwife's plan."
+**Reply if "No", for `pregnant_stop_now`:** "Thanks for logging. A day without alcohol is the safest choice right now. Keep it going."
+
+**Reply if "No", for `pregnant_dependent`:** "Thanks for logging. Please see your doctor or midwife in the next day or two. They help you stop safely."
 
 **Extra line for users sent to 0.4b, after "No":** "If you usually drink every day and went without today, watch for shaking or sweating. If they come, tap SOS, then 'I feel unwell'."
 
@@ -144,9 +146,15 @@ If the shaking is bad, or you feel confused or see things, tap SOS, then 'I feel
 
 **Buttons:** Find a clinic near me / I have seen a doctor / Remind me tomorrow
 
+**Body for users with the pregnancy flag (replaces the second and third paragraphs):** You're pregnant, so please call your doctor or midwife today. Don't wait. If you are still drinking, don't stop on your own. Ask them how to stop safely. If you have already stopped and have shaking, sweating, confusion or see things, tap SOS, then 'I feel unwell' now.
+
+**Buttons for users with the pregnancy flag:** Find a clinic near me / I have seen a doctor / Remind me in 3 hours
+
 **Dev note:** this screen moves the user onto the 0.4b path (Day 7 lock, doctor reminder pushes, extra lines). It shows once. After that, the user sees the 0.4b extra lines instead.
 
 **Reply after "Remind me tomorrow":** "Okay. We'll ask again tomorrow. Days 1 to 6 stay open for you."
+
+**Reply after 'Remind me in 3 hours':** 'Okay. We'll ask again in 3 hours. Please don't wait for us.'
 
 ### D.6 Drinking more before Day 7
 
@@ -166,7 +174,7 @@ If you've had 10 or more drinks a day for several days, please see a doctor befo
 
 **Buttons:** Find a clinic near me / Got it
 
-**Body for users with the pregnancy flag (replaces the third paragraph):** You're pregnant, so follow your doctor's or midwife's plan for stopping, not this week's lessons. Please tell them how much you are drinking this week.
+**Body for users with the pregnancy flag (replaces the third paragraph):** For `pregnant_stop_now`: You're pregnant, so please don't drink. If you find it hard, tell your doctor or midwife. If you're pregnant now, please tell them how much you are drinking this week. For `pregnant_dependent`: You're pregnant, so follow your doctor's or midwife's plan for stopping. If you haven't seen them yet, please go in the next day or two. If you're pregnant now, please tell them how much you are drinking this week.
 
 ### D.7 How is your mood?
 
@@ -274,9 +282,11 @@ You don't need to change anything. Only notice. Most people learn something abou
 
 **Task text:** If you drink tonight, count each drink as you have it. Notice the time of the first one. Tomorrow, you log it in 1 minute.
 
+**Task text for users with the pregnancy flag (replaces the task text above):** Tonight, notice each time you want a drink. Tomorrow, you log it in 1 minute.
+
 **Extra line for users sent to 0.4b:** Keep drinking as you do now. Counting is all we ask.
 
-**Line for users with the pregnancy flag (replaces the line above):** You're pregnant, so follow your doctor's or midwife's plan for stopping, not this week's lessons.
+**Line for users with the pregnancy flag (replaces the line above):** For `pregnant_stop_now`: You're pregnant, so please don't drink. If you find it hard, tell your doctor or midwife. For `pregnant_dependent`: You're pregnant, so follow your doctor's or midwife's plan for stopping. If you haven't seen them yet, please go in the next day or two.
 
 ### Check-in on Day 1 (after the drink diary)
 
@@ -285,6 +295,7 @@ You don't need to change anything. Only notice. Most people learn something abou
 - **Reply if "Yes":** "Nice work. Counting is a skill. You've started."
 - **Reply if "Partly":** "Partly is a good start. Most people lose count after a few. Try putting a mark on your phone or a note each time."
 - **Reply if "Not yet":** "No problem. Try it tonight. Count each drink as you have it."
+- **Reply if "Not yet", for users with the pregnancy flag:** "No problem. Try it tonight. Notice each urge."
 
 **What the app saves:** importance (0 to 10), the importance reason (text), confidence (0 to 10), the "what would help" chips, the diary reminder switch.
 
@@ -426,13 +437,15 @@ This is your map. On Day 5, you make a plan for each one. After Day 7, LastSip u
 
 **Task text:** Today, the first time you want a drink, rate the urge from 0 to 10. Then wait 10 minutes. Make a cup of tea or step outside. Then rate it again. After that, have your drink if you want it.
 
+**Task text for users with the pregnancy flag (replaces the whole task text above):** Today, the first time you want a drink, rate the urge from 0 to 10. Then wait 10 minutes. Make a cup of tea or step outside. Then rate it again. Notice what happened to the urge. For `pregnant_dependent`, add the pregnancy line under it.
+
 **Button on the task card:** Start a 10-minute timer
 
 **Timer screen:** Screen type: Timer. Title: "The 10-minute wait". Slider before: "How strong is the urge now?" (0 = none / 10 = the strongest). Timer: 10:00 counting down. Line under the timer: "Notice it. Don't fight it. Watch what it does." At 0:00, slider after: "How strong is it now?" Reply: "The urge went from [before] to [after]. Whatever happened, you watched it. That's the skill for Day 6."
 
 **Extra line for users sent to 0.4b:** This is a short wait, not a cut-down. After 10 minutes, drink as you normally do.
 
-**Line for users with the pregnancy flag (replaces the line above):** You're pregnant, so follow your doctor's or midwife's plan for stopping, not this week's lessons.
+**Line for users with the pregnancy flag (replaces the line above):** For `pregnant_stop_now`: You're pregnant, so please don't drink. If you find it hard, tell your doctor or midwife. For `pregnant_dependent`: You're pregnant, so follow your doctor's or midwife's plan for stopping. If you haven't seen them yet, please go in the next day or two.
 
 **Safety note for the team:** the 10-minute wait is a delay only. It never asks the user to skip or reduce a drink. Users with shakes or sweats when they wait should tap SOS, then "I feel unwell".
 
@@ -495,6 +508,8 @@ Screen type: Two sliders
 **Title:** Make a prediction
 
 **Body:** Let's test "[belief]" like a scientist. First, guess.
+
+**For users with the pregnancy flag:** skip this screen and the next-morning test below. Show only a one-slider screen titled "Mood tomorrow morning" (0 = awful / 10 = great) at the top of tomorrow's diary. It saves to `beliefTest.moodTomorrow`. Do not send the "One hour in" push.
 
 **Slider 1 label:** If you drink tonight, how [belief word] will you feel one hour after your first drink?
 
@@ -566,6 +581,8 @@ Screen type: Multi-select chips
 
 **Task title:** The next-morning test
 
+**For users with the pregnancy flag:** this task is not shown. See "Mood tomorrow morning" above.
+
 **Task text:** If you drink tonight, check in with yourself one hour after your first drink. How [belief word] do you feel? Tomorrow morning, check again. You log both numbers in your diary tomorrow.
 
 **Button on the task card:** Remind me in the evening
@@ -573,6 +590,8 @@ Screen type: Multi-select chips
 **Dev note:** the reminder fires at [usual drinking time] plus 1 hour. Push full text: "One hour in. How [belief word] do you feel, from 0 to 10?" Private text: "You have a new message." Tapping it opens a one-slider screen titled "One hour in" and saves the number.
 
 ### Check-in on Day 3
+
+**For users with the pregnancy flag:** hide this check-in and the results screen below.
 
 **Task shown:** The next-morning test
 
@@ -787,7 +806,7 @@ Screen type: Multi-select chips
 
 **Extra line for users sent to 0.4b:** This is about where alcohol is kept, not how much you drink. Move it to one other place. Don't pour it out yet. Keep drinking as you do now until your doctor has a plan.
 
-**Line for users with the pregnancy flag (replaces the line above):** You're pregnant, so follow your doctor's or midwife's plan for stopping, not this week's lessons.
+**Line for users with the pregnancy flag (replaces the line above):** For `pregnant_stop_now`: You're pregnant, so please don't drink. If you find it hard, tell your doctor or midwife. For `pregnant_dependent`: You're pregnant, so follow your doctor's or midwife's plan for stopping. If you haven't seen them yet, please go in the next day or two.
 
 **Safety note for the team:** the copy never asks the user to drink less on Days 1 to 6. It never says "finish it" or "use it up". For people who drink every day, the main risk is a sharp drop. The 0.4b extra line is required.
 
@@ -900,7 +919,7 @@ Screen type: Multi-select chips plus a date picker
 
 **Extra line for users sent to 0.4b:** After your alcohol-free drink, keep your drinking as it is now.
 
-**Line for users with the pregnancy flag (replaces the line above and the words "Then carry on as you normally would"):** You're pregnant, so follow your doctor's or midwife's plan for stopping, not this week's lessons.
+**Line for users with the pregnancy flag (replaces the line above and the words "Then carry on as you normally would"):** For `pregnant_stop_now`: You're pregnant, so please don't drink. If you find it hard, tell your doctor or midwife. For `pregnant_dependent`: You're pregnant, so follow your doctor's or midwife's plan for stopping. If you haven't seen them yet, please go in the next day or two.
 
 ### Check-in on Day 6
 
@@ -1033,7 +1052,7 @@ Open your eyes when you're ready.
 
 **Task text:** Get your evening ready. Buy food for a proper meal. Put an alcohol-free drink in the fridge. Tell [support name] what time your hard hour is, so they know when to check in.
 
-**Checklist on the task card:** Food for tomorrow / Alcohol-free drink in the fridge / Told [support name] my hard hour / One drink only bought for Day 7 (hidden for users on the no-drink path and users with the pregnancy flag)
+**Checklist on the task card:** Food for tomorrow / Alcohol-free drink in the fridge / Told [support name] my hard hour / One drink only bought for Day 7 (hidden for users on the no-drink path and for both pregnancy flags)
 
 **Extra line for users sent to 0.4b:** Check your doctor's plan for Day 7 and the days after. Follow it, even if it's different from this plan.
 
@@ -1168,7 +1187,7 @@ The "When to see a doctor or psychiatrist" card from the last section of this fi
 
 # Ongoing exercises
 
-One exercise a week, weeks 2 to 12. Each shows as a card on Home: "This week: [exercise name] · [minutes] min". All 8 stay open in the Tools tab under "Exercises" once they've been shown. A user who has slipped in the last 7 days gets exercise 6 (Decision chain) first.
+One exercise a week, weeks 2 to 12. Each shows as a card on Home: "This week: [exercise name] · [minutes] min". All 8 stay open in the Tools tab under "Exercises" once they've been shown. A user who has slipped in the last 7 days gets exercise 6 (Decision chain) first. Sleep reset also opens from the 3-bad-nights message, and stays in Tools from then on.
 
 | Exercise | First shown | Repeats |
 |:--|:--|:--|
@@ -1532,7 +1551,7 @@ Screen type: Quiz
 
 **Options:** Went to plan / Hard, but I didn't drink / I had a drink
 
-**Reply if "Went to plan":** "Well done. You planned it and you did it. " Buttons: Save this plan for next time / Done
+**Reply if "Went to plan":** "Well done. You planned it and you did it." Buttons: Save this plan for next time / Done
 
 **Reply if "Hard, but I didn't drink":** "That's a real win. The hard ones teach you most. What helped?" Text field, then Done.
 
@@ -1834,3 +1853,5 @@ For the medical advisor. Each claim below appears in this file with a source tag
 24. A past withdrawal fit, or seeing things on stopping, raises the risk of severe withdrawal (doctor card) [ASAM 2020] [NICE CG115].
 25. Doctor card criteria: low mood or worry for 2 weeks or more, panic attacks, trouble sleeping after 2 weeks without alcohol, other drugs or sedative medicines, pregnancy, repeated slips (doctor card) [NICE CG115] [advisor to confirm the 2-week cut-offs].
 26. Alcohol makes thoughts of self-harm stronger and acting on them more likely (crisis card) [NICE NG225] [WHO 2014 Preventing suicide].
+27. Pregnant women who are not dependent are safe to stop drinking at once, and are advised not to drink at all (`pregnant_stop_now` lines) [NHS].
+28. Pregnant women who are dependent need medical help to stop (`pregnant_dependent` lines) [NICE CG115].

@@ -87,7 +87,7 @@ export const auditC = {
 
 export const safetyCheck = {
   intro:
-    'Now 7 yes or no questions. They keep you safe. For some people, stopping alcohol all at once is dangerous. We need to know if you are one of them. Please answer honestly.',
+    'Now 9 yes or no questions. They keep you safe. For some people, stopping alcohol all at once is dangerous. We need to know if you are one of them. Please answer honestly.',
   questions: [
     'Do you drink every day?',
     'Do you ever drink in the morning to feel normal or to steady your nerves?',
@@ -95,13 +95,39 @@ export const safetyCheck = {
     'Is it hard for you to sleep without a drink?',
     'Have you ever had a fit (seizure) when you stopped drinking? Or seen or heard things that were not there?',
     'Do you have liver problems, heart problems, or a mental health condition?',
-    'Are you pregnant, or taking medicine for sleep, anxiety or strong pain?',
+    'Are you pregnant, or trying to get pregnant?',
+    'Do you take medicine for sleep, anxiety or strong pain?',
+    'Do you use any other drugs, like cannabis, cocaine, speed, heroin, or painkillers or sleeping pills not prescribed to you?',
   ],
   yes: 'Yes',
   no: 'No',
   replyYes: 'Thank you for telling us. This helps us keep you safe.',
   replyNo: 'Thanks. Next question.',
+  lastButton: 'Next',
+} as const;
+
+/** 0.3b Your mood: the two PHQ-2 questions, then the mood card for a total of 3 or more. */
+export const mood = {
+  intro: 'Two quick questions about your mood. Think about the last 2 weeks.',
+  questions: [
+    'In the last 2 weeks, how often have you had little interest or joy in doing things?',
+    'In the last 2 weeks, how often have you felt down, sad or hopeless?',
+  ],
+  options: ['Not at all', 'On some days', 'On more than half the days', 'Nearly every day'],
+  crisisLink: 'Thoughts of hurting yourself? Get support now',
   lastButton: 'See my result',
+  card: {
+    title: "Let's look after your mood too",
+    body: [
+      'Thank you for answering. Your answers show your mood has been low for a while.',
+      'That is common when drinking is part of life. It is not your fault, and it is not a weakness.',
+      "Please talk to a doctor about your mood. Low mood has good treatments. You don't have to wait until you stop drinking to get help.",
+      'Keep going with LastSip as well. The two go well together.',
+    ],
+    redBox: 'Thoughts of hurting yourself? Please talk to someone today.',
+    redButton: 'Get support now',
+    buttons: { clinic: 'Find a clinic near me', next: 'Continue' },
+  },
 } as const;
 
 export const safeToContinue = {
@@ -116,13 +142,24 @@ export const safeToContinue = {
 
 export const seeDoctor = {
   title: 'Please see a doctor first',
-  q7Line:
-    "If you are pregnant, the safest choice is to stop drinking soon, with a doctor's help. Talk to a doctor or midwife this week. If you take medicine for sleep, anxiety or strong pain, ask your doctor how alcohol and stopping affect it.",
+  topLine: {
+    pregnant_stop_now:
+      "You're pregnant, so the safest choice is to stop drinking now. Your answers don't show your body has got used to alcohol, so it is safe for you to stop today. Please tell your doctor or midwife this week that you have been drinking.",
+    pregnant_dependent:
+      "You're pregnant, so the goal is to stop drinking soon, with help. Stopping all at once is also hard on your body and your baby if you drink a lot. Please see a doctor or midwife in the next day or two. They help you stop safely.",
+  },
+  q8Line: 'If you take medicine for sleep, anxiety or strong pain, ask your doctor how alcohol and stopping affect it.',
+  q9Line:
+    'Using other drugs as well as alcohol makes stopping riskier. Tell your doctor about every drug you use, so they plan a safe way to stop.',
   body: [
     'Your body has got used to alcohol. That is not your fault. It happens when someone drinks often.',
     'For you, stopping all at once is dangerous. It causes shaking and fits (seizures). In rare cases, it kills [NHS].',
     'A doctor helps you stop safely. They give you medicine and check on you. This is called a detox. It is common, and doctors do it every day.',
   ],
+  bodyPregnantStopNow:
+    'It is safe for you to stop today. Your doctor or midwife checks on you and your baby and gives you support. That is not your fault. It happens to many people.',
+  bodyOther:
+    "Your answers show you need a doctor's help to plan stopping. That is not your fault. Some health problems, pregnancy, and some medicines or drugs change how stopping affects your body. A doctor checks what is safe for you.",
   planIntro: 'Here is your plan:',
   plan: [
     'Do Days 1 to 6 now. Do not stop suddenly before you see a doctor.',
@@ -144,7 +181,13 @@ export const seeDoctor = {
       "Please ask your doctor for a plan before Day 7. Day 7 stays closed until you have one. Tap 'I have a plan' when you do.",
     afterNoButtons: { plan: 'I have a plan', clinic: 'Find a clinic near me' },
   },
+  planItem1: {
+    pregnant_stop_now: 'Stop drinking now. Keep doing one lesson a day. The lessons help you stay stopped.',
+    pregnant_dependent:
+      "Don't stop suddenly on your own. Please see a doctor or midwife in the next day or two. They help you stop safely and soon.",
+  },
   laterReply: "No problem. We'll remind you in 3 days. Days 1 to 6 stay open for you.",
+  laterReplyPregnantDependent: "No problem. We'll remind you tomorrow. Days 1 to 6 stay open for you.",
 } as const;
 
 export const yourWhy = {

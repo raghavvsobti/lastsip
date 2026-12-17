@@ -3,7 +3,7 @@
  *
  * AUDIT-C: three questions scored 0-4 each by option index (total 0-12).
  * Bands 0-2, 3-7, 8-12. Cut-off of 3 for everyone (the app does not ask sex).
- * Route to 0.4b ("See a doctor first") when ANY safety answer is Yes, OR the
+ * Nine safety questions (7 is pregnancy, 8 medicine, 9 other drugs). Route to 0.4b ("See a doctor first") when ANY safety answer is Yes, OR the
  * score is 8 or more, OR question 2 is "10 or more" (index 4). Otherwise 0.4a.
  */
 export type AuditAnswers = readonly [number, number, number];
@@ -11,9 +11,9 @@ export type AuditBand = 'low' | 'medium' | 'high';
 export type SafetyRoute = 'safe' | 'doctor';
 
 export const TEN_OR_MORE_INDEX = 4;
-export const SAFETY_QUESTION_COUNT = 7;
-/** Question 7 (pregnancy / sleep, anxiety or pain medicine) adds an extra line on 0.4b. */
-export const PREGNANCY_MEDICINE_QUESTION = 6;
+export const SAFETY_QUESTION_COUNT = 9;
+/** Question 8 (medicine for sleep, anxiety or strong pain) adds an extra line on 0.4b. */
+export const PREGNANCY_MEDICINE_QUESTION = 7;
 
 function assertOption(i: number) {
   if (!Number.isInteger(i) || i < 0 || i > 4) throw new RangeError(`AUDIT-C answer out of range: ${i}`);

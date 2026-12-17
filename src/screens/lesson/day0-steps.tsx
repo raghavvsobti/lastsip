@@ -17,10 +17,12 @@ import { env } from '@/config/env';
 import { day0 } from '@/content';
 import { auditBand, auditScore, isNonDrinker, showsPregnancyMedicineLine, type AuditAnswers } from '@/logic/audit';
 import { fill, sourcesOf, stripSources } from '@/logic/copy';
+import { showsMoodCard, showsOtherDrugsLine } from '@/logic/safety';
 import { formatClock, parseClock } from '@/logic/time';
 import { haptics } from '@/lib/haptics';
 import { getState, useApp } from '@/store';
 import { actions } from '@/store/actions';
+import { programState } from '@/store/derived';
 import { radius, spacing, useColors } from '@/theme';
 
 import type { StepProps } from './types';
@@ -142,7 +144,7 @@ export function Audit({ onNext }: StepProps) {
   );
 }
 
-/** 0.3 Safety check: 7 yes or no questions, one per screen. */
+/** 0.3 Safety check: 9 yes or no questions, one per screen. */
 export function Safety({ onNext }: StepProps) {
   const s = day0.safetyCheck;
   const [q, setQ] = useState(0);
@@ -172,7 +174,7 @@ export function Safety({ onNext }: StepProps) {
           {s.intro}
         </Txt>
       ) : null}
-      <QuestionCount n={q + 1} of={7} />
+      <QuestionCount n={q + 1} of={s.questions.length} />
       <Title>{s.questions[q]}</Title>
       <Segmented
         options={[
@@ -191,10 +193,81 @@ export function Safety({ onNext }: StepProps) {
   );
 }
 
+/** 0.3b Your mood: the two PHQ-2 questions, then the mood card for a total of 3 or more. */
+export function Mood({ onNext }: StepProps) {
+  const m = day0.mood;
+  const c = useColors();
+  const [q, setQ] = useState(0);
+  const [picks, setPicks] = useState<(number | undefined)[]>([]);
+  const [card, setCard] = useState(false);
+  const pick = picks[q];
+  const last = q === m.questions.length - 1;
+
+  if (card) {
+    return (
+      <StepLayout
+        footer={
+          <>
+            <Button title={m.card.buttons.next} onPress={onNext} />
+            <Button title={m.card.buttons.clinic} variant="secondary" onPress={() => router.push('/clinics')} />
+          </>
+        }
+      >
+        <Title>{m.card.title}</Title>
+        <Paragraphs lines={m.card.body} />
+        <Card tone="sos" style={{ gap: spacing.sm }}>
+          <Txt variant="bodyStrong" style={{ color: c.onSosSoft }}>
+            {m.card.redBox}
+          </Txt>
+          <Button title={m.card.redButton} variant="sos" icon="phone" onPress={() => router.push('/crisis')} />
+        </Card>
+      </StepLayout>
+    );
+  }
+
+  return (
+    <StepLayout
+      key={q}
+      footer={
+        <Button
+          title={last ? m.lastButton : NEXT}
+          disabled={pick === undefined}
+          onPress={() => {
+            if (!last) {
+              setQ(q + 1);
+              return;
+            }
+            actions.saveMood(picks[0]!, picks[1]!);
+            if (showsMoodCard(picks[0]!, picks[1]!)) setCard(true);
+            else onNext();
+          }}
+        />
+      }
+    >
+      {q === 0 ? (
+        <Txt variant="callout" tone="soft">
+          {m.intro}
+        </Txt>
+      ) : null}
+      <QuestionCount n={q + 1} of={m.questions.length} />
+      <Title>{m.questions[q]}</Title>
+      {m.options.map((o, i) => (
+        <Choice key={o} label={o} selected={pick === i} onPress={() => setPicks(Object.assign([...picks], { [q]: i }))} />
+      ))}
+      <Pressable accessibilityRole="link" onPress={() => router.push('/crisis')} hitSlop={8} style={{ minHeight: 48, justifyContent: 'center' }}>
+        <Txt variant="callout" tone="primary" style={{ textDecorationLine: 'underline' }}>
+          {m.crisisLink}
+        </Txt>
+      </Pressable>
+    </StepLayout>
+  );
+}
+
 /** 0.4a Good news, or 0.4b See a doctor first. */
 export function Result({ onNext }: StepProps) {
   const route = useApp((s) => s.route);
   const safety = useApp((s) => s.safety ?? []);
+  const { routeKind, pregnancy = 'none' } = useApp(programState);
   const doctor = useApp((s) => s.doctor);
   const c = useColors();
   const { width, fontScale } = useWindowDimensions();
@@ -239,17 +312,33 @@ export function Result({ onNext }: StepProps) {
         <Icon name="heart" color={c.winIcon} size={28} />
       </View>
       <Title>{d.title}</Title>
-      {showsPregnancyMedicineLine(safety) ? (
+      {pregnancy !== 'none' ? (
         <Card tone="win">
           <Txt variant="bodyStrong" style={{ color: c.onWinSoft }}>
-            {d.q7Line}
+            {d.topLine[pregnancy]}
           </Txt>
         </Card>
       ) : null}
-      <Paragraphs lines={d.body} variant="body" />
+      {showsPregnancyMedicineLine(safety) ? (
+        <Card tone="win">
+          <Txt variant="bodyStrong" style={{ color: c.onWinSoft }}>
+            {d.q8Line}
+          </Txt>
+        </Card>
+      ) : null}
+      {showsOtherDrugsLine(safety) ? (
+        <Card tone="win">
+          <Txt variant="bodyStrong" style={{ color: c.onWinSoft }}>
+            {d.q9Line}
+          </Txt>
+        </Card>
+      ) : null}
+      <Paragraphs lines={pregnancy === 'pregnant_stop_now' ? [d.bodyPregnantStopNow] : routeKind === 'other' ? [d.bodyOther] : d.body} variant="body" />
       <Card style={{ gap: spacing.sm }}>
         <Txt variant="heading">{d.planIntro}</Txt>
-        {d.plan.map((p, i) => (
+        {d.plan.map((planText, i) => {
+          const p = i === 0 && pregnancy !== 'none' ? d.planItem1[pregnancy] : planText;
+          return (
           <View key={p} style={{ flexDirection: 'row', gap: spacing.sm }}>
             <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: c.primaryTint, alignItems: 'center', justifyContent: 'center' }}>
               <Txt variant="label" style={{ color: c.onPrimaryTint }}>
@@ -260,12 +349,13 @@ export function Result({ onNext }: StepProps) {
               {p}
             </Txt>
           </View>
-        ))}
+        );
+        })}
       </Card>
       <Txt variant="bodyStrong" tone="primary">
         {d.closedLine}
       </Txt>
-      {later ? <Reply text={d.laterReply} /> : null}
+      {later ? <Reply text={pregnancy === 'pregnant_dependent' ? d.laterReplyPregnantDependent : d.laterReply} /> : null}
       {doctor.planConfirmedAt ? <Reply tone="win" text={d.confirm.afterYes} /> : null}
     </StepLayout>
   );

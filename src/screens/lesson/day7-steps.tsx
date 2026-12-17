@@ -15,7 +15,8 @@ import { day0, days } from '@/content';
 import { fill, sourcesOf, stripSources } from '@/logic/copy';
 import { setState, useApp } from '@/store';
 import { actions } from '@/store/actions';
-import { derive } from '@/store/derived';
+import { derive, programState } from '@/store/derived';
+import { noDrinkDay7 } from '@/logic/safety';
 import { useNow } from '@/hooks/use-now';
 import { currentRegion } from '@/config/countries';
 import { Art } from '@/illustrations';
@@ -38,9 +39,17 @@ export function BeforeStart({ onNext, onExit }: StepProps) {
   const b = days.day7.beforeStart;
   const c = useColors();
   const route = useApp((s) => s.route);
-  const [phase, setPhase] = useState<Phase>(route === 'doctor' ? { kind: 'doctorChoice' } : { kind: 'question', q: 1 });
-  // A fresh start of Day 7 begins with the drink version; answers below can switch it off.
-  useEffect(() => setNoDrink(false), []);
+  const { pregnancy = 'none' } = useApp(programState);
+  const redo = useApp((s) => Boolean(s.slipRedo));
+  // Pregnancy flags and a redo after a slip always use the no-drink Day 7. Pregnant users see
+  // question 2 only; a redo has no planned drink, so it skips the drink questions (2 and 3).
+  const forcedNoDrink = noDrinkDay7({ flag: pregnancy, redo });
+  const questions: (1 | 2 | 3)[] = pregnancy !== 'none' ? [2] : redo ? [1] : [1, 2, 3];
+  const first = questions[0];
+  const choosesDrink = route === 'doctor' && !forcedNoDrink;
+  const [phase, setPhase] = useState<Phase>(choosesDrink ? { kind: 'doctorChoice' } : { kind: 'question', q: first });
+  // A fresh start of Day 7 begins with the drink version unless it is forced off; answers below can switch it off.
+  useEffect(() => setNoDrink(forcedNoDrink), [forcedNoDrink]);
 
   const header = (
     <>
@@ -63,8 +72,8 @@ export function BeforeStart({ onNext, onExit }: StepProps) {
       <StepLayout
         footer={
           <>
-            <Button title={b.doctorChoice.withoutDrink} onPress={() => { setNoDrink(true); setPhase({ kind: 'question', q: 1 }); }} />
-            <Button title={b.doctorChoice.withDrink} variant="secondary" onPress={() => { setNoDrink(false); setPhase({ kind: 'question', q: 1 }); }} />
+            <Button title={b.doctorChoice.withoutDrink} onPress={() => { setNoDrink(true); setPhase({ kind: 'question', q: first }); }} />
+            <Button title={b.doctorChoice.withDrink} variant="secondary" onPress={() => { setNoDrink(false); setPhase({ kind: 'question', q: first }); }} />
           </>
         }
       >
@@ -84,7 +93,9 @@ export function BeforeStart({ onNext, onExit }: StepProps) {
 
   const q = b[`q${phase.q}` as const];
   const answer = phase.answer;
-  const next = () => (phase.q === 3 ? onNext() : setPhase({ kind: 'question', q: (phase.q + 1) as 2 | 3 }));
+  const nextQ = questions[questions.indexOf(phase.q) + 1];
+  const lastQ = nextQ === undefined;
+  const next = () => (lastQ ? onNext() : setPhase({ kind: 'question', q: nextQ }));
   const answerWith = (yes: boolean) => {
     // Medicine from a doctor to stop drinking: no drink today (no-drink 7.1 and 7.3).
     if (phase.q === 2 && yes) setNoDrink(true);
@@ -93,7 +104,7 @@ export function BeforeStart({ onNext, onExit }: StepProps) {
 
   const footer =
     answer === false ? (
-      <Button title={b.button} onPress={phase.q === 3 ? onNext : next} />
+      <Button title={b.button} onPress={next} />
     ) : answer === true && phase.q === 1 ? (
       phase.goOn ? (
         <Button title={b.button} onPress={next} />
@@ -116,8 +127,8 @@ export function BeforeStart({ onNext, onExit }: StepProps) {
 
   return (
     <StepLayout key={phase.q} footer={footer}>
-      {phase.q === 1 ? header : <Title>{b.title}</Title>}
-      <QuestionCount n={phase.q} of={3} />
+      {phase.q === first ? header : <Title>{b.title}</Title>}
+      <QuestionCount n={questions.indexOf(phase.q) + 1} of={questions.length} />
       <Txt variant="heading">{q.text}</Txt>
       <Segmented
         options={[

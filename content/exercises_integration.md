@@ -29,7 +29,7 @@ Day 7 order for users on the 0.4b path stays the same. 7.0a still blocks the who
 
 **Redo after a slip.** When the user picks "Redo Day 6 and Day 7" in the Slip flow: set `slip.redo = true`. On those two days, skip the diary and "Yesterday's task", use the redo lines listed under the Slip rule in full_scripts_v2.md (6.1 scene 1, 6.5 message, Home Day 7 line, Day 7 push), and always play the no-drink versions of 7.1 and 7.3. Hide "Do it with a drink" and the Day 6 item "One drink only bought for Day 7". Clear `slip.redo` when Day 7 is done.
 
-**Pregnancy flag.** `safety.pregnant = true` when safety Question 7 is "Yes". It routes to 0.4b with the pregnancy top line. It swaps every "keep drinking" line for the pregnancy line, hides "Do it with a drink" and the "one drink" checklist item, and makes Day 7 always the no-drink version. It also switches D.1 "No" and D.6 to their pregnancy versions. Never reverse it automatically. The user changes it in Profile only by answering the safety check again.
+**Pregnancy flag.** `safety.pregnant = true` when safety Question 7 is "Yes". It then splits in two. `safety.pregnantStopNow = true` when pregnant AND `safety.route` is not `dependence`. `safety.pregnantDependent = true` when pregnant AND `safety.route` is `dependence`. In code and copy these are `pregnant_stop_now` and `pregnant_dependent`. Dependence routes are safety Questions 1 to 5, AUDIT-C 8 or more, "10 or more" drinks a day, or D.5. Both flags route to 0.4b with their own top line and plan item 1. Both swap every "keep drinking", "have your drink" and "do not stop suddenly" line for the matching pregnancy line, hide "Do it with a drink" and the "one drink" checklist item, make Day 7 always the no-drink version, and switch D.1 "No" and D.6 to their pregnancy versions. The Day 1 task text is replaced by the pregnancy version (the `pregnant_dependent` version adds the pregnancy line). Day 7 lock: `pregnant_dependent` stays closed until "I have seen a doctor" and "Yes, I have a plan". `pregnant_stop_now` opens Day 7 after "I have seen a doctor" only, and 7.0a uses its own last paragraph. If D.5 fires for a `pregnant_stop_now` user, move her to `pregnant_dependent`. Never reverse either flag automatically. The user changes them in Profile only by answering the safety check again.
 
 ## 2. Data saved (field names and types)
 
@@ -64,7 +64,9 @@ Use one local store keyed by user. Types: `int` (0 to 10 unless noted), `string`
 | `diary[].morningFlags` | string[] | slept_badly, anxious, headache, shakes, morning_drink, none |
 | `diary[].oneHourRating` | int or null | from the Day 2 evening push |
 | `safety.pregnant` | bool | safety Question 7 = Yes. See "Pregnancy flag" in section 1 |
-| `safety.route` | enum | dependence (Questions 1 to 5, AUDIT-C 8+, 10 or more), other (Questions 6 to 9 only). Picks the 0.4b body |
+| `safety.pregnantStopNow` | bool | `pregnant_stop_now`: pregnant and `safety.route` is not `dependence` |
+| `safety.pregnantDependent` | bool | `pregnant_dependent`: pregnant and `safety.route` is `dependence` (includes D.5) |
+| `safety.route` | enum | dependence (Questions 1 to 5, AUDIT-C 8+, 10 or more, or D.5), other (Questions 6 to 9 only). Picks the 0.4b body |
 | `slip.redo` | bool | true during a redo of Day 6 and Day 7 after a slip |
 | `safety.diaryEscalated` | bool | true once D.5 has shown, moves user to 0.4b path |
 | `safety.preQuitRiseShown` | bool | D.6 |
@@ -98,6 +100,7 @@ Use one local store keyed by user. Types: `int` (0 to 10 unless noted), `string`
 | Field | Type | Notes |
 |:--|:--|:--|
 | `beliefTest.belief` | enum | relax, sleep, fun, stress, lonely |
+| `beliefTest.moodTomorrow` | int | users with the pregnancy flag only. From the "Mood tomorrow morning" slider at the top of tomorrow's diary |
 | `beliefTest.predict1h` | int | |
 | `beliefTest.predictMorning` | int | |
 | `beliefTest.actual1h` | int or null | from the push screen |
@@ -230,15 +233,17 @@ Voice lines never use any of these. The only new recorded audio is the Day 6 tes
 
 ## 5. Safety logic (must ship with the exercises)
 
-1. **D.5 escalation:** `morningFlags` contains shakes or morning_drink, or `count >= 10` → show D.5 once, set `safety.diaryEscalated = true`, apply every 0.4b rule (Day 7 lock, doctor pushes, extra lines). Never reverse it automatically.
+1. **D.5 escalation:** `morningFlags` contains shakes or morning_drink, or `count >= 10` → show D.5 once, set `safety.diaryEscalated = true` and set `safety.route = dependence`, then recompute `pregnantStopNow` and `pregnantDependent`. Apply every 0.4b rule (Day 7 lock, doctor pushes, extra lines). Never reverse it automatically.
 2. **D.6 pre-quit rise:** from Day 4, if diary drinks since Day 0 > 1.5 × (drinks per week from 0.6 × days since Day 0 ÷ 7) → show D.6 once.
 3. **D.7 mood check:** `moodMorning <= 2` on two entries in a row → D.7. "Yes" opens the crisis card. Repeat no more than once every 7 days.
 4. **Crisis card** ("You're not alone", opened by buttons labelled "Get support now") is reachable from: the mood card (0.3b), the doctor card, D.7, the "I feel unwell" screen (new third option), the coach chat self-harm word list, and O7 free text with the same word list.
-5. **No cut-down prompts before Day 7.** No exercise copy on Days 0 to 6 asks the user to drink less. The 10-minute wait and the alcohol-free first drink are delays and swaps only. The one exception is D.6, which asks a user who is drinking more than usual to go back, slowly, to their normal amount. It never asks for less than normal. Users with the pregnancy flag follow their doctor's or midwife's plan instead.
+5. **No cut-down prompts before Day 7.** No exercise copy on Days 0 to 6 asks the user to drink less. The 10-minute wait and the alcohol-free first drink are delays and swaps only. The one exception is D.6, which asks a user who is drinking more than usual to go back, slowly, to their normal amount. It never asks for less than normal. Users with `pregnant_stop_now` get "please don't drink" lines. Users with `pregnant_dependent` follow their doctor's or midwife's plan instead.
 6. **0.4b extra lines** are required wherever the copy lists one.
 7. **Slip safety comes first.** O6 never replaces the Slip 2 doctor message.
 8. **Doctor rules from ongoing data:** O2 rested score not up after 14 nights, O4 enjoyment 2 or lower for 2 weeks, O8 mood 3 or lower or worry 7 or higher → doctor card with the matching top line.
 
 ## 6. Dev shortcut
+
+The 5-tap "open next day" developer shortcut exists only in internal test builds (EXPO_PUBLIC_DEV_TOOLS) and is always off in production builds. Debug and internal test builds only. Not in any build users install. It never opens Day 7 for a user on the 0.4b path unless the test also sets the doctor-plan flag.
 
 The 5-tap "open next day" developer shortcut must also open that day's diary and check-in screens, and must not set any `tasks[]` status. Test builds should seed one `diary[]` entry per day so the D.5, D.6 and D.7 rules are testable.

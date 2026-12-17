@@ -9,8 +9,11 @@
   "Day 0 > 0.1 Welcome",
   "Day 0 > 0.2 Your drinking",
   "Day 0 > 0.3 Safety check",
+  "Day 0 > 0.3b Your mood",
+  "Day 0 > 0.3b Your mood > Mood card (total of 3 or more)",
   "Day 0 > 0.4a Safe to continue",
   "Day 0 > 0.4b See a doctor first",
+  "Day 0 > 0.4b See a doctor first > Pregnancy flag (safety Question 7 = \"Yes\")",
   "Day 0 > 0.5 Your why",
   "Day 0 > 0.6 Your numbers",
   "Day 0 > 0.6b Add an emergency contact",
@@ -148,6 +151,7 @@
   "Badges > Milestone badges",
   "Emergency screen",
   "Emergency screen > Entry point: \"I feel unwell\"",
+  "Emergency screen > Crisis card",
   "Emergency screen > Emergency screen copy",
   "Emergency screen > Not an emergency, but unwell",
   "Facts to check before launch"
@@ -197,6 +201,14 @@
     {
      "indent": 0,
      "text": "**Private notifications.** In Profile, \"Private notifications\" is On by default. When On, the lock screen shows only the private text of each push (see \"Push notifications\"). The full text shows only when the user opens the alert in LastSip."
+    },
+    {
+     "indent": 0,
+     "text": "**Sources.** Every health fact needs a source: WHO (including IARC), NHS, NICE, NIH (including NIAAA and NIDA), CDC, a national clinical guideline (ASAM, AASM, SAMHSA), or a peer-reviewed study or standard clinical textbook."
+    },
+    {
+     "indent": 0,
+     "text": "**Pregnancy flag.** Users who answer \"Yes\" to safety Question 7 have the pregnancy flag. See \"Pregnancy flag\" under screen 0.4b for every rule."
     },
     {
      "indent": 0,
@@ -334,6 +346,7 @@
     "You do not have to stop today. You do not have to change your drinking before Day 7. No need to drink more, either. Keep it as it is.",
     "Each day, we look at one thing people believe about alcohol. Then we check if it is true.",
     "On Day 7, you have one last drink. After that, you are a non-drinker.",
+    "If you're pregnant or trying to get pregnant, we'll ask about it in a moment and help you plan the safest way to stop.",
     "First, a few quick questions to keep you safe."
    ],
    "tables": []
@@ -462,7 +475,7 @@
    "fields": [
     {
      "label": "Intro text",
-     "value": "Now 7 yes or no questions. They keep you safe. For some people, stopping alcohol all at once is dangerous. We need to know if you are one of them. Please answer honestly."
+     "value": "Now 9 yes or no questions. They keep you safe. For some people, stopping alcohol all at once is dangerous. We need to know if you are one of them. Please answer honestly."
     },
     {
      "label": "Question 1",
@@ -490,7 +503,15 @@
     },
     {
      "label": "Question 7",
-     "value": "Are you pregnant, or taking medicine for sleep, anxiety or strong pain?"
+     "value": "Are you pregnant, or trying to get pregnant?"
+    },
+    {
+     "label": "Question 8",
+     "value": "Do you take medicine for sleep, anxiety or strong pain?"
+    },
+    {
+     "label": "Question 9",
+     "value": "Do you use any other drugs, like cannabis, cocaine, speed, heroin, or painkillers or sleeping pills not prescribed to you?"
     },
     {
      "label": "Answer options (every question)",
@@ -505,13 +526,86 @@
      "value": "\"Thanks. Next question.\""
     },
     {
-     "label": "Button after question 7",
-     "value": "See my result"
+     "label": "Button after question 9",
+     "value": "Next"
     }
    ],
    "bullets": [],
    "paragraphs": [
     "Screen type: Quiz (yes or no, one question per screen)"
+   ],
+   "tables": []
+  },
+  "Day 0 > 0.3b Your mood": {
+   "key": "Day 0 > 0.3b Your mood",
+   "title": "0.3b Your mood",
+   "level": 2,
+   "fields": [
+    {
+     "label": "Intro text",
+     "value": "Two quick questions about your mood. Think about the last 2 weeks."
+    },
+    {
+     "label": "Question 1",
+     "value": "In the last 2 weeks, how often have you had little interest or joy in doing things?"
+    },
+    {
+     "label": "Question 2",
+     "value": "In the last 2 weeks, how often have you felt down, sad or hopeless?"
+    },
+    {
+     "label": "Answer options (both questions)",
+     "value": "Not at all / On some days / On more than half the days / Nearly every day"
+    },
+    {
+     "label": "Link under every question",
+     "value": "Thoughts of hurting yourself? Get support now (opens the crisis card, see Emergency screen)"
+    },
+    {
+     "label": "Button after question 2",
+     "value": "See my result"
+    }
+   ],
+   "bullets": [],
+   "paragraphs": [
+    "Screen type: Quiz (one question per screen)",
+    "Dev note: these are the two PHQ-2 questions [Kroenke 2003]. Score each answer 0, 1, 2 or 3 in the order shown. A total of 3 or more shows the mood card below. A lower total goes straight to 0.4a or 0.4b. The mood score does not change the 0.4a or 0.4b routing."
+   ],
+   "tables": []
+  },
+  "Day 0 > 0.3b Your mood > Mood card (total of 3 or more)": {
+   "key": "Day 0 > 0.3b Your mood > Mood card (total of 3 or more)",
+   "title": "Mood card (total of 3 or more)",
+   "level": 3,
+   "fields": [
+    {
+     "label": "Title",
+     "value": "Let's look after your mood too"
+    },
+    {
+     "label": "Body",
+     "value": ""
+    },
+    {
+     "label": "Red box at the bottom",
+     "value": "Thoughts of hurting yourself? Please talk to someone today."
+    },
+    {
+     "label": "Button in the red box",
+     "value": "Get support now (opens the crisis card)"
+    },
+    {
+     "label": "Buttons",
+     "value": "Find a clinic near me / Continue"
+    }
+   ],
+   "bullets": [],
+   "paragraphs": [
+    "Screen type: Read card",
+    "Thank you for answering. Your answers show your mood has been low for a while.",
+    "That is common when drinking is part of life. It is not your fault, and it is not a weakness.",
+    "Please talk to a doctor about your mood. Low mood has good treatments. You don't have to wait until you stop drinking to get help.",
+    "Keep going with LastSip as well. The two go well together."
    ],
    "tables": []
   },
@@ -535,7 +629,7 @@
    ],
    "bullets": [],
    "paragraphs": [
-    "Shown when all 7 safety answers are \"No\" AND the AUDIT-C score is 7 or less AND the Question 2 answer (screen 0.2) is not \"10 or more\".",
+    "Shown when all 9 safety answers are \"No\" AND the AUDIT-C score is 7 or less AND the Question 2 answer (screen 0.2) is not \"10 or more\".",
     "Screen type: Read card",
     "Your answers show you are able to follow this program at home.",
     "Do one lesson a day. After Day 7, watch for danger signs for one week. We show you what they are.",
@@ -553,11 +647,35 @@
      "value": "Please see a doctor first"
     },
     {
-     "label": "Extra line at the top when Question 7 is \"Yes\"",
-     "value": "If you are pregnant, the safest choice is to stop drinking soon, with a doctor's help. Talk to a doctor or midwife this week. If you take medicine for sleep, anxiety or strong pain, ask your doctor how alcohol and stopping affect it."
+     "label": "Top line for `pregnant_stop_now`",
+     "value": "You're pregnant, so the safest choice is to stop drinking now. Your answers don't show your body has got used to alcohol, so it is safe for you to stop today. Please tell your doctor or midwife this week that you have been drinking."
     },
     {
-     "label": "Body",
+     "label": "Top line for `pregnant_dependent`",
+     "value": "You're pregnant, so the goal is to stop drinking soon, with help. Stopping all at once is also hard on your body and your baby if you drink a lot. Please see a doctor or midwife in the next day or two. They help you stop safely."
+    },
+    {
+     "label": "Extra line at the top when Question 8 is \"Yes\"",
+     "value": "If you take medicine for sleep, anxiety or strong pain, ask your doctor how alcohol and stopping affect it."
+    },
+    {
+     "label": "Extra line at the top when Question 9 is \"Yes\"",
+     "value": "Using other drugs as well as alcohol makes stopping riskier. Tell your doctor about every drug you use, so they plan a safe way to stop."
+    },
+    {
+     "label": "Body, when the route came from safety Questions 1 to 5, an AUDIT-C score of 8 or more, or \"10 or more\" drinks a day",
+     "value": ""
+    },
+    {
+     "label": "Body for `pregnant_stop_now` (replaces the body below)",
+     "value": "It is safe for you to stop today. Your doctor or midwife checks on you and your baby and gives you support. That is not your fault. It happens to many people."
+    },
+    {
+     "label": "Body, for all other routes (safety Questions 6 to 9 only)",
+     "value": ""
+    },
+    {
+     "label": "Then, for every route",
      "value": ""
     },
     {
@@ -574,13 +692,21 @@
     },
     {
      "label": "After \"Remind me later\"",
-     "value": "\"No problem. We'll remind you in 3 days. Days 1 to 6 stay open for you.\" (Push text: see \"Doctor reminder\" under Push notifications.)"
+     "value": "\"No problem. We'll remind you in 3 days. Days 1 to 6 stay open for you.\" (Push text: see \"Doctor reminder\" under Push notifications.) For `pregnant_dependent`, it says \"No problem. We'll remind you tomorrow. Days 1 to 6 stay open for you.\""
     }
    ],
    "bullets": [
     {
      "indent": 0,
      "text": "Do Days 1 to 6 now. Do not stop suddenly before you see a doctor."
+    },
+    {
+     "indent": 3,
+     "text": "For `pregnant_stop_now` (replaces the second sentence): \"Stop drinking now. Keep doing one lesson a day. The lessons help you stay stopped.\""
+    },
+    {
+     "indent": 3,
+     "text": "For `pregnant_dependent` (replaces the second sentence): \"Don't stop suddenly on your own. Please see a doctor or midwife in the next day or two. They help you stop safely and soon.\""
     },
     {
      "indent": 0,
@@ -629,8 +755,45 @@
     "Your body has got used to alcohol. That is not your fault. It happens when someone drinks often.",
     "For you, stopping all at once is dangerous. It causes shaking and fits (seizures). In rare cases, it kills [NHS].",
     "A doctor helps you stop safely. They give you medicine and check on you. This is called a detox. It is common, and doctors do it every day.",
+    "Your answers show you need a doctor's help to plan stopping. That is not your fault. Some health problems, pregnancy, and some medicines or drugs change how stopping affects your body. A doctor checks what is safe for you.",
     "Here is your plan:",
     "Day 7 stays closed until you tell us you have seen a doctor and have a plan."
+   ],
+   "tables": []
+  },
+  "Day 0 > 0.4b See a doctor first > Pregnancy flag (safety Question 7 = \"Yes\")": {
+   "key": "Day 0 > 0.4b See a doctor first > Pregnancy flag (safety Question 7 = \"Yes\")",
+   "title": "Pregnancy flag (safety Question 7 = \"Yes\")",
+   "level": 3,
+   "fields": [],
+   "bullets": [
+    {
+     "indent": 0,
+     "text": "The 0.4b top line is the matching pregnancy top line above."
+    },
+    {
+     "indent": 0,
+     "text": "Every \"keep drinking as normal\", \"keep drinking as you do now\", \"carry on as you normally would\", \"have your drink\", \"no need to stop yet\" and \"do not stop suddenly\" line is replaced by the pregnancy line. For `pregnant_stop_now`: \"You're pregnant, so please don't drink. If you find it hard, tell your doctor or midwife.\" For `pregnant_dependent`: \"You're pregnant, so follow your doctor's or midwife's plan for stopping. If you haven't seen them yet, please go in the next day or two.\" This covers screen 1.1 scene 2, screen 1.3 card 2 and the exercise lines in exercises.md."
+    },
+    {
+     "indent": 0,
+     "text": "Screen 1.1 scene 2 plays the variant voice-over: \"Welcome to Day 1. Today, your only job is to watch, and to be honest with yourself.\""
+    },
+    {
+     "indent": 0,
+     "text": "Day 7 always uses the no-drink version of 7.1 and 7.3. \"Do it with a drink\" never shows for either flag."
+    },
+    {
+     "indent": 0,
+     "text": "Day 7 lock. For `pregnant_dependent`, Day 7 stays closed until \"I have seen a doctor\" and \"Yes, I have a plan\". For `pregnant_stop_now`, Day 7 opens after \"I have seen a doctor\". The \"Yes, I have a plan\" step is not needed, because she has already stopped."
+    },
+    {
+     "indent": 0,
+     "text": "The Day 6 task-card item \"One drink only bought for Day 7\" is hidden, and the 6.5 message uses the no-drink line: \"Tomorrow, you do Day 7 with your reasons, not a glass. Don't buy a drink.\""
+    }
+   ],
+   "paragraphs": [
+    "The flag has two parts. `pregnant_stop_now` = pregnant AND none of the dependence routes. `pregnant_dependent` = pregnant AND any dependence route. Dependence routes are safety Questions 1 to 5, an AUDIT-C score of 8 or more, \"10 or more\" drinks a day, or D.5."
    ],
    "tables": []
   },
@@ -815,7 +978,8 @@
    "bullets": [],
    "paragraphs": [
     "Screen type: Video exercise",
-    "Total: about 186 seconds (3 min 6 s)."
+    "Total: about 186 seconds (3 min 6 s).",
+    "Pregnancy flag: scene 2 uses the variant voice-over \"Welcome to Day 1. Today, your only job is to watch, and to be honest with yourself.\" The on-screen text adds the pregnancy line for the user's flag (`pregnant_stop_now` or `pregnant_dependent`, see \"Pregnancy flag\")."
    ],
    "tables": [
     {
@@ -988,6 +1152,10 @@
      "value": ""
     },
     {
+     "label": "Card 2 body for users with the pregnancy flag",
+     "value": ""
+    },
+    {
      "label": "Button",
      "value": "Got it"
     }
@@ -1001,7 +1169,12 @@
     "Keep drinking as normal today.",
     "But before your next drink, stop for a few seconds. Notice the craving. Ask yourself: \"What is this feeling?\"",
     "Is it stress? Tiredness? Boredom? Hunger?",
-    "Give it a name. Then have your drink if you want it. That is all."
+    "Give it a name. Then have your drink if you want it. That is all.",
+    "First line for `pregnant_stop_now`: You're pregnant, so please don't drink. If you find it hard, tell your doctor or midwife.",
+    "First line for `pregnant_dependent`: You're pregnant, so follow your doctor's or midwife's plan for stopping. If you haven't seen them yet, please go in the next day or two.",
+    "Before you reach for a drink, stop for a few seconds. Notice the craving. Ask yourself: \"What is this feeling?\"",
+    "Is it stress? Tiredness? Boredom? Hunger?",
+    "Give it a name. That is all."
    ],
    "tables": []
   },
@@ -2156,6 +2329,10 @@
     {
      "label": "Button",
      "value": "Done"
+    },
+    {
+     "label": "Scene 1 voice-over for users sent to 0.4b and both pregnancy flags (record this version for them, the redo keeps its own line under the Slip rule)",
+     "value": "Welcome to Day 6. Tomorrow is Day 7. Today, you get ready for what comes after. Let's talk about cravings, and how to handle them."
     }
    ],
    "bullets": [],
@@ -2191,13 +2368,13 @@
        "Scene": "3",
        "Visual direction": "The wave rises, peaks, and falls. A simple curved line traces its shape across the screen.",
        "On-screen text": "Rise. Peak. Fall.",
-       "Voice-over": "A craving is like a wave. It rises. It peaks. Then it falls. It always falls. Most cravings fade within minutes, not hours [NHS].",
+       "Voice-over": "A craving is like a wave. It rises. It peaks. Then it falls. It always falls, even when it feels like it won't.",
        "Sec": "12"
       },
       {
        "Scene": "4",
        "Visual direction": "A kitchen timer ticks. As the hand moves, the wave shrinks.",
-       "On-screen text": "It passes",
+       "On-screen text": "It passes. When data exists, add: \"Your urge went from [before] to [after] in 10 minutes.\"",
        "Voice-over": "Here's the key. The craving passes whether you drink or not. A drink ends this one craving. But it also teaches your brain to send the next one, and the next.",
        "Sec": "15"
       },
@@ -2344,8 +2521,12 @@
      "value": "Got it"
     },
     {
-     "label": "Message the app shows if the user logs 3 bad nights in a row (from the daily check-in)",
-     "value": ""
+     "label": "Buttons",
+     "value": "Start sleep reset (opens O2.1 directly) / Not now"
+    },
+    {
+     "label": "Extra line in the first 7 days after Day 7",
+     "value": "Bad sleep with shaking, sweating or confusion? Tap SOS, then \"I feel unwell\"."
     },
     {
      "label": "Buttons",
@@ -2375,7 +2556,10 @@
     "The first few nights without alcohol are often hard. You might wake up a lot or have strange dreams. This is normal. It is your brain getting back to its own rhythm.",
     "It gets better. Most people find their sleep is deeper and more restful after a few weeks [NIAAA].",
     "Source tag for card 2: [NHS]",
-    "\"You've had 3 hard nights in a row. That's tough. Please talk to a doctor. Poor sleep is common after stopping alcohol, and a doctor knows how to help.\""
+    "**Message after 3 bad nights in a row** (sleep \"Badly\" in the daily check-in, or a rested score of 3 or lower in the sleep log):",
+    "\"You've had 3 hard nights in a row. That's tough, and it's common after stopping. Sleep usually gets better within a few weeks [NIAAA]. Try the Sleep reset. It takes 5 minutes to set up.\"",
+    "**Message after 2 weeks of poor sleep** (sleep \"Badly\", or a rested score of 3 or lower, on 10 of the last 14 nights):",
+    "\"Your sleep has been hard for 2 weeks. Please talk to a doctor. Poor sleep after stopping has good treatments, and most don't need sleeping pills [AASM 2017].\""
    ],
    "tables": []
   },
@@ -2501,10 +2685,33 @@
    "title": "Day 7",
    "level": 1,
    "fields": [],
-   "bullets": [],
+   "bullets": [
+    {
+     "indent": 0,
+     "text": "**6.1 scene 1 voice-over:** \"Welcome back to Day 6. Tomorrow, you do Day 7 again, without a drink. Today, you get ready for what comes after. Let's talk about cravings, and how to handle them.\""
+    },
+    {
+     "indent": 0,
+     "text": "**6.5 message:** \"Day 6 done. You know how to ride a wave, calm your body and sleep better. Tomorrow, you do Day 7 again, with your reasons, not a glass. Don't buy a drink.\""
+    },
+    {
+     "indent": 0,
+     "text": "**Home Day 7 day line:** \"Your fresh start.\""
+    },
+    {
+     "indent": 0,
+     "text": "**Day 7 push (full):** \"Today is Day 7 again. Your fresh start. Find 30 quiet minutes and open LastSip.\""
+    },
+    {
+     "indent": 0,
+     "text": "**Day 7 push (private):** \"You have a new message.\""
+    }
+   ],
    "paragraphs": [
     "Goal: the user has one last drink (or none, if they are on a doctor's plan), pours the rest away, and becomes a non-drinker.",
-    "Lock rule: Day 7 stays closed for users sent to screen 0.4b until they tap \"I have seen a doctor\" and then \"Yes, I have a plan\"."
+    "Lock rule: Day 7 stays closed for users sent to screen 0.4b until they tap \"I have seen a doctor\" and then \"Yes, I have a plan\".",
+    "Slip rule: when a user redoes Day 7 after a slip, Day 7 always uses the no-drink version of 7.1 and 7.3. There is no planned last drink after a slip. The \"Do it with a drink\" button and the 7.0 drink questions do not show.",
+    "On a redo after a slip, use these lines instead:"
    ],
    "tables": []
   },
@@ -2518,8 +2725,16 @@
      "value": "Day 7 is waiting for you"
     },
     {
-     "label": "Body",
+     "label": "Body, when the route came from safety Questions 1 to 5, an AUDIT-C score of 8 or more, \"10 or more\" drinks a day, or D.5",
      "value": ""
+    },
+    {
+     "label": "Body for all other routes",
+     "value": "You've done Days 1 to 6. Well done. Before Day 7, please see a doctor. Your answers show you need a doctor's help to plan stopping safely. When your doctor gives you a plan, come back and tap \"I have seen a doctor\"."
+    },
+    {
+     "label": "Body for `pregnant_stop_now`",
+     "value": "You've done Days 1 to 6. Well done. Before Day 7, please see a doctor or midwife. Keep not drinking. When they have seen you, come back and tap 'I have seen a doctor'."
     },
     {
      "label": "Buttons",
@@ -2616,7 +2831,8 @@
     }
    ],
    "paragraphs": [
-    "Screen type: Quiz (yes or no, one question per screen)"
+    "Screen type: Quiz (yes or no, one question per screen)",
+    "**Users with the pregnancy flag** do not see these buttons or Questions 1 and 3. Day 7 always uses the no-drink version for them."
    ],
    "tables": []
   },
@@ -2653,7 +2869,7 @@
     },
     {
      "indent": 0,
-     "text": "20 minutes."
+     "text": "30 minutes."
     },
     {
      "indent": 0,
@@ -2666,10 +2882,10 @@
     "Today, you have one last drink. Then you pour the rest away.",
     "Here is what you need:",
     "No drink with you? Tap \"I don't have a drink\".",
-    "**No-drink version body** (shown when 7.0 Question 2 was Yes, or the user chose \"Do it without a drink\" or \"I don't have a drink\"):",
+    "**No-drink version body** (shown when 7.0 Question 2 was Yes, the user chose \"Do it without a drink\" or \"I don't have a drink\", the user is redoing Day 7 after a slip, or the user has the pregnancy flag):",
     "You made it to Day 7. Six days of facts. Six days of seeing the trap clearly.",
     "Today, you do this lesson without a drink. That is the safe choice for you.",
-    "You need a quiet place and 20 minutes. Put your phone on silent."
+    "You need a quiet place and 30 minutes. Put your phone on silent."
    ],
    "tables": []
   },
@@ -2784,7 +3000,7 @@
       {
        "Scene": "7",
        "Visual direction": "The drink sits on the table. Three questions appear one by one.",
-       "On-screen text": "What has it given me? / What has it taken? / Is it worth it?",
+       "On-screen text": "What has it given me? / What has it taken? / Is it worth it? When data exists, add: \"Your test: [actual 1 hour] after one hour. [actual morning] the next morning.\"",
        "Voice-over": "If you want, take one more sip. Or don't. It's your choice. (pause 3s) Now ask yourself three questions. What has this given me? (pause 3s) What has this taken from me? (pause 3s) Is it worth it? (pause 3s)",
        "Sec": "28"
       },
@@ -2834,7 +3050,7 @@
    "fields": [],
    "bullets": [],
    "paragraphs": [
-    "Shown when 7.0 Question 2 was Yes, or the user chose \"Do it without a drink\" or \"I don't have a drink\". It replaces scenes 1, 2, 3, 5, 6, 7, 9, 10 and 12. Scenes 4, 8 and 11 stay the same. Time label: 3 min.",
+    "Shown when 7.0 Question 2 was Yes, the user chose \"Do it without a drink\" or \"I don't have a drink\", the user is redoing Day 7 after a slip, or the user has the pregnancy flag. It replaces scenes 1, 2, 3, 5, 6, 7, 9, 10 and 12. Scenes 4, 8 and 11 stay the same. Time label: 3 min.",
     "Total: about 176 seconds (2 min 56 s)."
    ],
    "tables": [
@@ -3321,7 +3537,7 @@
       {
        "Day": "7",
        "Day title": "The last sip",
-       "Day line": "Your last drink, and your first day free."
+       "Day line": "Your last drink, and your first day free. (On a redo after a slip, or with the pregnancy flag: \"Your fresh start.\")"
       }
      ]
     }
@@ -3381,7 +3597,7 @@
     },
     {
      "indent": 0,
-     "text": "**Evening card (shown 2 hours before [usual drinking time]):** Evening is coming. Got a drink you like ready in the fridge? Your script is one tap away."
+     "text": "**Evening card (shown 2 hours before [usual drinking time]):** Evening is coming. Got an alcohol-free drink you like ready in the fridge? Your script is one tap away."
     },
     {
      "indent": 0,
@@ -3425,6 +3641,10 @@
      "value": "I feel unwell (opens the \"I feel unwell\" question screen, see Emergency screen)"
     },
     {
+     "label": "Line above the player (one only, first match)",
+     "value": "Your truer thought: [truer thought] (for 7 days after ongoing exercise 3), else Your top trigger: [trigger 1]."
+    },
+    {
      "label": "Order",
      "value": "the main craving script plays first. The 5-5-5 breathing comes after it, never at the same time."
     },
@@ -3438,7 +3658,7 @@
     },
     {
      "label": "Buttons",
-     "value": "Better / Still strong"
+     "value": "Better / Still strong / Surf it"
     },
     {
      "label": "Title",
@@ -3450,7 +3670,7 @@
     },
     {
      "label": "Buttons",
-     "value": "Text my buddy / Message my coach / Call [contact name]"
+     "value": "Message [support name] (only if ticked on 7.7b) / Text my buddy / Message my coach / Call [contact name]"
     }
    ],
    "bullets": [
@@ -3460,7 +3680,11 @@
     },
     {
      "indent": 0,
-     "text": "After \"Still strong\": \"Let's breathe together.\" Then the 5-5-5 breathing tool (screen 6.2) plays."
+     "text": "After \"Still strong\": first, when a plan exists, the line \"Your plan for [trigger 1]: [trigger plan 1]\". Then \"Let's breathe together.\" Then the 5-5-5 breathing tool (screen 6.2) plays."
+    },
+    {
+     "indent": 0,
+     "text": "After \"Surf it\": opens the urge-surfing guide (ongoing exercise 1 in exercises.md)."
     }
    ],
    "paragraphs": [
@@ -3823,7 +4047,11 @@
     },
     {
      "indent": 0,
-     "text": "Question 2 = Badly for 3 days in a row: the screen 6.3 message (\"You've had 3 hard nights in a row...\")."
+     "text": "Question 2 = Badly on 10 of the last 14 nights: the screen 6.3 \"2 weeks of poor sleep\" message."
+    },
+    {
+     "indent": 0,
+     "text": "Question 2 = Badly for 3 days in a row: the screen 6.3 \"3 bad nights in a row\" message, with its first-week extra line."
     },
     {
      "indent": 0,
@@ -4483,7 +4711,7 @@
     },
     {
      "label": "Reply after \"Redo Day 6 and Day 7\"",
-     "value": "\"Good plan. Day 6 is open now. Take it at your own pace.\""
+     "value": "\"Good plan. Day 6 is open now. Take it at your own pace. This time, Day 7 has no drink. You do it with your reasons, not a glass.\""
     },
     {
      "label": "Reply after \"I'm OK, back to Home\"",
@@ -4497,7 +4725,7 @@
     },
     {
      "indent": 0,
-     "text": "Redo Day 6 and Day 7 (Day 6 opens now. Day 7 opens 12 hours after you finish it.)"
+     "text": "Redo Day 6 and Day 7 (Day 6 opens now. Day 7 opens 12 hours after you finish it, always in the no-drink version.)"
     },
     {
      "indent": 0,
@@ -4892,7 +5120,7 @@
    "bullets": [
     {
      "indent": 0,
-     "text": "\"Evening is the hardest time for many of us. Got a drink you like in the fridge? Sparkling water, juice, tea?\""
+     "text": "\"Evening is the hardest time for many of us. Got an alcohol-free drink you like in the fridge? Sparkling water, juice, tea?\""
     },
     {
      "indent": 0,
@@ -5074,7 +5302,7 @@
       },
       {
        "Placeholder": "[my plan]",
-       "What the app fills in": "Plan set in Tools, \"My evening plan\"",
+       "What the app fills in": "The Day 6 evening plan slot at [usual drinking time]. Else the Tools \"My evening plan\" choice.",
        "If empty": "\"Make a hot drink and watch a show\""
       },
       {
@@ -5408,7 +5636,7 @@
     "In one hour, it's my old drinking time. Let me get ready now, while I feel calm. (pause)",
     "> Screen: [usual drinking time]",
     "Where will I be tonight? Who will I be with? What will I drink instead? (pause)",
-    "I'll have a drink I like ready in the fridge. Sparkling water, juice, or tea. And I'll eat a proper meal, so I'm not running on empty. (pause)",
+    "I'll have an alcohol-free drink I like ready in the fridge. Sparkling water, juice, or tea. And I'll eat a proper meal, so I'm not running on empty. (pause)",
     "If someone offers me a drink, then I say my line. If I'm home alone and the craving hits, then I tap SOS and play my script. (pause)",
     "> Screen: My line: [my no line]",
     "The craving will come. It will rise. It will fall. I don't need to fear it. (pause)",
@@ -5676,12 +5904,17 @@
       },
       {
        "Day": "7",
-       "Full text": "Today is Day 7. Your last drink. Find 20 quiet minutes and open LastSip.",
+       "Full text": "Today is Day 7. Your last drink. Find 30 quiet minutes and open LastSip.",
        "Private text": "You have a new message."
       },
       {
        "Day": "7 (users sent to 0.4b)",
        "Full text": "Day 7 is open. Follow your doctor's plan first, then open today's lesson.",
+       "Private text": "You have a new message."
+      },
+      {
+       "Day": "7 (redo after a slip)",
+       "Full text": "Today is Day 7 again. Your fresh start. Find 30 quiet minutes and open LastSip.",
        "Private text": "You have a new message."
       },
       {
@@ -5764,7 +5997,7 @@
       },
       {
        "#": "3",
-       "Full text": "Evening is coming. Got a drink you like ready in the fridge?",
+       "Full text": "Evening is coming. Got an alcohol-free drink you like in the fridge?",
        "Private text": "You have a new message."
       },
       {
@@ -5916,7 +6149,7 @@
    "fields": [],
    "bullets": [],
    "paragraphs": [
-    "Sent 3 days after the user taps \"Remind me later\" on screen 0.4b, then every 3 days until they update."
+    "Sent 3 days after the user taps \"Remind me later\" on screen 0.4b, then every 3 days until they update. For `pregnant_dependent`, it is sent after 1 day, then daily."
    ],
    "tables": [
     {
@@ -6186,9 +6419,72 @@
     {
      "indent": 0,
      "text": "No, I have a craving: opens the main craving script"
+    },
+    {
+     "indent": 0,
+     "text": "I'm having thoughts of hurting myself: opens the crisis card"
     }
    ],
    "paragraphs": [],
+   "tables": []
+  },
+  "Emergency screen > Crisis card": {
+   "key": "Emergency screen > Crisis card",
+   "title": "Crisis card",
+   "level": 2,
+   "fields": [
+    {
+     "label": "Title",
+     "value": "You're not alone"
+    },
+    {
+     "label": "Body",
+     "value": ""
+    },
+    {
+     "label": "Big button",
+     "value": "Call [local crisis line]"
+    },
+    {
+     "label": "Second button",
+     "value": "Call my emergency contact ([contact name])"
+    },
+    {
+     "label": "Third button",
+     "value": "Call [local emergency number] if you are in danger right now"
+    },
+    {
+     "label": "While you wait",
+     "value": ""
+    },
+    {
+     "label": "Footer",
+     "value": "LastSip does not replace a doctor."
+    },
+    {
+     "label": "Dev note",
+     "value": "opening this card alerts the lead counsellor only if the user has agreed to coach support in Profile. The card itself never sends a message without the user tapping a button. This copy matches the crisis card in exercises.md word for word."
+    }
+   ],
+   "bullets": [
+    {
+     "indent": 0,
+     "text": "Stay with someone, or go where there are other people."
+    },
+    {
+     "indent": 0,
+     "text": "Put anything you might use to hurt yourself out of reach."
+    },
+    {
+     "indent": 0,
+     "text": "Try not to drink any more right now. Alcohol makes these thoughts stronger and makes acting on them more likely."
+    }
+   ],
+   "paragraphs": [
+    "Screen type: Emergency (calm colours, large text). Opens from the \"I feel unwell\" screen, the mood card (screen 0.3b), the coach chat word list and the \"When to see a doctor\" card.",
+    "Thank you for telling us. You matter, and you don't have to carry this on your own.",
+    "Please talk to someone now. These people are trained to help, day or night. The call is private."
+   ],
    "tables": []
   },
   "Emergency screen > Emergency screen copy": {
@@ -6428,7 +6724,7 @@
     },
     {
      "indent": 0,
-     "text": "Most cravings fade within minutes, not hours (Day 6 video, scene 3) [NHS]."
+     "text": "Day 6 video, scene 3 no longer says how long a craving lasts. No time claim to check."
     },
     {
      "indent": 0,
@@ -6469,6 +6765,42 @@
     {
      "indent": 0,
      "text": "Lots of people slip on the way to stopping for good (Script 5, Version C) [NIAAA]."
+    },
+    {
+     "indent": 0,
+     "text": "PHQ-2 questions, scoring and the cut-off of 3 (screen 0.3b) [Kroenke 2003]."
+    },
+    {
+     "indent": 0,
+     "text": "Low mood has good treatments, and help does not have to wait until drinking stops (screen 0.3b) [NHS]."
+    },
+    {
+     "indent": 0,
+     "text": "Alcohol makes thoughts of self-harm stronger and acting on them more likely (crisis card) [NICE NG225] [WHO 2014]."
+    },
+    {
+     "indent": 0,
+     "text": "Using other drugs as well as alcohol makes stopping riskier (screen 0.4b, Question 9 line) [NIDA]."
+    },
+    {
+     "indent": 0,
+     "text": "Sleep usually gets better within a few weeks of stopping (screen 6.3, 3-night message) [NIAAA]."
+    },
+    {
+     "indent": 0,
+     "text": "Poor sleep after stopping has good treatments, and most don't need sleeping pills (screen 6.3, 2-week message) [AASM 2017]."
+    },
+    {
+     "indent": 0,
+     "text": "Stopping all at once is hard on the body and the baby for pregnant women who drink a lot (screen 0.4b, pregnancy line) [NICE CG115]."
+    },
+    {
+     "indent": 0,
+     "text": "Pregnant women who are not dependent are safe to stop drinking at once, and are advised not to drink at all (screen 0.4b, `pregnant_stop_now`) [NHS]."
+    },
+    {
+     "indent": 0,
+     "text": "Pregnant women who are dependent need medical help to stop (screen 0.4b, `pregnant_dependent`) [NICE CG115]."
     }
    ],
    "paragraphs": [

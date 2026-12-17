@@ -18,7 +18,7 @@ it('shows the next lesson and resumes from the saved step', async () => {
   mockDay = '0';
   setState({ program: { completedAt: {}, stepReached: { 0: 2 } } });
   await render(<LessonList />);
-  expect(screen.getByText('2 of 8 done')).toBeTruthy();
+  expect(screen.getByText('2 of 9 done')).toBeTruthy();
   expect(screen.getByText('0.3 · Up next')).toBeTruthy();
   await fireEvent.press(screen.getByText(app.homeProgram.keepGoing));
   expect(router.replace).toHaveBeenCalledWith('/lesson/0');
