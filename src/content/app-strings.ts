@@ -4,6 +4,20 @@
  * copy does not cover. Every entry needs copy review before launch; see
  * docs/CONTENT.md, "Strings outside the approved copy".
  */
+/** Developer tools only (EXPO_PUBLIC_DEV_TOOLS builds). Never shown in store builds. */
+export const dev = {
+  opened: 'Developer mode: Day [N] opened',
+  version: 'Version [version]',
+  title: 'Developer panel',
+  note: 'Testing only. Hidden when EXPO_PUBLIC_DEV_TOOLS is not "true".',
+  resetProgress: 'Reset all progress (keep onboarding)',
+  clearOnboarding: 'Clear onboarding (start from the age check)',
+  jumpTo: 'Jump to day',
+  passWait: 'Mark the 12-hour wait as passed',
+  fakeFree: 'Fake days free',
+  done: 'Done',
+} as const;
+
 export const pending = {
   a11y: {
     back: 'Back',

@@ -14,6 +14,7 @@ export function programState(s: AppState): ProgramState {
     route: s.route,
     doctorPlanConfirmed: s.doctor.planConfirmedAt !== undefined,
     day6ReopenedAt: s.program.day6ReopenedAt,
+    devOpened: s.program.devOpened,
   };
 }
 

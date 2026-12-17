@@ -13,7 +13,10 @@ import { SosButton } from '@/components/sos-button';
 import { Title, Txt } from '@/components/text';
 import { env } from '@/config/env';
 import { after, app, support } from '@/content';
-import { pending } from '@/content/app-strings';
+import { dev, pending } from '@/content/app-strings';
+import { useToast } from '@/components/toast';
+import { useDevTap, useDevTapKeyed } from '@/hooks/use-dev-tap';
+import { devActions } from '@/store/dev-actions';
 import { useNow } from '@/hooks/use-now';
 import { fill, reasonsStrip } from '@/logic/copy';
 import { dayStatus, timeUntil, type ProgramDay } from '@/logic/program';
@@ -46,16 +49,25 @@ function Ring({ done }: { done: number }) {
   );
 }
 
-function DayStrip({ current, now }: { current: ProgramDay; now: number }) {
+function DayStrip({ current, now, onDevOpen }: { current: ProgramDay; now: number; onDevOpen: (d: ProgramDay) => void }) {
   const c = useColors();
   const program = useApp((s) => derive(s, now).program);
+  const devTap = useDevTapKeyed<ProgramDay>(onDevOpen);
+  const tap = (d: ProgramDay, locked: boolean) => (locked ? devTap(d) : router.push(`/day/${d}`));
   return (
     <Card style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: spacing.sm }}>
       {([1, 2, 3, 4, 5, 6, 7] as ProgramDay[]).map((d) => {
         const st = dayStatus(d, program, now);
         const label = fill(st.kind === 'done' ? pending.a11y.dayDone : d === current ? pending.a11y.dayToday : pending.a11y.dayLocked, { N: d });
         return (
-          <View key={d} accessible accessibilityLabel={label} style={{ alignItems: 'center' }}>
+          <Pressable
+            key={d}
+            onPress={() => tap(d, st.kind !== 'open' && st.kind !== 'done')}
+            accessibilityRole="button"
+            accessibilityLabel={label}
+            hitSlop={4}
+            style={{ alignItems: 'center', minWidth: 40, minHeight: 44, justifyContent: 'center' }}
+          >
             {st.kind === 'done' ? (
               <BadgeArt earned size={36} />
             ) : (
@@ -80,14 +92,14 @@ function DayStrip({ current, now }: { current: ProgramDay; now: number }) {
                 )}
               </View>
             )}
-          </View>
+          </Pressable>
         );
       })}
     </Card>
   );
 }
 
-function ProgramHome({ now }: { now: number }) {
+function ProgramHome({ now, onDevOpen }: { now: number; onDevOpen: (d: ProgramDay) => void }) {
   const c = useColors();
   const s = useApp((x) => x);
   const d = derive(s, now);
@@ -97,6 +109,7 @@ function ProgramHome({ now }: { now: number }) {
   const started = (s.program.stepReached[day] ?? 0) > 0;
   const strip = reasonsStrip(s.reasons, app.homeProgram.reasonsTwo, app.homeProgram.reasonsOne);
   const wait = st.kind === 'waiting' ? timeUntil(st.opensAt, now) : null;
+  const lockedTap = useDevTap(() => onDevOpen(day));
 
   return (
     <>
@@ -109,7 +122,7 @@ function ProgramHome({ now }: { now: number }) {
         </View>
         <Ring done={d.daysDone} />
       </View>
-      {day > 0 ? <DayStrip current={day} now={now} /> : null}
+      {day > 0 ? <DayStrip current={day} now={now} onDevOpen={onDevOpen} /> : null}
 
       <View style={{ backgroundColor: c.surface, borderRadius: radius.xl, borderCurve: 'continuous', overflow: 'hidden', boxShadow: shadows.raised }}>
         <HeroArt />
@@ -128,7 +141,9 @@ function ProgramHome({ now }: { now: number }) {
           </View>
           <View style={{ marginTop: spacing.xs }}>
             {wait ? (
-              <Button title={fill(app.homeProgram.locked, { N: day, hours: wait.hours, minutes: wait.minutes })} disabled variant="secondary" />
+              <Pressable onPress={lockedTap} accessibilityRole="text">
+                <Button title={fill(app.homeProgram.locked, { N: day, hours: wait.hours, minutes: wait.minutes })} disabled variant="secondary" />
+              </Pressable>
             ) : (
               <Button
                 title={started ? app.homeProgram.keepGoing : fill(app.homeProgram.start, { N: day })}
@@ -209,6 +224,11 @@ export function Home() {
   const insets = useSafeAreaInsets();
   const now = useNow();
   const afterMode = useApp((s) => s.program.completedAt[7] !== undefined);
+  const [toast, showToast] = useToast();
+  const devOpen = (d: ProgramDay) => {
+    devActions.openDay(d);
+    showToast(fill(dev.opened, { N: d }));
+  };
 
   // Milestone screens open the first time the app is opened after the milestone.
   useFocusEffect(
@@ -224,9 +244,10 @@ export function Home() {
   return (
     <View style={{ flex: 1, backgroundColor: c.background }}>
       <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingTop: insets.top + spacing.md, paddingBottom: 120, gap: spacing.md }}>
-        {afterMode ? <AfterHome now={now} /> : <ProgramHome now={now} />}
+        {afterMode ? <AfterHome now={now} /> : <ProgramHome now={now} onDevOpen={devOpen} />}
       </ScrollView>
       <SosButton />
+      {toast}
     </View>
   );
 }

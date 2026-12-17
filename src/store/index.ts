@@ -44,6 +44,13 @@ export function setState(update: Partial<AppState> | ((s: AppState) => Partial<A
   listeners.forEach((l) => l());
 }
 
+/** Replaces the whole state (developer tools). */
+export function replaceState(next: AppState) {
+  state = next;
+  storage.save(JSON.stringify(state));
+  listeners.forEach((l) => l());
+}
+
 /** Removes everything the user told us (Profile, "Delete my data"). */
 export function resetState() {
   storage.clear();

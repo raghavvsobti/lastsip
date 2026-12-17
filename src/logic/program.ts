@@ -26,6 +26,11 @@ export interface ProgramState {
   doctorPlanConfirmed: boolean;
   /** Set by the slip flow's "Redo Day 6 and Day 7". */
   day6ReopenedAt?: number;
+  /**
+   * Days opened with the developer shortcut (EXPO_PUBLIC_DEV_TOOLS builds only).
+   * They skip the 12-hour rule and, for testing only, the Day 7 doctor lock.
+   */
+  devOpened?: readonly ProgramDay[];
 }
 
 export type DayStatus =
@@ -52,6 +57,7 @@ export function opensAt(day: ProgramDay, state: ProgramState): number | null {
 export function dayStatus(day: ProgramDay, state: ProgramState, now: number): DayStatus {
   const done = state.completedAt[day];
   if (done !== undefined) return { kind: 'done', at: done };
+  if (state.devOpened?.includes(day)) return { kind: 'open', since: now };
   const at = opensAt(day, state);
   if (at === null) return { kind: 'blocked' };
   if (day === 7 && isDay7Locked(state)) return { kind: 'doctorLocked' };

@@ -31,6 +31,10 @@ env:
   EXPO_PUBLIC_SHARE_URL: ${{ vars.EXPO_PUBLIC_SHARE_URL }}
   EXPO_PUBLIC_PRIVACY_URL: ${{ vars.EXPO_PUBLIC_PRIVACY_URL }}
   EXPO_PUBLIC_DEFAULT_EMERGENCY_NUMBER: ${{ vars.EXPO_PUBLIC_DEFAULT_EMERGENCY_NUMBER || '998' }}
+  # Developer shortcuts (5-tap day unlock, developer panel) are ON in these test APKs
+  # so testers can skip the 12-hour wait. They MUST be "false" for any store build
+  # (eas.json production sets "false").
+  EXPO_PUBLIC_DEV_TOOLS: ${{ vars.EXPO_PUBLIC_DEV_TOOLS || 'true' }}
   NODE_ENV: production
 
 jobs:

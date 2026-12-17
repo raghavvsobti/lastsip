@@ -67,6 +67,7 @@ All are optional and public (they end up in the JS bundle, so never put secrets 
 | `EXPO_PUBLIC_SHARE_URL` | Link shared by "Share LastSip". |
 | `EXPO_PUBLIC_PRIVACY_URL` | Privacy policy page. |
 | `EXPO_PUBLIC_DEFAULT_EMERGENCY_NUMBER` | Emergency number for countries not in `src/config/countries.ts` (default `998`). |
+| `EXPO_PUBLIC_DEV_TOOLS` | `true` turns on developer shortcuts: tap a locked day 5 times within 3 seconds to open it (skips the 12-hour wait and, for testing only, the Day 7 doctor lock), and tap the version label at the bottom of Profile 5 times for the developer panel (jump to a day, pass the wait, reset progress, clear onboarding, fake days free). On in the CI test APK and the `development`/`preview` EAS profiles, **off** in `production`. Must be off for store builds. |
 | `EAS_PROJECT_ID` | Not public. Set it only when you turn on EAS Update ([docs/OTA.md](docs/OTA.md)). Updates stay off while it is empty. |
 | `IOS_BUNDLE_ID`, `ANDROID_PACKAGE` | Override the app identifiers (default `app.lastsip.mobile`). |
 

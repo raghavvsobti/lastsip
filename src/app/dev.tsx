@@ -1,0 +1,69 @@
+import { Redirect, router } from 'expo-router';
+import { View } from 'react-native';
+
+import { Button } from '@/components/button';
+import { Card } from '@/components/card';
+import { Screen, TopBar } from '@/components/screen';
+import { Title, Txt } from '@/components/text';
+import { env } from '@/config/env';
+import { dev } from '@/content/app-strings';
+import type { ProgramDay } from '@/logic/program';
+import { devActions } from '@/store/dev-actions';
+import { spacing } from '@/theme';
+
+const DAYS: ProgramDay[] = [0, 1, 2, 3, 4, 5, 6, 7];
+const FREE = [0, 3, 7, 30, 90];
+
+/** Hidden developer panel (Profile, tap the version label 5 times). EXPO_PUBLIC_DEV_TOOLS builds only. */
+export default function DevPanel() {
+  if (!env.devTools) return <Redirect href="/" />;
+  const home = () => router.replace('/');
+  return (
+    <Screen topBar={<TopBar mode="close" />}>
+      <Title>{dev.title}</Title>
+      <Txt variant="caption" tone="soft">
+        {dev.note}
+      </Txt>
+
+      <Card style={{ gap: spacing.sm }}>
+        <Txt variant="bodyStrong">{dev.jumpTo}</Txt>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
+          {DAYS.map((d) => (
+            <Button
+              key={d}
+              title={String(d)}
+              variant="secondary"
+              style={{ minWidth: 64 }}
+              onPress={() => {
+                devActions.jumpTo(d);
+                home();
+              }}
+            />
+          ))}
+        </View>
+      </Card>
+
+      <Card style={{ gap: spacing.sm }}>
+        <Txt variant="bodyStrong">{dev.fakeFree}</Txt>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
+          {FREE.map((n) => (
+            <Button
+              key={n}
+              title={String(n)}
+              variant="secondary"
+              style={{ minWidth: 64 }}
+              onPress={() => {
+                devActions.fakeDaysFree(n);
+                home();
+              }}
+            />
+          ))}
+        </View>
+      </Card>
+
+      <Button title={dev.passWait} variant="secondary" onPress={() => { devActions.passWait(); home(); }} />
+      <Button title={dev.resetProgress} variant="secondary" onPress={() => { devActions.resetProgress(); home(); }} />
+      <Button title={dev.clearOnboarding} variant="sosSoft" onPress={() => devActions.clearOnboarding()} />
+    </Screen>
+  );
+}

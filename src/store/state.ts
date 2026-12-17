@@ -40,6 +40,8 @@ export interface AppState {
     /** Step index reached inside an unfinished day ("Keep going"). */
     stepReached: Partial<Record<ProgramDay, number>>;
     day6ReopenedAt?: number;
+    /** Developer shortcut only (EXPO_PUBLIC_DEV_TOOLS). */
+    devOpened?: ProgramDay[];
   };
   triggers: string[];
   worry?: string;

@@ -1,7 +1,8 @@
+import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
-import { Alert, ScrollView, Switch, View } from 'react-native';
+import { Alert, Pressable, ScrollView, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Card } from '@/components/card';
@@ -10,6 +11,8 @@ import { Row } from '@/components/row';
 import { Title, Txt } from '@/components/text';
 import { env } from '@/config/env';
 import { app, day0 } from '@/content';
+import { dev } from '@/content/app-strings';
+import { useDevTap } from '@/hooks/use-dev-tap';
 import { useNow } from '@/hooks/use-now';
 import { fill } from '@/logic/copy';
 import { cancelAll } from '@/services/notifications';
@@ -48,6 +51,7 @@ export default function ProfileTab() {
   const [editingName, setEditingName] = useState(false);
   const [name, setName] = useState(s.firstName ?? '');
   const [voiceOpen, setVoiceOpen] = useState(false);
+  const versionTap = useDevTap(() => router.push('/dev'));
   const voices: { id: Voice; label: string }[] = [
     { id: 'female', label: R.voice.female },
     { id: 'male', label: R.voice.male },
@@ -138,6 +142,12 @@ export default function ProfileTab() {
       <Txt variant="caption" tone="muted" style={{ textAlign: 'center', marginTop: spacing.md }}>
         {P.footer}
       </Txt>
+      {/* Tapping the version 5 times opens the developer panel (EXPO_PUBLIC_DEV_TOOLS builds only). */}
+      <Pressable onPress={versionTap} accessibilityRole="text" style={{ minHeight: 44, justifyContent: 'center' }}>
+        <Txt variant="caption" tone="muted" style={{ textAlign: 'center' }}>
+          {fill(dev.version, { version: Constants.expoConfig?.version ?? '' })}
+        </Txt>
+      </Pressable>
     </ScrollView>
   );
 }
