@@ -11,13 +11,15 @@ import { generated, days } from '@/content';
 import { pending } from '@/content/app-strings';
 import type { VideoId } from '@/content/generated-modules';
 import { fill, stripPauses, stripSources, type Vars } from '@/logic/copy';
-import { radius, spacing, useColors } from '@/theme';
+import { radius, shadows, spacing, useColors } from '@/theme';
 
 import { Button } from './button';
 import { Icon } from './icon';
 import { Txt } from './text';
 
 interface Props {
+  /** The lesson layout pins its own Done button. */
+  hideDone?: boolean;
   id: VideoId;
   vars: Vars;
   onDone: () => void;
@@ -46,7 +48,7 @@ function sceneTimes(scenes: { seconds: number }[]) {
  * Scenes whose on-screen text has personal placeholders ([reason 1], [my no line])
  * get that text drawn over the video, because recorded media never contains personal data.
  */
-export function VideoExercise({ id, vars, onDone, ownRecordingUri }: Props) {
+export function VideoExercise({ id, vars, onDone, ownRecordingUri, hideDone }: Props) {
   const c = useColors();
   const copy = generated.videoCopies[id];
   const url = videoUrl(id);
@@ -107,30 +109,9 @@ export function VideoExercise({ id, vars, onDone, ownRecordingUri }: Props) {
         </View>
       </View>
 
-      <View style={{ aspectRatio: 9 / 16, maxHeight: 520, alignSelf: 'center', width: '100%', borderRadius: radius.xl, overflow: 'hidden', backgroundColor: c.hero }}>
+      <View style={{ height: 440, aspectRatio: 9 / 16, alignSelf: 'center', boxShadow: shadows.raised, borderRadius: radius.xl, overflow: 'hidden', backgroundColor: c.hero }}>
         {unavailable ? (
-          <>
-            {poster ? <Image source={poster} style={{ position: 'absolute', inset: 0 }} contentFit="cover" accessibilityIgnoresInvertColors /> : null}
-            <View style={{ position: 'absolute', inset: 0, backgroundColor: c.overlay, padding: spacing.lg, justifyContent: 'flex-end', gap: spacing.sm }}>
-              <Icon name="wifiOff" color="#FFFCF7" size={28} />
-              <Txt variant="heading" tone="onHero">
-                {pending.video.offlineTitle}
-              </Txt>
-              <Txt variant="callout" tone="onHero">
-                {url ? pending.video.offlineBody : pending.video.notConfigured}
-              </Txt>
-              {url ? (
-                <Button
-                  title={pending.video.retry}
-                  variant="secondary"
-                  onPress={() => {
-                    setFailed(false);
-                    player.replace(url);
-                  }}
-                />
-              ) : null}
-            </View>
-          </>
+          poster ? <Image source={poster} style={{ position: 'absolute', inset: 0 }} contentFit="cover" accessibilityIgnoresInvertColors /> : null
         ) : (
           <>
             <VideoView
@@ -153,6 +134,29 @@ export function VideoExercise({ id, vars, onDone, ownRecordingUri }: Props) {
           </>
         )}
       </View>
+
+      {unavailable ? (
+        <View style={{ flexDirection: 'row', gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, backgroundColor: c.surface, alignItems: 'flex-start' }}>
+          <Icon name="wifiOff" color={c.textSoft} size={22} />
+          <View style={{ flex: 1, gap: spacing.xs }}>
+            <Txt variant="bodyStrong">{pending.video.offlineTitle}</Txt>
+            <Txt variant="caption" tone="soft">
+              {url ? pending.video.offlineBody : pending.video.notConfigured}
+            </Txt>
+            {url ? (
+              <Button
+                size="md"
+                title={pending.video.retry}
+                variant="secondary"
+                onPress={() => {
+                  setFailed(false);
+                  player.replace(url);
+                }}
+              />
+            ) : null}
+          </View>
+        </View>
+      ) : null}
 
       <Pressable
         onPress={() => setShowTranscript((v) => !v)}
@@ -179,7 +183,7 @@ export function VideoExercise({ id, vars, onDone, ownRecordingUri }: Props) {
         </View>
       ) : null}
 
-      <Button title={copy.button ?? days.VIDEO_DONE} onPress={onDone} />
+      {hideDone ? null : <Button title={copy.button ?? days.VIDEO_DONE} onPress={onDone} />}
     </View>
   );
 }

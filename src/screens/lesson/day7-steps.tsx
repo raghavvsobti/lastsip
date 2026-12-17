@@ -2,11 +2,12 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { BadgeArt } from '@/components/badge-art';
+import { CelebrationMoment } from '@/components/celebration';
 import { Bullets, Paragraphs, SourceLinks } from '@/components/copy-text';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
-import { Choice, Field, Reply } from '@/components/controls';
+import { Field, Reply, Segmented } from '@/components/controls';
+import { StepLayout } from '@/components/step-layout';
 import { ShareCard } from '@/components/share-card';
 import { SignaturePad } from '@/components/signature-pad';
 import { Title, Txt } from '@/components/text';
@@ -17,7 +18,11 @@ import { actions } from '@/store/actions';
 import { derive } from '@/store/derived';
 import { useNow } from '@/hooks/use-now';
 import { currentRegion } from '@/config/countries';
-import { spacing, useColors } from '@/theme';
+import { Art } from '@/illustrations';
+import { haptics } from '@/lib/haptics';
+import { radius, spacing, useColors } from '@/theme';
+
+import { QuestionCount } from './day0-steps';
 
 import type { StepProps } from './types';
 
@@ -55,21 +60,25 @@ export function BeforeStart({ onNext, onExit }: StepProps) {
 
   if (phase.kind === 'doctorChoice') {
     return (
-      <View style={{ gap: spacing.md }}>
+      <StepLayout
+        footer={
+          <>
+            <Button title={b.doctorChoice.withoutDrink} onPress={() => { setNoDrink(true); setPhase({ kind: 'question', q: 1 }); }} />
+            <Button title={b.doctorChoice.withDrink} variant="secondary" onPress={() => { setNoDrink(false); setPhase({ kind: 'question', q: 1 }); }} />
+          </>
+        }
+      >
         {header}
-        <Button title={b.doctorChoice.withDrink} variant="secondary" onPress={() => { setNoDrink(false); setPhase({ kind: 'question', q: 1 }); }} />
-        <Button title={b.doctorChoice.withoutDrink} onPress={() => { setNoDrink(true); setPhase({ kind: 'question', q: 1 }); }} />
-      </View>
+      </StepLayout>
     );
   }
 
   if (phase.kind === 'finished') {
     return (
-      <View style={{ gap: spacing.md }}>
+      <StepLayout footer={<Button title={b.button} onPress={onNext} />}>
         {header}
         <Reply text={b.q3.replyNo} />
-        <Button title={b.button} onPress={onNext} />
-      </View>
+      </StepLayout>
     );
   }
 
@@ -82,60 +91,57 @@ export function BeforeStart({ onNext, onExit }: StepProps) {
     setPhase({ ...phase, answer: yes, goOn: false });
   };
 
-  return (
-    <View style={{ gap: spacing.md }}>
-      {header}
-      <Txt variant="caption" tone="muted">{`${phase.q} / 3`}</Txt>
-      <Txt variant="heading">{q.text}</Txt>
-      <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: spacing.sm }}>
-        <View style={{ flex: 1 }}>
-          <Choice label={b.yes} selected={answer === true} onPress={() => answerWith(true)} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Choice label={b.no} selected={answer === false} onPress={() => answerWith(false)} />
-        </View>
-      </View>
-
-      {answer === false ? (
+  const footer =
+    answer === false ? (
+      <Button title={b.button} onPress={phase.q === 3 ? onNext : next} />
+    ) : answer === true && phase.q === 1 ? (
+      phase.goOn ? (
+        <Button title={b.button} onPress={next} />
+      ) : (
         <>
-          <Reply text={q.replyNo} />
-          <Button title={b.button} onPress={phase.q === 3 ? onNext : next} />
+          <Button title={b.q1.buttonsYes.goOn} onPress={() => setPhase({ ...phase, goOn: true })} />
+          <Button title={b.q1.buttonsYes.doctor} variant="secondary" onPress={() => router.push('/clinics')} />
         </>
-      ) : null}
+      )
+    ) : answer === true && phase.q === 2 ? (
+      <Button title={b.button} onPress={next} />
+    ) : answer === true && phase.q === 3 ? (
+      <>
+        <Button title={b.q3.buttonsYes.home} onPress={() => setPhase({ kind: 'finished' })} />
+        <Button title={b.q3.buttonsYes.later} variant="secondary" onPress={onExit} />
+      </>
+    ) : (
+      <Button title={b.button} disabled />
+    );
 
+  return (
+    <StepLayout key={phase.q} footer={footer}>
+      {phase.q === 1 ? header : <Title>{b.title}</Title>}
+      <QuestionCount n={phase.q} of={3} />
+      <Txt variant="heading">{q.text}</Txt>
+      <Segmented
+        options={[
+          { id: 'yes', label: b.yes },
+          { id: 'no', label: b.no },
+        ]}
+        value={answer === undefined ? null : answer ? 'yes' : 'no'}
+        onChange={(v) => answerWith(v === 'yes')}
+      />
+      {answer === false ? <Reply text={q.replyNo} /> : null}
       {answer === true && phase.q === 1 ? (
         <>
           <Reply text={b.q1.replyYes} />
-          {phase.goOn ? (
-            <>
-              <Reply text={b.q1.replyGoOn} tone="win" />
-              <Button title={b.button} onPress={next} />
-            </>
-          ) : (
-            <>
-              <Button title={b.q1.buttonsYes.goOn} onPress={() => setPhase({ ...phase, goOn: true })} />
-              <Button title={b.q1.buttonsYes.doctor} variant="secondary" onPress={() => router.push('/clinics')} />
-            </>
-          )}
+          {phase.goOn ? <Reply text={b.q1.replyGoOn} tone="win" /> : null}
         </>
       ) : null}
-
       {answer === true && phase.q === 2 ? (
         <>
           <Reply text={stripSources(b.q2.replyYes)} tone="sos" />
           <SourceLinks tags={sourcesOf(b.q2.replyYes)} />
-          <Button title={b.button} onPress={next} />
         </>
       ) : null}
-
-      {answer === true && phase.q === 3 ? (
-        <>
-          <Reply text={b.q3.replyYes} />
-          <Button title={b.q3.buttonsYes.later} variant="secondary" onPress={onExit} />
-          <Button title={b.q3.buttonsYes.home} onPress={() => setPhase({ kind: 'finished' })} />
-        </>
-      ) : null}
-    </View>
+      {answer === true && phase.q === 3 ? <Reply text={b.q3.replyYes} /> : null}
+    </StepLayout>
   );
 }
 
@@ -145,32 +151,39 @@ export function GetReady({ onNext }: StepProps) {
   const noDrink = useApp((s) => s.day7?.noDrink ?? false);
   if (noDrink) {
     return (
-      <View style={{ gap: spacing.md }}>
+      <StepLayout illustration="lastSipNoDrink" footer={<Button title={g.buttons.ready} onPress={onNext} />}>
         <Title>{g.title}</Title>
         <Paragraphs lines={g.noDrinkBody} />
-        <Button title={g.buttons.ready} onPress={onNext} />
-      </View>
+      </StepLayout>
     );
   }
   return (
-    <View style={{ gap: spacing.md }}>
+    <StepLayout
+      illustration="getReady"
+      footer={
+        <>
+          <Button title={g.buttons.ready} onPress={onNext} />
+          <Button
+            title={g.buttons.noDrink}
+            variant="secondary"
+            onPress={() => {
+              setNoDrink(true);
+              onNext();
+            }}
+          />
+        </>
+      }
+    >
       <Title>{g.title}</Title>
       <Paragraphs lines={g.body} />
-      <Txt variant="bodyStrong">{g.needIntro}</Txt>
-      <Bullets items={g.need} variant="bodyLarge" />
+      <Card style={{ gap: spacing.sm }}>
+        <Txt variant="heading">{g.needIntro}</Txt>
+        <Bullets items={g.need} variant="body" />
+      </Card>
       <Txt variant="callout" tone="soft">
         {g.noDrinkHint}
       </Txt>
-      <Button title={g.buttons.ready} onPress={onNext} />
-      <Button
-        title={g.buttons.noDrink}
-        variant="secondary"
-        onPress={() => {
-          setNoDrink(true);
-          onNext();
-        }}
-      />
-    </View>
+    </StepLayout>
   );
 }
 
@@ -182,21 +195,31 @@ export function Reasons({ onNext }: StepProps) {
   const [i, setI] = useState(0);
   const last = i === screens.length - 1;
   const c = useColors();
+  const isReason = i > 0 && !last;
   return (
-    <View style={{ gap: spacing.lg }}>
-      <Title>{r.title}</Title>
+    <StepLayout key={i} footer={last ? <Button title={r.button} onPress={onNext} /> : <Button title={day0.auditC.button} variant="secondary" onPress={() => setI(i + 1)} />}>
+      <Txt variant="label" tone="soft">
+        {r.title}
+      </Txt>
       <Pressable
         onPress={() => !last && setI(i + 1)}
         accessibilityRole="button"
         accessibilityLabel={screens[i]}
-        style={{ minHeight: 280, borderRadius: 24, backgroundColor: c.hero, padding: spacing.lg, justifyContent: 'center' }}
+        style={{ minHeight: 360, borderRadius: radius.xl, overflow: 'hidden', backgroundColor: c.hero, justifyContent: 'flex-end' }}
       >
-        <Txt variant={i > 0 && !last ? 'display' : 'heading'} tone="onHero" style={{ textAlign: 'center' }}>
-          {screens[i]}
-        </Txt>
+        <View style={{ position: 'absolute', top: 0, left: 0, right: 0 }}>
+          <Art name="safe" />
+        </View>
+        <View style={{ padding: spacing.lg, gap: spacing.sm }}>
+          {isReason ? (
+            <Txt variant="label" style={{ color: '#F7C99A' }}>{`${i} / ${reasons.length}`}</Txt>
+          ) : null}
+          <Txt variant={isReason ? 'display' : 'heading'} tone="onHero">
+            {screens[i]}
+          </Txt>
+        </View>
       </Pressable>
-      {last ? <Button title={r.button} onPress={onNext} /> : <Button title={day0.auditC.button} variant="secondary" onPress={() => setI(i + 1)} />}
-    </View>
+    </StepLayout>
   );
 }
 
@@ -210,7 +233,34 @@ export function PromiseStep({ onNext }: StepProps) {
   const signedAt = useApp((s) => s.promise?.signedAt);
   const fmt = (ts: number, opts: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(undefined, opts).format(ts);
   return (
-    <View style={{ gap: spacing.md }}>
+    <StepLayout
+      footer={
+        signedAt ? (
+          <Button title={day0.auditC.button} onPress={onNext} />
+        ) : (
+          <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+            <Button
+              title={p.buttons.clear}
+              variant="secondary"
+              style={{ flex: 1 }}
+              onPress={() => {
+                setSig('');
+                setPadKey((k) => k + 1);
+              }}
+            />
+            <Button
+              title={p.buttons.sign}
+              style={{ flex: 2 }}
+              disabled={sig.length < 12}
+              onPress={() => {
+                actions.signPromise(own, sig);
+                haptics.success();
+              }}
+            />
+          </View>
+        )
+      }
+    >
       <Title>{p.title}</Title>
       <Txt variant="callout" tone="soft">
         {p.intro}
@@ -226,25 +276,9 @@ export function PromiseStep({ onNext }: StepProps) {
       <Txt variant="label">{p.signLabel}</Txt>
       <SignaturePad key={padKey} onChange={setSig} />
       {signedAt ? (
-        <>
-          <Reply tone="win" text={fill(p.reply, { date: fmt(signedAt, { dateStyle: 'long' }), time: fmt(signedAt, { timeStyle: 'short' }) })} />
-          <Button title={day0.auditC.button} onPress={onNext} />
-        </>
-      ) : (
-        <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-          <Button
-            title={p.buttons.clear}
-            variant="secondary"
-            style={{ flex: 1 }}
-            onPress={() => {
-              setSig('');
-              setPadKey((k) => k + 1);
-            }}
-          />
-          <Button title={p.buttons.sign} style={{ flex: 2 }} disabled={sig.length < 12} onPress={() => actions.signPromise(own, sig)} />
-        </View>
-      )}
-    </View>
+        <Reply tone="win" text={fill(p.reply, { date: fmt(signedAt, { dateStyle: 'long' }), time: fmt(signedAt, { timeStyle: 'short' }) })} />
+      ) : null}
+    </StepLayout>
   );
 }
 
@@ -253,24 +287,23 @@ export function Celebration({ onNext }: StepProps) {
   const k = days.day7.celebration;
   const now = useNow(60_000);
   const hours = useApp((s) => derive(s, now).hoursFree);
+  useEffect(() => {
+    haptics.success();
+  }, []);
   return (
-    <View style={{ gap: spacing.md, alignItems: 'stretch' }}>
-      <View style={{ alignItems: 'center', gap: spacing.sm }}>
-        <BadgeArt earned size={112} />
-        <Txt variant="label" tone="win">
-          {k.badge}
-        </Txt>
-        <Title style={{ textAlign: 'center' }}>{k.title}</Title>
-        <Txt variant="bodyLarge" style={{ textAlign: 'center' }}>
-          {k.message}
-        </Txt>
-        <Txt variant="bodyStrong" tone="primary" style={{ fontVariant: ['tabular-nums'] }}>
-          {fill(k.counter, { hours })}
-        </Txt>
-      </View>
+    <StepLayout footer={<Button title={k.button} onPress={onNext} />}>
+      <CelebrationMoment label={k.badge} size={140} />
+      <Txt variant="display" style={{ textAlign: 'center' }} accessibilityRole="header">
+        {k.title}
+      </Txt>
+      <Txt variant="bodyLarge" style={{ textAlign: 'center' }}>
+        {k.message}
+      </Txt>
+      <Txt variant="heading" tone="primary" style={{ textAlign: 'center', fontVariant: ['tabular-nums'] }}>
+        {fill(k.counter, { hours })}
+      </Txt>
       <ShareCard text={k.shareText} badge={k.badge} />
-      <Button title={k.button} onPress={onNext} />
-    </View>
+    </StepLayout>
   );
 }
 
@@ -281,7 +314,14 @@ export function StaySafe({ onNext }: StepProps) {
   const c = useColors();
   const emergency = currentRegion().emergency;
   return (
-    <View style={{ gap: spacing.md }}>
+    <StepLayout
+      footer={
+        <>
+          <Button title={s.buttons.ok} onPress={onNext} />
+          <Button title={s.buttons.contact} variant="secondary" onPress={() => router.push('/contact')} />
+        </>
+      }
+    >
       <Title>{s.title}</Title>
       <Paragraphs lines={s.body.map((l) => fill(l, { 'local emergency number': emergency }))} />
       <Card tone="sos">
@@ -296,9 +336,7 @@ export function StaySafe({ onNext }: StepProps) {
           </Txt>
         </Card>
       ) : null}
-      <Button title={s.buttons.contact} variant="secondary" onPress={() => router.push('/contact')} />
-      <Button title={s.buttons.ok} onPress={onNext} />
-    </View>
+    </StepLayout>
   );
 }
 
@@ -306,16 +344,20 @@ export function StaySafe({ onNext }: StepProps) {
 export function Tonight({ onExit }: StepProps) {
   const t = days.day7.tonight;
   return (
-    <View style={{ gap: spacing.md }}>
+    <StepLayout
+      illustration="myth"
+      footer={
+        <Button
+          title={t.button}
+          onPress={() => {
+            actions.completeDay(7);
+            onExit();
+          }}
+        />
+      }
+    >
       <Title>{t.title}</Title>
       <Paragraphs lines={t.body} />
-      <Button
-        title={t.button}
-        onPress={() => {
-          actions.completeDay(7);
-          onExit();
-        }}
-      />
-    </View>
+    </StepLayout>
   );
 }

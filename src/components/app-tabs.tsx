@@ -1,0 +1,38 @@
+import { NativeTabs } from 'expo-router/native-tabs';
+
+import { app } from '@/content';
+import { fonts, useColors } from '@/theme';
+
+/** The platform's real tab bar (UITabBar / Material bottom navigation). */
+export function AppTabs() {
+  const c = useColors();
+  return (
+    <NativeTabs
+      backgroundColor={c.surface}
+      iconColor={{ default: c.textMuted, selected: c.primary }}
+      indicatorColor={c.primaryTint}
+      labelStyle={{ default: { color: c.textMuted, fontFamily: fonts.bodyMedium }, selected: { color: c.primary, fontFamily: fonts.bodySemi } }}
+    >
+      <NativeTabs.Trigger name="index">
+        <NativeTabs.Trigger.Label>{app.tabs.home}</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: 'house', selected: 'house.fill' }} md="home" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="progress">
+        <NativeTabs.Trigger.Label>{app.tabs.progress}</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="chart.bar" md="bar_chart" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="community">
+        <NativeTabs.Trigger.Label>{app.tabs.community}</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: 'person.2', selected: 'person.2.fill' }} md="group" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="tools">
+        <NativeTabs.Trigger.Label>{app.tabs.tools}</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="lifepreserver" md="support" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="profile">
+        <NativeTabs.Trigger.Label>{app.tabs.profile}</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: 'person.crop.circle', selected: 'person.crop.circle.fill' }} md="person" />
+      </NativeTabs.Trigger>
+    </NativeTabs>
+  );
+}

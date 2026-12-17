@@ -1,2 +1,2 @@
 export { palette, useColors, type Colors } from './colors';
-export { fonts, motion, radius, shadows, spacing, type } from './tokens';
+export { EASE_OUT, fonts, motion, radius, shadows, spacing, type } from './tokens';

@@ -14,7 +14,8 @@ import { chooseScript } from '@/services/choose-script';
 import { useApp } from '@/store';
 import { actions } from '@/store/actions';
 import { BreathingTool } from '@/screens/lesson/day-steps';
-import { spacing } from '@/theme';
+import { Art } from '@/illustrations';
+import { spacing, useColors } from '@/theme';
 
 type Stage = 'script' | 'feel' | 'better' | 'breathe' | 'feelAgain' | 'talk';
 
@@ -34,10 +35,17 @@ export default function Sos() {
   const [version, setVersion] = useState(() => chooseScript('main'));
   useEffect(() => actions.bumpScriptPlays(), [run]);
   const S = app.sos;
+  const c = useColors();
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
   return (
+    <View style={{ flex: 1, backgroundColor: c.background }}>
+      {/* Calm water at the bottom of the screen (canvas art), behind everything. */}
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, opacity: 0.9 }}>
+        <Art name="sos" />
+      </View>
     <Screen
+      background="transparent"
       topBar={<TopBar mode="close" label={S.header} onLeave={close} />}
       footer={<Button title={S.unwell} variant="sosSoft" icon="alert" onPress={() => router.push('/unwell')} />}
     >
@@ -99,5 +107,6 @@ export default function Sos() {
         </View>
       ) : null}
     </Screen>
+    </View>
   );
 }
