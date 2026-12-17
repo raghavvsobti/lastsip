@@ -2,14 +2,14 @@ import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, Switch, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Alert, Pressable, Switch, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Group } from '@/components/group';
 import { Sheet } from '@/components/sheet';
 import { Choice, Field } from '@/components/controls';
 import { Row } from '@/components/row';
+import { Screen } from '@/components/screen';
 import { Txt } from '@/components/text';
 import { env } from '@/config/env';
 import { app, day0 } from '@/content';
@@ -48,8 +48,6 @@ function Toggle({ label, value, onChange }: { label: string; value: boolean; onC
 }
 
 export default function ProfileTab() {
-  const c = useColors();
-  const insets = useSafeAreaInsets();
   const now = useNow(60_000);
   const s = useApp((x) => x);
   const d = derive(s, now);
@@ -75,21 +73,22 @@ export default function ProfileTab() {
         style: 'destructive',
         onPress: () => {
           void cancelAll();
-          deleteRecording();
-          resetState();
-          Alert.alert(P.deleteConfirm.done);
+          resetState(() => Alert.alert(P.deleteConfirm.done), deleteRecording);
         },
       },
     ]);
 
   return (
-    <ScrollView style={{ backgroundColor: c.background }} contentContainerStyle={{ padding: spacing.lg, paddingTop: insets.top + spacing.md, paddingBottom: spacing.xxl, gap: spacing.lg }}>
+    <Screen contentStyle={{ gap: spacing.lg, paddingBottom: spacing.xxl }}>
       <Txt variant="display" accessibilityRole="header">
         {P.title}
       </Txt>
 
       <Group>
-        <Row icon="user" label={R.firstName.label} line={s.firstName ?? R.firstName.empty} action={R.firstName.action} onPress={() => setEditingName(true)} />
+        <Row icon="user" label={R.firstName.label} line={s.firstName ?? R.firstName.empty} action={R.firstName.action} onPress={() => {
+          setName(s.firstName ?? '');
+          setEditingName(true);
+        }} />
         <Row icon="heart" label={R.reasons.label} line={s.reasons[0]} action={R.reasons.action} onPress={() => router.push('/reasons')} />
         <Row icon="glass" label={R.numbers.label} line={R.numbers.line} action={R.numbers.action} onPress={() => router.push('/numbers')} />
         <Row icon="phone" label={R.contact.label} line={s.contact?.name ?? R.contact.empty} action={R.contact.action} onPress={() => router.push('/contact')} />
@@ -108,17 +107,17 @@ export default function ProfileTab() {
           value={s.settings.privateNotifications}
           onChange={(v) => setState((x) => ({ settings: { ...x.settings, privateNotifications: v } }))}
         />
-        <Row icon="mic" label={R.voice.label} line={voices.find((v) => v.id === s.voice)?.label ?? R.voice.female} action={R.voice.action} onPress={() => setVoiceOpen(true)} />
       </Group>
 
       <Group>
+        <Row icon="mic" label={R.voice.label} line={voices.find((v) => v.id === s.voice)?.label ?? R.voice.female} action={R.voice.action} onPress={() => setVoiceOpen(true)} />
         <Row icon="award" label={R.badges.label} line={fill(R.badges.line, { earned: d.earned.size })} action={R.badges.action} onPress={() => router.push('/badges')} />
         <Row icon="shield" label={R.clinic.label} line={R.clinic.line} action={R.clinic.action} onPress={() => router.push('/clinics')} />
         <Row icon="alert" danger label={R.unwell.label} line={R.unwell.line} action={R.unwell.action} onPress={() => router.push('/unwell')} />
       </Group>
 
       <Group>
-        <Row label={R.privacy.label} line={R.privacy.line} action={R.privacy.action} onPress={env.privacyUrl ? () => void WebBrowser.openBrowserAsync(env.privacyUrl) : undefined} />
+        <Row icon="lock" label={R.privacy.label} line={R.privacy.line} action={env.privacyUrl ? R.privacy.action : undefined} onPress={env.privacyUrl ? () => void WebBrowser.openBrowserAsync(env.privacyUrl).catch(() => undefined) : undefined} />
         <Row label={R.delete.label} line={R.delete.line} action={R.delete.action} danger onPress={confirmDelete} />
       </Group>
 
@@ -158,6 +157,6 @@ export default function ProfileTab() {
           ))}
         </View>
       </Sheet>
-    </ScrollView>
+    </Screen>
   );
 }

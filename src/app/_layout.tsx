@@ -9,17 +9,20 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { useColorScheme } from 'react-native';
+import { useColorScheme, View } from 'react-native';
 
+import { Button } from '@/components/button';
+import { pending } from '@/content/app-strings';
 import { NotificationBridge } from '@/services/notification-bridge';
-import { useApp } from '@/store';
-import { palette } from '@/theme';
+import { retryStorage, useApp, useStorageFailure } from '@/store';
+import { palette, spacing } from '@/theme';
 
-SplashScreen.preventAutoHideAsync();
+void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 export default function RootLayout() {
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
   const consented = useApp((s) => s.consentAt !== undefined);
+  const failure = useStorageFailure();
   const [loaded, error] = useFonts({
     BricolageGrotesque_500Medium,
     BricolageGrotesque_600SemiBold,
@@ -30,13 +33,21 @@ export default function RootLayout() {
   });
 
   useEffect(() => {
-    if (loaded || error) void SplashScreen.hideAsync();
+    if (loaded || error) void SplashScreen.hideAsync().catch(() => undefined);
   }, [loaded, error]);
 
   if (!loaded && !error) return null;
 
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
   const p = palette[scheme];
+  const retry = <Button title={pending.video.retry} icon="alert" onPress={retryStorage} />;
+  if (failure === 'load' || failure === 'clear') {
+    return (
+      <View style={{ flex: 1, backgroundColor: p.background, justifyContent: 'center', padding: spacing.lg }}>
+        {retry}
+      </View>
+    );
+  }
   const theme = {
     ...base,
     colors: { ...base.colors, background: p.background, card: p.surface, text: p.text, primary: p.primary, border: p.border },
@@ -52,6 +63,29 @@ export default function RootLayout() {
         </Stack.Protected>
         <Stack.Protected guard={consented}>
           <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="badges" />
+          <Stack.Screen name="breathing" />
+          <Stack.Screen name="clinics" />
+          <Stack.Screen name="coach/book" />
+          <Stack.Screen name="coach/index" />
+          <Stack.Screen name="coach/rate" />
+          <Stack.Screen name="contact" />
+          <Stack.Screen name="day/[day]" />
+          <Stack.Screen name="dev" />
+          <Stack.Screen name="doctor" />
+          <Stack.Screen name="evening-plan" />
+          <Stack.Screen name="goal" />
+          <Stack.Screen name="groups/join" />
+          <Stack.Screen name="groups/rules" />
+          <Stack.Screen name="mentor" />
+          <Stack.Screen name="no-line" />
+          <Stack.Screen name="numbers" />
+          <Stack.Screen name="reasons" />
+          <Stack.Screen name="record" />
+          <Stack.Screen name="script" />
+          <Stack.Screen name="sleep" />
+          <Stack.Screen name="story" />
+          <Stack.Screen name="timeline" />
           <Stack.Screen name="lesson/[day]" options={{ gestureEnabled: false }} />
           <Stack.Screen name="sos" options={{ presentation: 'fullScreenModal' }} />
           <Stack.Screen name="unwell" options={{ presentation: 'modal' }} />
@@ -61,6 +95,9 @@ export default function RootLayout() {
           <Stack.Screen name="milestone" options={{ presentation: 'modal' }} />
         </Stack.Protected>
       </Stack>
+      {failure === 'save' ? (
+        <View style={{ backgroundColor: p.background, paddingHorizontal: spacing.lg, paddingBottom: spacing.xl }}>{retry}</View>
+      ) : null}
       {consented ? <NotificationBridge /> : null}
     </ThemeProvider>
   );

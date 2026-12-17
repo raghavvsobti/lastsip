@@ -47,7 +47,7 @@ export function Button({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? title}
       accessibilityHint={accessibilityHint}
-      accessibilityState={{ disabled: !!disabled, busy: !!loading }}
+      accessibilityState={{ disabled: !!off, busy: !!loading }}
       disabled={off}
       onPress={() => {
         if (variant === 'sos') haptics.heavy();
@@ -72,11 +72,11 @@ export function Button({
       ]}
     >
       {loading ? (
-        <ActivityIndicator color={look.fg} />
+        <ActivityIndicator color={variant === 'primary' ? c.textMuted : look.fg} />
       ) : (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
           {icon ? <Icon name={icon} size={20} color={off && variant === 'primary' ? c.textMuted : look.fg} strokeWidth={2} /> : null}
-          <Txt variant="button" style={{ color: off && variant === 'primary' ? c.textMuted : look.fg, textAlign: 'center' }}>
+          <Txt variant="button" style={{ color: off && variant === 'primary' ? c.textMuted : look.fg, flexShrink: 1, textAlign: 'center' }}>
             {title}
           </Txt>
         </View>

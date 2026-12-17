@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Linking, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Reply } from '@/components/controls';
@@ -10,12 +10,12 @@ import { Title, Txt } from '@/components/text';
 import { app } from '@/content';
 import { useScriptVars } from '@/hooks/use-script-vars';
 import { fill } from '@/logic/copy';
+import { call } from '@/services/calls';
 import { chooseScript } from '@/services/choose-script';
 import { useApp } from '@/store';
 import { actions } from '@/store/actions';
 import { BreathingTool } from '@/screens/lesson/day-steps';
-import { Art } from '@/illustrations';
-import { spacing, useColors } from '@/theme';
+import { spacing } from '@/theme';
 
 type Stage = 'script' | 'feel' | 'better' | 'breathe' | 'feelAgain' | 'talk';
 
@@ -35,23 +35,17 @@ export default function Sos() {
   const [version, setVersion] = useState(() => chooseScript('main'));
   useEffect(() => actions.bumpScriptPlays(), [run]);
   const S = app.sos;
-  const c = useColors();
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.background }}>
-      {/* Calm water at the bottom of the screen (canvas art), behind everything. */}
-      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, opacity: 0.9 }}>
-        <Art name="sos" />
-      </View>
     <Screen
-      background="transparent"
+      key={stage}
       topBar={<TopBar mode="close" label={S.header} onLeave={close} />}
       footer={<Button title={S.unwell} variant="sosSoft" icon="alert" onPress={() => router.push('/unwell')} />}
     >
       {stage === 'script' ? (
         <>
-          <Txt variant="label" tone="soft" accessibilityRole="header">
+          <Txt variant="label" tone="primary" accessibilityRole="header">
             {S.title}
           </Txt>
           <ScriptPlayer key={run} version={version} vars={vars} voice={voice} recordingUri={recordingUri} onEnd={() => setStage('feel')} />
@@ -61,8 +55,8 @@ export default function Sos() {
       {stage === 'feel' || stage === 'feelAgain' ? (
         <View style={{ gap: spacing.md }}>
           <Title>{S.question}</Title>
-          <Button title={S.better} onPress={() => setStage('better')} />
-          <Button title={S.stillStrong} variant="secondary" onPress={() => setStage(stage === 'feel' ? 'breathe' : 'talk')} />
+          <Button title={S.better} icon="check" onPress={() => setStage('better')} />
+          <Button title={S.stillStrong} icon={stage === 'feel' ? 'wind' : 'message'} variant="secondary" onPress={() => setStage(stage === 'feel' ? 'breathe' : 'talk')} />
         </View>
       ) : null}
 
@@ -87,12 +81,13 @@ export default function Sos() {
           {/* Hide any button whose person is not set. Buddy matching has no backend yet, so "Text my buddy" stays hidden. */}
           <Button title={S.talk.coach} icon="message" variant="secondary" onPress={() => router.push('/coach')} />
           {contact ? (
-            <Button title={fill(S.talk.contact, { 'contact name': contact.name })} icon="phone" onPress={() => void Linking.openURL(`tel:${contact.phone.replace(/[^\d+]/g, '')}`)} />
+            <Button title={fill(S.talk.contact, { 'contact name': contact.name })} icon="phone" onPress={() => void call(contact.phone)} />
           ) : null}
           {/* With no personal contact set, offer the script again and the clinic list. */}
           {!contact ? (
             <>
               <Button
+                icon="play"
                 title={S.talk.again}
                 variant="secondary"
                 onPress={() => {
@@ -107,6 +102,5 @@ export default function Sos() {
         </View>
       ) : null}
     </Screen>
-    </View>
   );
 }

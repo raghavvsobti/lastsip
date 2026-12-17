@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { FlatList, Pressable, View } from 'react-native';
+import { FlatList, KeyboardAvoidingView, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
@@ -25,9 +25,9 @@ export default function CoachChat() {
   const messages = useApp((s) => s.coach.messages);
   const [text, setText] = useState('');
   const now = useNow(60_000);
-  const all = [...dueCoachMessages(now), ...messages].sort((a, b) => a.at - b.at);
+  const all = [...dueCoachMessages(now), ...messages].sort((a, b) => b.at - a.at);
   return (
-    <View style={{ flex: 1, backgroundColor: c.background }}>
+    <KeyboardAvoidingView behavior={process.env.EXPO_OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: c.background }}>
       <View style={{ paddingTop: insets.top }}>
         <TopBar label={fill(C.header, { 'coach name': env.coachName })} right={
             <Pressable
@@ -35,7 +35,7 @@ export default function CoachChat() {
               accessibilityRole="button"
               accessibilityLabel={support.coach.book.entryLabel}
               hitSlop={8}
-              style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}
+              style={{ width: 48, height: 48, backgroundColor: c.primaryTint, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' }}
             >
               <Icon name="calendar" color={c.primary} />
             </Pressable>
@@ -50,6 +50,9 @@ export default function CoachChat() {
         </Txt>
       </View>
       <FlatList
+        inverted
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         data={all}
         keyExtractor={(m) => m.id}
         contentContainerStyle={{ padding: spacing.lg, gap: spacing.sm }}
@@ -61,6 +64,8 @@ export default function CoachChat() {
               padding: spacing.sm,
               paddingHorizontal: spacing.md,
               borderRadius: radius.lg,
+              borderBottomLeftRadius: item.from === 'me' ? radius.lg : spacing.xxs,
+              borderBottomRightRadius: item.from === 'me' ? spacing.xxs : radius.lg,
               backgroundColor: item.from === 'me' ? c.primary : c.surface,
             }}
           >
@@ -70,12 +75,13 @@ export default function CoachChat() {
           </View>
         )}
       />
-      <View style={{ flexDirection: 'row', gap: spacing.sm, padding: spacing.md, paddingBottom: Math.max(insets.bottom, spacing.md), alignItems: 'flex-end' }}>
+      <View style={{ flexDirection: 'row', gap: spacing.sm, padding: spacing.md, paddingBottom: spacing.xxs, alignItems: 'flex-end' }}>
         <View style={{ flex: 1 }}>
-          <Field placeholder={C.placeholder} value={text} onChangeText={setText} multiline style={{ minHeight: 52 }} />
+          <Field placeholder={C.placeholder} value={text} onChangeText={setText} multiline style={{ minHeight: 52, maxHeight: 130 }} />
         </View>
         <Button
           title={support.coach.rate.button}
+          style={{ maxWidth: '40%' }}
           disabled={!text.trim()}
           onPress={() => {
             const t = text.trim();
@@ -87,6 +93,6 @@ export default function CoachChat() {
       <View style={{ paddingHorizontal: spacing.md, paddingBottom: insets.bottom }}>
         <Button title={support.coach.rate.title} variant="ghost" onPress={() => router.push('/coach/rate')} />
       </View>
-    </View>
+    </KeyboardAvoidingView>
   );
 }

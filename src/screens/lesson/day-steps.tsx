@@ -55,7 +55,7 @@ const CARD_SETS = {
 
 const CARD_ART = { liar: 'myth', push: 'getReady', sleep: 'myth' } as const;
 
-/** Read cards, one per screen; tap the button (or swipe) to go on. */
+/** Read cards, one per screen. */
 export function Cards({ step, onNext }: StepProps) {
   const set = CARD_SETS[step.ref as keyof typeof CARD_SETS];
   const c = useColors();
@@ -68,7 +68,7 @@ export function Cards({ step, onNext }: StepProps) {
       illustration={page === 0 ? CARD_ART[step.ref as keyof typeof CARD_ART] : undefined}
       footer={<Button title={last ? set.button : day0.auditC.button} onPress={() => (last ? onNext() : setPage(page + 1))} />}
     >
-      <View style={{ flexDirection: 'row', gap: 6 }} accessibilityElementsHidden>
+      <View style={{ flexDirection: 'row', gap: 6 }} accessible accessibilityRole="progressbar" accessibilityLabel={card.title} accessibilityValue={{ min: 1, now: page + 1, max: set.cards.length }}>
         {set.cards.map((x, i) => (
           <View key={x.title} style={{ width: i === page ? 20 : 8, height: 8, borderRadius: 4, backgroundColor: i === page ? c.primary : c.surfaceSunk }} />
         ))}
@@ -87,7 +87,10 @@ export function Triggers({ onNext }: StepProps) {
   const [other, setOther] = useState('');
   const [done, setDone] = useState(false);
   const otherOn = picked.includes(t.other);
-  const toggle = (o: string) => setPicked((p) => (p.includes(o) ? p.filter((x) => x !== o) : [...p, o]));
+  const toggle = (o: string) => {
+    setDone(false);
+    setPicked((p) => (p.includes(o) ? p.filter((x) => x !== o) : [...p, o]));
+  };
   return (
     <StepLayout
       footer={
@@ -96,7 +99,7 @@ export function Triggers({ onNext }: StepProps) {
         ) : (
           <Button
             title={t.button}
-            disabled={!picked.filter((p) => p !== t.other).length && !other.trim()}
+            disabled={!picked.filter((p) => p !== t.other).length && !(otherOn && other.trim())}
             onPress={() => {
               const chosen = picked.filter((p) => p !== t.other);
               setState((s) => ({ triggers: [...new Set([...s.triggers, ...chosen, ...(otherOn && other.trim() ? [other.trim()] : [])])] }));
@@ -110,7 +113,7 @@ export function Triggers({ onNext }: StepProps) {
       <Title>{t.title}</Title>
       <Txt variant="bodyLarge">{t.question}</Txt>
       <Chips options={[...t.options, t.other]} selected={picked} onToggle={toggle} />
-      {otherOn ? <Field placeholder={t.otherPlaceholder} value={other} onChangeText={setOther} maxLength={80} autoFocus /> : null}
+      {otherOn ? <Field placeholder={t.otherPlaceholder} value={other} onChangeText={(value) => { setDone(false); setOther(value); }} maxLength={80} autoFocus /> : null}
       {done ? <Reply text={t.reply} /> : null}
     </StepLayout>
   );
@@ -232,7 +235,7 @@ export function Worry({ onNext }: StepProps) {
       <Txt variant="callout" tone="soft">
         {w.helper}
       </Txt>
-      <Field multiline placeholder={w.placeholder} value={text} onChangeText={setText} maxLength={500} />
+      <Field multiline placeholder={w.placeholder} value={text} onChangeText={(value) => { setDone(false); setText(value); }} maxLength={500} />
       {done ? <Reply text={w.reply} tone="win" /> : null}
     </StepLayout>
   );
@@ -304,7 +307,7 @@ export function Goal({ onNext }: StepProps) {
             disabled={!text.trim()}
             onPress={() => {
               const p = Number(price.replace(',', '.'));
-              setState({ goal: { text: text.trim(), price: p > 0 ? p : undefined } });
+              setState({ goal: { text: text.trim(), price: Number.isFinite(p) && p > 0 ? p : undefined } });
               haptics.success();
               setDone(true);
             }}
@@ -314,8 +317,8 @@ export function Goal({ onNext }: StepProps) {
     >
       <Title>{g.title}</Title>
       <Txt variant="bodyLarge">{g.question}</Txt>
-      <Field placeholder={g.placeholder} value={text} onChangeText={setText} maxLength={80} returnKeyType="next" />
-      <Field label={g.priceLabel} value={price} onChangeText={setPrice} keyboardType="decimal-pad" prefix={region.currency} placeholder="0" />
+      <Field placeholder={g.placeholder} value={text} onChangeText={(value) => { setDone(false); setText(value); }} maxLength={80} returnKeyType="next" />
+      <Field label={g.priceLabel} value={price} onChangeText={(value) => { setDone(false); setPrice(value); }} keyboardType="decimal-pad" prefix={region.currency} placeholder="0" />
       {done ? <Reply text={g.reply} tone="win" /> : null}
     </StepLayout>
   );
@@ -328,7 +331,8 @@ export function SayNo({ onNext }: StepProps) {
   const { width } = useWindowDimensions();
   const [picked, setPicked] = useState<string | null>(null);
   const [said, setSaid] = useState(false);
-  const cardWidth = Math.min(width - spacing.lg * 2 - 32, 320);
+  const gutter = width < 370 ? spacing.md : spacing.lg;
+  const cardWidth = Math.max(160, Math.min(width - gutter * 2 - 32, 320));
   return (
     <StepLayout
       footer={
@@ -347,8 +351,8 @@ export function SayNo({ onNext }: StepProps) {
         snapToInterval={cardWidth + spacing.sm}
         decelerationRate="fast"
         showsHorizontalScrollIndicator={false}
-        style={{ marginHorizontal: -spacing.lg }}
-        contentContainerStyle={{ paddingHorizontal: spacing.lg, gap: spacing.sm }}
+        style={{ marginHorizontal: -gutter }}
+        contentContainerStyle={{ paddingHorizontal: gutter, gap: spacing.sm }}
       >
         {s.lines.map((line) => {
           const on = picked === line;
@@ -369,6 +373,7 @@ export function SayNo({ onNext }: StepProps) {
               <Button
                 size="md"
                 title={s.pick}
+                accessibilityLabel={`${s.pick}. ${line}`}
                 variant={on ? 'secondary' : 'primary'}
                 icon={on ? 'check' : undefined}
                 onPress={() => {

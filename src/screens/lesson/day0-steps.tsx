@@ -1,7 +1,7 @@
-import * as Contacts from 'expo-contacts';
+import { Contact } from 'expo-contacts';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, Share, View } from 'react-native';
+import { Pressable, Share, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { Button } from '@/components/button';
@@ -38,6 +38,7 @@ export function QuestionCount({ n, of }: { n: number; of: number }) {
 
 export function Welcome({ onNext }: StepProps) {
   const w = day0.welcome;
+  const c = useColors();
   return (
     <StepLayout illustration="welcome" footer={<Button title={w.button} onPress={onNext} />}>
       <Title>{w.title}</Title>
@@ -45,9 +46,10 @@ export function Welcome({ onNext }: StepProps) {
         {w.body[0]}
       </Txt>
       <Paragraphs lines={w.body.slice(1)} />
-      <Txt variant="caption" tone="muted">
-        {w.smallPrint}
-      </Txt>
+      <Card tone="tint" style={{ flexDirection: 'row', gap: spacing.sm }}>
+        <Icon name="shield" size={20} color={c.onPrimaryTint} />
+        <Txt variant="callout" style={{ color: c.onPrimaryTint, flex: 1 }}>{w.smallPrint}</Txt>
+      </Card>
     </StepLayout>
   );
 }
@@ -79,7 +81,7 @@ export function Audit({ onNext }: StepProps) {
       key={q}
       footer={
         never ? (
-          <Button title={a.neverButton} icon="share" variant="secondary" onPress={() => void Share.share({ message: env.shareUrl || 'LastSip' })} />
+          <Button title={a.neverButton} icon="share" variant="secondary" onPress={() => void Share.share({ message: env.shareUrl || 'LastSip' }).catch(() => undefined)} />
         ) : (
           <Button
             title={a.button}
@@ -195,6 +197,8 @@ export function Result({ onNext }: StepProps) {
   const safety = useApp((s) => s.safety ?? []);
   const doctor = useApp((s) => s.doctor);
   const c = useColors();
+  const { width, fontScale } = useWindowDimensions();
+  const stack = width < 370 || fontScale > 1.3;
   const [later, setLater] = useState(false);
 
   if (route !== 'doctor') {
@@ -224,9 +228,9 @@ export function Result({ onNext }: StepProps) {
               }}
             />
           )}
-          <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-            <Button size="md" style={{ flex: 1 }} title={d.buttons.clinic} variant="secondary" onPress={() => router.push('/clinics')} />
-            <Button size="md" style={{ flex: 1 }} title={d.buttons.seen} variant={doctor.planConfirmedAt ? 'secondary' : 'primary'} onPress={() => router.push('/doctor')} />
+          <View style={{ flexDirection: stack ? 'column' : 'row', gap: spacing.sm }}>
+            <Button size="md" style={stack ? undefined : { flex: 1 }} title={d.buttons.clinic} variant="secondary" onPress={() => router.push('/clinics')} />
+            <Button size="md" style={stack ? undefined : { flex: 1 }} title={d.buttons.seen} variant={doctor.planConfirmedAt ? 'secondary' : 'primary'} onPress={() => router.push('/doctor')} />
           </View>
         </>
       }
@@ -301,7 +305,10 @@ export function Why({ onNext }: StepProps) {
           key={label}
           label={label}
           value={r[i]}
-          onChangeText={(t) => setR(Object.assign([...r], { [i]: t }))}
+          onChangeText={(t) => {
+            setDone(false);
+            setR(r.map((value, index) => index === i ? t : value));
+          }}
           maxLength={80}
           returnKeyType={i < 2 ? 'next' : 'done'}
           autoCapitalize="none"
@@ -334,9 +341,13 @@ export function NumbersForm({ onNext }: StepProps) {
   const [wake, setWake] = useState(clockDate(saved?.wakeTime, 7 * 60));
   const [bed, setBed] = useState(clockDate(saved?.bedTime, 23 * 60));
   const [done, setDone] = useState(false);
+  const edit = <T,>(update: (value: T) => void) => (value: T) => {
+    setDone(false);
+    update(value);
+  };
   const costNum = Number(cost.replace(',', '.'));
-  const costNote = cost.trim() !== '' && (Number.isNaN(costNum) || costNum < 0) ? n.fields.costPerDrink.helper : null;
-  const valid = dpw > 0 && cost.trim() !== '' && !costNote;
+  const costNote = cost.trim() !== '' && (!Number.isFinite(costNum) || costNum < 0) ? n.fields.costPerDrink.helper : null;
+  const valid = dpw > 0 && dpw < 500 && cost.trim() !== '' && !costNote;
   const hm = (d: Date) => formatClock(d.getHours() * 60 + d.getMinutes());
   return (
     <StepLayout
@@ -360,20 +371,20 @@ export function NumbersForm({ onNext }: StepProps) {
       <Txt variant="callout" tone="soft">
         {n.intro}
       </Txt>
-      <Stepper label={n.fields.drinksPerWeek.label} helper={n.fields.drinksPerWeek.helper} value={dpw} onChange={setDpw} min={1} max={300} />
+      <Stepper label={n.fields.drinksPerWeek.label} helper={n.fields.drinksPerWeek.helper} value={dpw} onChange={edit(setDpw)} min={1} max={300} />
       <Field
         label={n.fields.costPerDrink.label}
         helper={n.fields.costPerDrink.helper}
         value={cost}
-        onChangeText={setCost}
+        onChangeText={edit(setCost)}
         keyboardType="decimal-pad"
         prefix={region.currency}
         note={costNote}
         placeholder="0"
       />
-      <PickerField label={n.fields.drinkingTime.label} helper={n.fields.drinkingTime.helper} mode="time" value={drinking} display={timeLabel(drinking)} onChange={setDrinking} icon="glass" />
-      <PickerField label={n.fields.wakeTime.label} helper={n.fields.wakeTime.helper} mode="time" value={wake} display={timeLabel(wake)} onChange={setWake} icon="bulb" />
-      <PickerField label={n.fields.bedTime.label} helper={n.fields.bedTime.helper} mode="time" value={bed} display={timeLabel(bed)} onChange={setBed} icon="moon" />
+      <PickerField label={n.fields.drinkingTime.label} helper={n.fields.drinkingTime.helper} mode="time" value={drinking} display={timeLabel(drinking)} onChange={edit(setDrinking)} icon="glass" />
+      <PickerField label={n.fields.wakeTime.label} helper={n.fields.wakeTime.helper} mode="time" value={wake} display={timeLabel(wake)} onChange={edit(setWake)} icon="bulb" />
+      <PickerField label={n.fields.bedTime.label} helper={n.fields.bedTime.helper} mode="time" value={bed} display={timeLabel(bed)} onChange={edit(setBed)} icon="moon" />
       {done ? <Reply text={n.reply} tone="win" /> : null}
     </StepLayout>
   );
@@ -388,11 +399,23 @@ export function ContactForm({ onNext }: StepProps) {
   const [phone, setPhone] = useState(saved?.phone ?? '');
   const [reply, setReply] = useState<string | null>(null);
 
+  const [picking, setPicking] = useState(false);
+  const [pickerUnavailable, setPickerUnavailable] = useState(false);
+
   const pick = async () => {
-    const result = await Contacts.presentContactPickerAsync();
-    if (!result) return;
-    setName(result.name ?? '');
-    setPhone(result.phoneNumbers?.[0]?.number ?? '');
+    setPicking(true);
+    try {
+      const contact = await Contact.presentPicker();
+      if (!contact) return;
+      const [fullName, phones] = await Promise.all([contact.getFullName(), contact.getPhones()]);
+      setName(fullName ?? '');
+      setPhone(phones[0]?.number ?? '');
+    } catch {
+      // Keep the manual fields and any existing contact intact if the OS denies access.
+      setPickerUnavailable(true);
+    } finally {
+      setPicking(false);
+    }
   };
 
   return (
@@ -421,9 +444,11 @@ export function ContactForm({ onNext }: StepProps) {
       </View>
       <Title>{e.title}</Title>
       <Txt variant="bodyLarge">{e.body}</Txt>
-      <Button title={e.buttons.contacts} icon="user" variant="secondary" onPress={() => void pick()} />
-      <Field label={e.fields.name} value={name} onChangeText={setName} autoComplete="name" textContentType="name" returnKeyType="next" />
-      <Field label={e.fields.phone} value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" />
+      {!pickerUnavailable && !reply ? (
+        <Button title={e.buttons.contacts} icon="user" variant="secondary" loading={picking} onPress={() => void pick()} />
+      ) : null}
+      <Field label={e.fields.name} value={name} onChangeText={(value) => { setReply(null); setName(value); }} autoComplete="name" textContentType="name" returnKeyType="next" />
+      <Field label={e.fields.phone} value={phone} onChangeText={(value) => { setReply(null); setPhone(value); }} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" />
       {reply ? <Reply text={reply} tone="win" /> : null}
     </StepLayout>
   );

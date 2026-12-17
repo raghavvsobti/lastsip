@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, useWindowDimensions, View } from 'react-native';
 
 import { CelebrationMoment } from '@/components/celebration';
 import { Bullets, Paragraphs, SourceLinks } from '@/components/copy-text';
@@ -203,14 +203,15 @@ export function Reasons({ onNext }: StepProps) {
       </Txt>
       <Pressable
         onPress={() => !last && setI(i + 1)}
-        accessibilityRole="button"
+        disabled={last}
+        accessibilityRole={last ? 'text' : 'button'}
         accessibilityLabel={screens[i]}
         style={{ minHeight: 360, borderRadius: radius.xl, overflow: 'hidden', backgroundColor: c.hero, justifyContent: 'flex-end' }}
       >
         <View style={{ position: 'absolute', top: 0, left: 0, right: 0 }}>
           <Art name="safe" />
         </View>
-        <View style={{ padding: spacing.lg, gap: spacing.sm }}>
+        <View style={{ padding: spacing.lg, gap: spacing.sm, backgroundColor: c.hero }}>
           {isReason ? (
             <Txt variant="label" style={{ color: '#F7C99A' }}>{`${i} / ${reasons.length}`}</Txt>
           ) : null}
@@ -227,10 +228,13 @@ export function Reasons({ onNext }: StepProps) {
 export function PromiseStep({ onNext }: StepProps) {
   const p = days.day7.promise;
   const c = useColors();
+  const { width, fontScale } = useWindowDimensions();
+  const stack = width < 370 || fontScale > 1.3;
   const [own, setOwn] = useState('');
   const [sig, setSig] = useState('');
   const [padKey, setPadKey] = useState(0);
-  const signedAt = useApp((s) => s.promise?.signedAt);
+  const promise = useApp((s) => s.promise);
+  const signedAt = promise?.signedAt && Number.isFinite(new Date(promise.signedAt).getTime()) ? promise.signedAt : undefined;
   const fmt = (ts: number, opts: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(undefined, opts).format(ts);
   return (
     <StepLayout
@@ -238,11 +242,11 @@ export function PromiseStep({ onNext }: StepProps) {
         signedAt ? (
           <Button title={day0.auditC.button} onPress={onNext} />
         ) : (
-          <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+          <View style={{ flexDirection: stack ? 'column' : 'row', gap: spacing.sm }}>
             <Button
               title={p.buttons.clear}
               variant="secondary"
-              style={{ flex: 1 }}
+              style={stack ? undefined : { flex: 1 }}
               onPress={() => {
                 setSig('');
                 setPadKey((k) => k + 1);
@@ -250,7 +254,7 @@ export function PromiseStep({ onNext }: StepProps) {
             />
             <Button
               title={p.buttons.sign}
-              style={{ flex: 2 }}
+              style={stack ? undefined : { flex: 2 }}
               disabled={sig.length < 12}
               onPress={() => {
                 actions.signPromise(own, sig);
@@ -272,9 +276,15 @@ export function PromiseStep({ onNext }: StepProps) {
           </Txt>
         ))}
       </Card>
-      <Field label={p.ownLineLabel} placeholder={p.ownLinePlaceholder} value={own} onChangeText={setOwn} maxLength={120} />
-      <Txt variant="label">{p.signLabel}</Txt>
-      <SignaturePad key={padKey} onChange={setSig} />
+      {signedAt ? (
+        promise?.ownLine ? <Txt variant="bodyLarge">{promise.ownLine}</Txt> : null
+      ) : (
+        <>
+          <Field label={p.ownLineLabel} placeholder={p.ownLinePlaceholder} value={own} onChangeText={setOwn} maxLength={120} />
+          <Txt variant="label">{p.signLabel}</Txt>
+          <SignaturePad key={padKey} onChange={setSig} />
+        </>
+      )}
       {signedAt ? (
         <Reply tone="win" text={fill(p.reply, { date: fmt(signedAt, { dateStyle: 'long' }), time: fmt(signedAt, { timeStyle: 'short' }) })} />
       ) : null}

@@ -10,7 +10,7 @@ import { support } from '@/content';
 import { pending } from '@/content/app-strings';
 import { fill } from '@/logic/copy';
 import { coachService } from '@/services/coach';
-import { spacing, useColors } from '@/theme';
+import { radius, spacing, useColors } from '@/theme';
 
 /** After a chat or call: 1 to 5 stars. */
 export default function RateChat() {
@@ -22,21 +22,22 @@ export default function RateChat() {
   return (
     <Screen topBar={<TopBar mode="close" />}>
       <Title>{R.title}</Title>
-      <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: spacing.sm }}>
+      <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: spacing.xxs, justifyContent: 'center' }}>
         {[1, 2, 3, 4, 5].map((n) => (
           <Pressable
             key={n}
+            disabled={sent}
             onPress={() => setStars(n)}
             accessibilityRole="radio"
-            accessibilityState={{ selected: stars === n }}
+            accessibilityState={{ checked: stars === n, disabled: sent }}
             accessibilityLabel={fill(pending.a11y.rating, { N: n })}
-            style={{ width: 52, height: 52, alignItems: 'center', justifyContent: 'center' }}
+            style={{ flex: 1, maxWidth: 64, height: 56, borderRadius: radius.md, backgroundColor: n <= stars ? c.winSoft : c.surface, alignItems: 'center', justifyContent: 'center' }}
           >
-            <Icon name="star" size={36} color={n <= stars ? c.win : c.textMuted} strokeWidth={1.5} />
+            <Icon name="star" size={28} color={n <= stars ? c.winIcon : c.textMuted} strokeWidth={1.5} />
           </Pressable>
         ))}
       </View>
-      <Field multiline placeholder={R.placeholder} value={text} onChangeText={setText} maxLength={500} />
+      <Field editable={!sent} multiline placeholder={R.placeholder} value={text} onChangeText={setText} maxLength={500} />
       {sent ? (
         <Reply tone="win" text={R.reply} />
       ) : (

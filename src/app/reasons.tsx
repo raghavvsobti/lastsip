@@ -8,7 +8,7 @@ import { DAYS } from '@/screens/lesson/steps';
 export default function EditWhy() {
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
   return (
-    <Screen topBar={<TopBar />}>
+    <Screen stepLayout topBar={<TopBar />}>
       <Why day={0} step={DAYS[0][0]} onNext={back} onExit={back} />
     </Screen>
   );

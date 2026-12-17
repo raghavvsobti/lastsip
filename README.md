@@ -2,7 +2,7 @@
 
 A 7-day quit-alcohol app for iOS and Android. Built with Expo SDK 58, React Native 0.88, TypeScript (strict) and Expo Router.
 
-v1 is offline-first. There is no backend: everything the user tells the app stays on the phone (SQLite key-value store), and there are no analytics SDKs. The only network use is streaming the lesson videos and opening links the user taps.
+v1 is offline-first. There is no backend: everything the user tells the app stays on the phone (SQLite key-value store), and there are no analytics SDKs. The eight lesson videos play offline. Streaming from a configured host and opening external links are optional.
 
 ## What is in the app
 
@@ -24,7 +24,7 @@ npm start               # Metro bundler
 
 ### Run on a phone with Expo Go
 
-`npm start`, then scan the QR code with the Expo Go app (Android) or the Camera app (iOS). v1 only uses Expo SDK modules, so it should run in an Expo Go that matches SDK 58. Expo Go shows its own icon, splash and permission texts, so use a development build to check those, the notification icon and release behaviour.
+`npm start`, then scan the QR code with the Expo Go app (Android) or the Camera app (iOS). Use a client with SDK 58 and Skia 2.14.0. Rebuild older development clients before installing this update. Expo Go shows its own icon, splash and permission texts, so use a development build to check those, the notification icon and release behaviour.
 
 ### Run a development build
 
@@ -61,8 +61,9 @@ All are optional and public (they end up in the JS bundle, so never put secrets 
 
 | Variable | Used for |
 |---|---|
-| `EXPO_PUBLIC_VIDEO_BASE_URL` | Where the lesson videos are hosted. See [docs/VIDEOS.md](docs/VIDEOS.md). Without it, video steps show the poster and the transcript. |
-| `EXPO_PUBLIC_WHATSAPP_INVITE_URL` | WhatsApp group invite link ("Join on WhatsApp"). |
+| `EXPO_PUBLIC_VIDEO_BASE_URL` | Where the lesson videos are hosted. See [docs/VIDEOS.md](docs/VIDEOS.md). Without it, video steps play the bundled files. If streaming fails, the player retries locally. |
+| `EXPO_PUBLIC_WHATSAPP_INVITE_URL` | Invite for Everyone. |
+| `EXPO_PUBLIC_WHATSAPP_WOMEN_INVITE_URL`, `EXPO_PUBLIC_WHATSAPP_MEN_INVITE_URL` | Optional group-specific invites. Only configured groups appear. |
 | `EXPO_PUBLIC_COACH_NAME` | Coach name shown until a backend assigns one (default `Maya`). |
 | `EXPO_PUBLIC_SHARE_URL` | Link shared by "Share LastSip". |
 | `EXPO_PUBLIC_PRIVACY_URL` | Privacy policy page. |
@@ -83,7 +84,8 @@ plugins/
 scripts/                 Content generator and poster compressor
 assets/
   images/                Icon, adaptive icon, splash, notification icon (rendered from brand SVGs)
-  posters/               Compressed video posters (the videos themselves are hosted, not committed)
+  posters/               Compressed video posters
+  videos/               Eight offline lessons, including both versions of 7.3
 src/
   app/                   Expo Router routes only
     (tabs)/              Home, Progress, Community, Tools, Profile
@@ -103,7 +105,7 @@ docs/                    RELEASE, OTA, VIDEOS, CONTENT
 
 ## Design
 
-Tokens follow the design canvas: deep teal for actions, apricot for wins only, warm sand background, red only for SOS and emergency. Headings use Bricolage Grotesque and body text Figtree (`@expo-google-fonts`). Spacing is on an 8-point grid and body text is 16 pt or larger. Every colour has a dark-mode value (`src/theme/colors.ts`). Text scales with the system text size (capped at 2x), interactive elements have accessibility roles and labels, and the breathing circle stops moving when Reduce Motion is on.
+Skia draws the sunrise and moonlight scenes using the available view size. The interface uses deep teal for actions, apricot for wins only, warm sand background, red only for SOS and emergency. Headings use Bricolage Grotesque and body text Figtree (`@expo-google-fonts`). Spacing is on an 8-point grid and body text is 16 pt or larger. Every colour has a dark-mode value (`src/theme/colors.ts`). Text scales with the system text size (capped at 2x), interactive elements have accessibility roles and labels, and the breathing circle stops moving when Reduce Motion is on.
 
 ## Rules that are tested
 

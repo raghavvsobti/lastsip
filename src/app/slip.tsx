@@ -1,9 +1,12 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Keyboard, View } from 'react-native';
 
 import { Button } from '@/components/button';
+import { Card } from '@/components/card';
 import { Choice, Field, Reply } from '@/components/controls';
+import { HeroArt } from '@/components/hero-art';
+import { Icon } from '@/components/icon';
 import { Screen, TopBar } from '@/components/screen';
 import { Title, Txt } from '@/components/text';
 import { currentRegion } from '@/config/countries';
@@ -13,7 +16,7 @@ import { fill, stripSources } from '@/logic/copy';
 import { totalFreeDays } from '@/logic/streak';
 import { getState } from '@/store';
 import { actions } from '@/store/actions';
-import { spacing, useColors } from '@/theme';
+import { radius, spacing, useColors } from '@/theme';
 
 type Step = 'thanks' | 'howMuch' | 'what' | 'counts' | 'help';
 
@@ -33,9 +36,12 @@ export default function Slip() {
 
   if (step === 'thanks') {
     return (
-      <Screen topBar={<TopBar mode="close" onLeave={home} />} footer={<Button title={S.thanks.button} onPress={() => setStep('howMuch')} />}>
+      <Screen key={step} topBar={<TopBar mode="close" onLeave={home} />} footer={<Button title={S.thanks.button} onPress={() => setStep('howMuch')} />}>
+        <View style={{ borderRadius: radius.xl, overflow: 'hidden' }}>
+          <HeroArt height={168} />
+        </View>
         <Title>{S.thanks.title}</Title>
-        <Txt variant="bodyLarge">{S.thanks.body}</Txt>
+        <Txt variant="bodyLarge" tone="soft">{S.thanks.body}</Txt>
       </Screen>
     );
   }
@@ -43,19 +49,22 @@ export default function Slip() {
   if (step === 'howMuch') {
     const heavy = amount === 2;
     return (
-      <Screen topBar={<TopBar mode="none" />}>
+      <Screen key={step} topBar={<TopBar mode="none" />}>
         <Title>{S.howMuch.question}</Title>
-        {S.howMuch.options.map((o, i) => (
-          <Choice
-            key={o}
-            label={o}
-            selected={amount === i}
-            onPress={() => {
-              if (amount === null) actions.logSlip(i);
-              setAmount(i);
-            }}
-          />
-        ))}
+        <View accessibilityRole="radiogroup" style={{ gap: spacing.sm }}>
+          {S.howMuch.options.map((o, i) => (
+            <Choice
+              key={o}
+              label={o}
+              selected={amount === i}
+              onPress={() => {
+                if (amount === null) actions.logSlip(i);
+                else if (amount !== i) actions.updateSlipAmount(i);
+                setAmount(i);
+              }}
+            />
+          ))}
+        </View>
         {amount !== null && !heavy ? (
           <>
             <Reply text={S.howMuch.replyLight} />
@@ -75,30 +84,47 @@ export default function Slip() {
   }
 
   if (step === 'what') {
+    const otherCause = otherOn ? other.trim() : '';
+    if (whatSaved) {
+      return (
+        <Screen key="saved" topBar={<TopBar mode="none" />} footer={<Button title={S.thanks.button} onPress={() => setStep('counts')} />}>
+          <Reply text={S.what.reply} />
+          <Card>
+            {[...causes, otherCause].filter(Boolean).map((item, i) => (
+              <View key={i} style={{ flexDirection: 'row', gap: spacing.sm, alignItems: 'center' }}>
+                <Icon name="check" color={c.primary} size={20} />
+                <Txt style={{ flex: 1 }}>{item}</Txt>
+              </View>
+            ))}
+          </Card>
+        </Screen>
+      );
+    }
     const toggle = (o: string) => setCauses((p) => (p.includes(o) ? p.filter((x) => x !== o) : [...p, o]));
     return (
-      <Screen topBar={<TopBar mode="none" />}>
-        <Title>{S.what.question}</Title>
-        {S.what.options.map((o) => (
-          <Choice key={o} multi label={o} selected={causes.includes(o)} onPress={() => toggle(o)} />
-        ))}
-        <Choice multi label={S.what.other} selected={otherOn} onPress={() => setOtherOn(!otherOn)} />
-        {otherOn ? <Field placeholder={S.what.otherPlaceholder} value={other} onChangeText={setOther} maxLength={80} /> : null}
-        {whatSaved ? (
-          <>
-            <Reply text={S.what.reply} />
-            <Button title={S.thanks.button} onPress={() => setStep('counts')} />
-          </>
-        ) : (
+      <Screen
+        key={step}
+        topBar={<TopBar mode="none" />}
+        footer={
           <Button
             title={S.what.button}
-            disabled={!causes.length && !other.trim()}
+            disabled={!causes.length && !otherCause}
             onPress={() => {
-              actions.saveSlipCauses(causes, otherOn && other.trim() ? other.trim() : undefined);
+              Keyboard.dismiss();
+              actions.saveSlipCauses(causes, otherCause || undefined);
               setWhatSaved(true);
             }}
           />
-        )}
+        }
+      >
+        <Title>{S.what.question}</Title>
+        <View style={{ gap: spacing.sm }}>
+          {S.what.options.map((o) => (
+            <Choice key={o} multi label={o} selected={causes.includes(o)} onPress={() => toggle(o)} />
+          ))}
+          <Choice multi label={S.what.other} selected={otherOn} onPress={() => setOtherOn(!otherOn)} />
+          {otherOn ? <Field autoFocus placeholder={S.what.otherPlaceholder} value={other} onChangeText={setOther} maxLength={80} /> : null}
+        </View>
       </Screen>
     );
   }
@@ -107,19 +133,21 @@ export default function Slip() {
     const s = getState();
     const total = totalFreeDays(s, now);
     return (
-      <Screen topBar={<TopBar mode="none" />} footer={<Button title={S.counts.button} onPress={() => setStep('help')} />}>
+      <Screen key={step} topBar={<TopBar mode="none" />} footer={<Button title={S.counts.button} onPress={() => setStep('help')} />}>
         <Title>{S.counts.title}</Title>
-        <Txt variant="display" style={{ color: c.primary }}>
-          {S.counts.big1}
-        </Txt>
-        <Txt variant="heading">{fill(S.counts.big2, { 'total free days': total })}</Txt>
+        <Card tone="tint">
+          <Txt variant="label" style={{ color: c.onPrimaryTint }}>{S.counts.big1}</Txt>
+          <Txt variant="heading" style={{ color: c.onPrimaryTint }}>
+            {fill(S.counts.big2, { 'total free days': total })}
+          </Txt>
+        </Card>
         <Txt variant="bodyLarge">{S.counts.body}</Txt>
       </Screen>
     );
   }
 
   return (
-    <Screen topBar={<TopBar mode="close" onLeave={home} />}>
+    <Screen key={step} topBar={<TopBar mode="close" onLeave={home} />}>
       <Title>{S.help.title}</Title>
       {reply ? (
         <>

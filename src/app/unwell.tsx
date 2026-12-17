@@ -1,6 +1,8 @@
 import { router } from 'expo-router';
 
 import { Button } from '@/components/button';
+import { Icon } from '@/components/icon';
+import { useColors } from '@/theme';
 import { Screen, TopBar } from '@/components/screen';
 import { Title } from '@/components/text';
 import { support } from '@/content';
@@ -10,6 +12,7 @@ import { support } from '@/content';
  * the Emergency screen, not a script.
  */
 export default function Unwell() {
+  const c = useColors();
   const e = support.emergency.entry;
   return (
     <Screen
@@ -21,6 +24,7 @@ export default function Unwell() {
         </>
       }
     >
+      <Icon name="alert" color={c.sos} size={40} />
       <Title>{e.question}</Title>
     </Screen>
   );

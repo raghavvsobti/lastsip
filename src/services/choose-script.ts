@@ -15,7 +15,7 @@ export type ScriptKind = keyof typeof SCRIPT_KINDS;
 export function chooseScript(kind: ScriptKind, forcedVersion?: string): CravingScriptVersion {
   const s = getState();
   const free = daysFree(s, Date.now());
-  const n = SCRIPT_KINDS[kind];
+  const n = Object.prototype.hasOwnProperty.call(SCRIPT_KINDS, kind) ? SCRIPT_KINDS[kind] : SCRIPT_KINDS.main;
   const forced = forcedVersion
     ? generated.cravingScripts.find((v) => v.script === n && v.version === forcedVersion && v.unlockDay <= free)
     : undefined;

@@ -107,3 +107,8 @@ export const DAYS: Record<ProgramDay, Step[]> = {
 };
 
 export const dayMinutes = (day: ProgramDay) => DAYS[day].reduce((s, x) => s + x.minutes, 0);
+
+/** Only resume at a known step. A stale or corrupt index must never skip a safety check. */
+export function resumeIndex(day: ProgramDay, saved = 0): number {
+  return Number.isInteger(saved) && saved >= 0 && saved < DAYS[day].length ? saved : 0;
+}

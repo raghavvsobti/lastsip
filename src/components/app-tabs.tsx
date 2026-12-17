@@ -9,6 +9,10 @@ export function AppTabs() {
   return (
     <NativeTabs
       backgroundColor={c.surface}
+      tintColor={c.primary}
+      disableTransparentOnScrollEdge
+      labelVisibilityMode="labeled"
+      rippleColor={c.border}
       iconColor={{ default: c.textMuted, selected: c.primary }}
       indicatorColor={c.primaryTint}
       labelStyle={{ default: { color: c.textMuted, fontFamily: fonts.bodyMedium }, selected: { color: c.primary, fontFamily: fonts.bodySemi } }}
@@ -19,7 +23,7 @@ export function AppTabs() {
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="progress">
         <NativeTabs.Trigger.Label>{app.tabs.progress}</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="chart.bar" md="bar_chart" />
+        <NativeTabs.Trigger.Icon sf={{ default: 'chart.bar', selected: 'chart.bar.fill' }} md="bar_chart" />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="community">
         <NativeTabs.Trigger.Label>{app.tabs.community}</NativeTabs.Trigger.Label>
@@ -27,7 +31,7 @@ export function AppTabs() {
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="tools">
         <NativeTabs.Trigger.Label>{app.tabs.tools}</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="lifepreserver" md="support" />
+        <NativeTabs.Trigger.Icon sf={{ default: 'lifepreserver', selected: 'lifepreserver.fill' }} md="support" />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="profile">
         <NativeTabs.Trigger.Label>{app.tabs.profile}</NativeTabs.Trigger.Label>

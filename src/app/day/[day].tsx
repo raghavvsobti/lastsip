@@ -3,27 +3,35 @@ import { View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
-import { Icon } from '@/components/icon';
+import { Icon, type IconName } from '@/components/icon';
 import { Screen, TopBar } from '@/components/screen';
 import { Title, Txt } from '@/components/text';
 import { app } from '@/content';
 import { useNow } from '@/hooks/use-now';
 import { fill } from '@/logic/copy';
 import { dayStatus, PROGRAM_DAYS, type ProgramDay } from '@/logic/program';
-import { DAYS } from '@/screens/lesson/steps';
+import { StepTrack } from '@/screens/lesson/step-track';
+import { DAYS, resumeIndex, type StepType } from '@/screens/lesson/steps';
 import { useApp } from '@/store';
 import { programState } from '@/store/derived';
-import { spacing, useColors } from '@/theme';
+import { radius, spacing, useColors } from '@/theme';
 
-/** Lesson list for one day: each step with its type, minutes and state. */
+const icons: Record<StepType, IconName> = {
+  video: 'play', read: 'leaf', quiz: 'bulb', writeIn: 'pen', facts: 'star', complete: 'award',
+};
+
 export default function LessonList() {
   const { day: raw } = useLocalSearchParams<{ day: string }>();
-  const day = Number(raw) as ProgramDay;
+  const day = PROGRAM_DAYS.find((d) => String(d) === raw);
+  if (day === undefined) return <Redirect href="/" />;
+  return <DayOverview day={day} />;
+}
+
+function DayOverview({ day }: { day: ProgramDay }) {
   const c = useColors();
   const now = useNow();
-  const reached = useApp((s) => s.program.stepReached[day] ?? 0);
+  const reached = useApp((s) => resumeIndex(day, s.program.stepReached[day]));
   const status = useApp((s) => dayStatus(day, programState(s), now));
-  if (!PROGRAM_DAYS.includes(day)) return <Redirect href="/" />;
   const card = app.dayCards.find((d) => d.day === day)!;
   const steps = DAYS[day];
   const doneCount = status.kind === 'done' ? steps.length : reached;
@@ -31,31 +39,44 @@ export default function LessonList() {
   return (
     <Screen
       topBar={<TopBar label={fill(app.homeProgram.header, { 'current day': day })} />}
-      footer={status.kind === 'open' ? <Button title={reached ? app.homeProgram.keepGoing : fill(app.homeProgram.start, { N: day })} onPress={() => router.replace(`/lesson/${day}`)} /> : null}
+      footer={status.kind === 'open' || status.kind === 'doctorLocked' ? (
+        <Button
+          icon={status.kind === 'doctorLocked' ? 'shield' : 'play'}
+          title={reached ? app.homeProgram.keepGoing : fill(app.homeProgram.start, { N: day })}
+          onPress={() => router.replace(`/lesson/${day}`)}
+        />
+      ) : null}
     >
-      <Title>{card.title}</Title>
-      <Txt variant="callout" tone="soft">
-        {fill(L.progress, { done: doneCount, total: steps.length })}
-      </Txt>
-      {steps.map((st, i) => {
-        const state = i < doneCount ? 'done' : i === doneCount && status.kind === 'open' ? 'next' : 'locked';
-        return (
-          <Card key={st.id} tone={state === 'next' ? 'tint' : 'surface'} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-            <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: state === 'done' ? c.win : c.surfaceSunk }}>
-              <Icon name={state === 'done' ? 'check' : state === 'locked' ? 'lock' : 'play'} size={18} color={state === 'done' ? '#3B2410' : c.textMuted} strokeWidth={2} />
+      <View style={{ gap: spacing.xs }}>
+        <Title>{card.title}</Title>
+        <Txt variant="body" tone="soft">{card.line}</Txt>
+      </View>
+      <Card style={{ backgroundColor: c.hero, gap: spacing.md, padding: spacing.lg }}>
+        <Txt variant="heading" tone="onHero">{fill(L.progress, { done: doneCount, total: steps.length })}</Txt>
+        <StepTrack done={doneCount} total={steps.length} active={status.kind === 'open'} inverse />
+      </Card>
+      <View>
+        {steps.map((st, i) => {
+          const done = i < doneCount;
+          const next = i === doneCount && status.kind === 'open';
+          const state = done ? 'done' : next ? 'next' : 'locked';
+          return (
+            <View key={st.id} accessible style={{ flexDirection: 'row', gap: spacing.md, paddingHorizontal: spacing.sm, backgroundColor: next ? c.primaryTint : undefined, borderRadius: radius.md }}>
+              <View style={{ width: 40, alignItems: 'center', justifyContent: 'center' }}>
+                <View style={{ width: 2, flex: 1, minHeight: spacing.md, backgroundColor: i === 0 ? 'transparent' : c.border }} />
+                <View style={{ width: 40, height: 40, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', backgroundColor: done ? c.winSoft : next ? c.primary : c.surface }}>
+                  <Icon name={done ? 'check' : next ? icons[st.type] : 'lock'} size={18} color={done ? c.winIcon : next ? c.onPrimary : c.textMuted} strokeWidth={2} />
+                </View>
+                <View style={{ width: 2, flex: 1, minHeight: spacing.md, backgroundColor: i === steps.length - 1 ? 'transparent' : c.border }} />
+              </View>
+              <View style={{ flex: 1, justifyContent: 'center', gap: spacing.xxs, paddingVertical: spacing.sm }}>
+                <Txt variant="bodyStrong">{fill(L.meta, { type: L.types[st.type], minutes: st.minutes })}</Txt>
+                <Txt variant="caption" tone={next ? 'primary' : 'soft'}>{st.id} · {L.states[state]}</Txt>
+              </View>
             </View>
-            <View style={{ flex: 1 }}>
-              <Txt variant="bodyStrong">{`${st.id} · ${L.types[st.type]}`}</Txt>
-              <Txt variant="caption" tone="soft">
-                {fill(L.meta, { type: L.types[st.type], minutes: st.minutes })}
-              </Txt>
-            </View>
-            <Txt variant="caption" tone={state === 'next' ? 'primary' : 'muted'}>
-              {L.states[state]}
-            </Txt>
-          </Card>
-        );
-      })}
+          );
+        })}
+      </View>
     </Screen>
   );
 }

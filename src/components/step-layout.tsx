@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, useWindowDimensions, View } from 'react-native';
 import Animated, { Easing, FadeIn, FadeInRight } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -27,11 +27,14 @@ export function StepLayout({
 }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
+  const { width, height, fontScale } = useWindowDimensions();
+  const inline = fontScale > 1.3 || height < 620;
+  const gutter = width < 370 ? spacing.md : spacing.lg;
   return (
-    <KeyboardAvoidingView behavior={process.env.EXPO_OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+    <KeyboardAvoidingView behavior={process.env.EXPO_OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, width: '100%', alignSelf: 'center', maxWidth: 640 }}>
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={{ flexGrow: 1, paddingBottom: spacing.lg }}
+        contentContainerStyle={{ flexGrow: 1, paddingBottom: footer ? spacing.lg : insets.bottom + spacing.lg }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
@@ -40,14 +43,15 @@ export function StepLayout({
             <Art name={illustration} />
           </Animated.View>
         ) : null}
-        <Animated.View entering={enter} style={{ paddingHorizontal: spacing.lg, gap: spacing.md, flexGrow: 1, justifyContent: center ? 'center' : 'flex-start' }}>
+        <Animated.View entering={enter} style={{ paddingHorizontal: gutter, gap: spacing.md, flexGrow: 1, justifyContent: center ? 'center' : 'flex-start' }}>
           {children}
+          {inline && footer ? <View style={{ gap: spacing.sm, paddingBottom: insets.bottom }}>{footer}</View> : null}
         </Animated.View>
       </ScrollView>
-      {footer ? (
+      {footer && !inline ? (
         <View
           style={{
-            paddingHorizontal: spacing.lg,
+            paddingHorizontal: gutter,
             paddingTop: spacing.sm,
             paddingBottom: Math.max(insets.bottom, spacing.md),
             gap: spacing.sm,

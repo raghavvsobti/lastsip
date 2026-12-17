@@ -45,15 +45,15 @@ export function BreathingCircle({ running, onFinish }: { running: boolean; onFin
   }, [tick, total, onFinish]);
 
   useEffect(() => {
-    if (reduceMotion) {
-      scale.value = 0.85;
+    if (!running || reduceMotion) {
+      scale.value = reduceMotion ? 0.85 : 0.6;
       return;
     }
-    const target = phase === 'in' ? 1 : phase === 'hold' ? 1 : 0.6;
+    const target = phase === 'out' ? 0.6 : 1;
     if (tick % PHASE_SECONDS === 0) {
       scale.value = withTiming(target, { duration: PHASE_SECONDS * 1000, easing: Easing.inOut(Easing.quad) });
     }
-  }, [phase, tick, reduceMotion, scale]);
+  }, [running, phase, tick, reduceMotion, scale]);
 
   const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   const label = days.day6.breathing.phases[phase];
@@ -65,24 +65,49 @@ export function BreathingCircle({ running, onFinish }: { running: boolean; onFin
         accessibilityRole="timer"
         accessibilityLabel={`${label}. ${count}. ${fill(days.day6.breathing.round, { '1': round })}`}
         accessibilityLiveRegion="polite"
-        style={{ width: 240, height: 240, alignItems: 'center', justifyContent: 'center' }}
+        style={{ width: '100%', maxWidth: 276, aspectRatio: 1, alignItems: 'center', justifyContent: 'center' }}
       >
         <Animated.View
           style={[
-            { position: 'absolute', width: 240, height: 240, borderRadius: 120, backgroundColor: '#DCEBE6', borderWidth: 3, borderColor: '#0E5C57' },
+            {
+              position: 'absolute', width: '100%', height: '100%', borderRadius: 999,
+              backgroundColor: c.primaryTint, alignItems: 'center', justifyContent: 'center',
+            },
             style,
           ]}
-        />
-        <Txt variant="heading" style={{ color: '#0A3F3C' }}>
-          {label}
-        </Txt>
-        <Txt variant="display" style={{ color: '#0A3F3C', fontVariant: ['tabular-nums'] }}>
-          {running ? count : ''}
+        >
+          {[0.88, 0.74, 0.6].map((ratio) => (
+            <View
+              key={ratio}
+              style={{
+                width: `${ratio * 100}%`, aspectRatio: 1, position: 'absolute',
+                borderRadius: 999, borderWidth: 1, borderColor: c.primary, opacity: 1 - ratio,
+              }}
+            />
+          ))}
+        </Animated.View>
+        <View style={{ alignItems: 'center', backgroundColor: c.primaryTint, padding: spacing.xs, borderRadius: 24 }}>
+          <Txt variant="heading" style={{ color: c.onPrimaryTint, textAlign: 'center' }}>{label}</Txt>
+          {running ? (
+            <Txt variant="display" style={{ color: c.onPrimaryTint, fontVariant: ['tabular-nums'] }}>
+              {count}
+            </Txt>
+          ) : null}
+        </View>
+      </View>
+      <View style={{ alignItems: 'center', gap: spacing.sm }}>
+        <View style={{ flexDirection: 'row', gap: spacing.xs }}>
+          {Array.from({ length: ROUNDS }, (_, i) => (
+            <View key={i} style={{
+              width: 28, height: 5, borderRadius: 5,
+              backgroundColor: i < round ? c.primary : c.border,
+            }} />
+          ))}
+        </View>
+        <Txt variant="label" tone="soft">
+          {fill(days.day6.breathing.round, { '1': round })}
         </Txt>
       </View>
-      <Txt variant="label" style={{ color: c.textSoft }}>
-        {fill(days.day6.breathing.round, { '1': round })}
-      </Txt>
     </View>
   );
 }

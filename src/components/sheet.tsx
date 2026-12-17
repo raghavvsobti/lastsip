@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Modal, Pressable, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { pending } from '@/content/app-strings';
@@ -18,9 +18,11 @@ export function Sheet({ visible, onClose, title, children }: { visible: boolean;
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <KeyboardAvoidingView behavior={process.env.EXPO_OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, justifyContent: 'flex-end' }}>
         <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={pending.a11y.close} style={{ position: 'absolute', inset: 0, backgroundColor: c.overlay }} />
-        <View
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          style={{ flexGrow: 0, maxHeight: '90%', backgroundColor: c.background, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl }}
           accessibilityViewIsModal
-          style={{
+          contentContainerStyle={{
             backgroundColor: c.background,
             borderTopLeftRadius: radius.xl,
             borderTopRightRadius: radius.xl,
@@ -36,7 +38,7 @@ export function Sheet({ visible, onClose, title, children }: { visible: boolean;
             {title}
           </Txt>
           {children}
-        </View>
+        </ScrollView>
       </KeyboardAvoidingView>
     </Modal>
   );

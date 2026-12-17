@@ -1,3 +1,4 @@
+import { Card } from '@/components/card';
 import { Screen, TopBar } from '@/components/screen';
 import { Paragraphs } from '@/components/copy-text';
 import { Title, Txt } from '@/components/text';
@@ -10,7 +11,9 @@ export default function GroupRules() {
     <Screen topBar={<TopBar />}>
       <Title>{app.community.groups.rules}</Title>
       <Txt variant="bodyLarge">{R.intro}</Txt>
-      <Paragraphs lines={R.items} numbered />
+      <Card>
+        <Paragraphs lines={R.items} numbered />
+      </Card>
     </Screen>
   );
 }
