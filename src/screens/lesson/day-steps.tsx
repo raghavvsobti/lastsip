@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ScrollView, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
@@ -8,7 +8,7 @@ import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { Paragraphs, SourceLinks } from '@/components/copy-text';
 import { CelebrationMoment } from '@/components/celebration';
-import { Chips, Choice, Field, Reply, Segmented } from '@/components/controls';
+import { Chips, Choice, Field, Reply, Segmented, type InputRef } from '@/components/controls';
 import { StepLayout } from '@/components/step-layout';
 import { ScriptRecorder } from '@/components/recorder';
 import { ShareCard } from '@/components/share-card';
@@ -293,6 +293,7 @@ export function Goal({ onNext }: StepProps) {
   const g = days.day4.goal;
   const saved = getState().goal;
   const region = currentRegion();
+  const priceRef = useRef<InputRef>(null);
   const [text, setText] = useState(saved?.text ?? '');
   const [price, setPrice] = useState(saved?.price ? String(saved.price) : '');
   const [done, setDone] = useState(false);
@@ -317,8 +318,8 @@ export function Goal({ onNext }: StepProps) {
     >
       <Title>{g.title}</Title>
       <Txt variant="bodyLarge">{g.question}</Txt>
-      <Field placeholder={g.placeholder} value={text} onChangeText={(value) => { setDone(false); setText(value); }} maxLength={80} returnKeyType="next" />
-      <Field label={g.priceLabel} value={price} onChangeText={(value) => { setDone(false); setPrice(value); }} keyboardType="decimal-pad" prefix={region.currency} placeholder="0" />
+      <Field placeholder={g.placeholder} value={text} onChangeText={(value) => { setDone(false); setText(value); }} maxLength={80} returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => priceRef.current?.focus()} />
+      <Field ref={priceRef} returnKeyType="done" label={g.priceLabel} value={price} onChangeText={(value) => { setDone(false); setPrice(value); }} keyboardType="decimal-pad" prefix={region.currency} placeholder="0" />
       {done ? <Reply text={g.reply} tone="win" /> : null}
     </StepLayout>
   );

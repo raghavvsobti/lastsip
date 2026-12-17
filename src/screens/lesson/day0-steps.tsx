@@ -1,13 +1,13 @@
 import { Contact } from 'expo-contacts';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, Share, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { Paragraphs, SourceLinks } from '@/components/copy-text';
-import { Choice, Field, Reply, Segmented, Stepper } from '@/components/controls';
+import { Choice, Field, Reply, Segmented, Stepper, type InputRef } from '@/components/controls';
 import { Icon } from '@/components/icon';
 import { PickerField } from '@/components/picker-field';
 import { StepLayout } from '@/components/step-layout';
@@ -276,6 +276,7 @@ export function Why({ onNext }: StepProps) {
   const w = day0.yourWhy;
   const saved = getState().reasons;
   const [r, setR] = useState<string[]>([saved[0] ?? '', saved[1] ?? '', saved[2] ?? '']);
+  const reasonRefs = useRef<(InputRef | null)[]>([]);
   const [done, setDone] = useState(false);
   return (
     <StepLayout
@@ -310,7 +311,12 @@ export function Why({ onNext }: StepProps) {
             setR(r.map((value, index) => index === i ? t : value));
           }}
           maxLength={80}
+          ref={(el) => {
+            reasonRefs.current[i] = el;
+          }}
           returnKeyType={i < 2 ? 'next' : 'done'}
+          submitBehavior={i < 2 ? 'submit' : 'blurAndSubmit'}
+          onSubmitEditing={() => reasonRefs.current[i + 1]?.focus()}
           autoCapitalize="none"
         />
       ))}
@@ -395,6 +401,7 @@ export function ContactForm({ onNext }: StepProps) {
   const e = day0.emergencyContact;
   const c = useColors();
   const saved = getState().contact;
+  const phoneRef = useRef<InputRef>(null);
   const [name, setName] = useState(saved?.name ?? '');
   const [phone, setPhone] = useState(saved?.phone ?? '');
   const [reply, setReply] = useState<string | null>(null);
@@ -447,8 +454,8 @@ export function ContactForm({ onNext }: StepProps) {
       {!pickerUnavailable && !reply ? (
         <Button title={e.buttons.contacts} icon="user" variant="secondary" loading={picking} onPress={() => void pick()} />
       ) : null}
-      <Field label={e.fields.name} value={name} onChangeText={(value) => { setReply(null); setName(value); }} autoComplete="name" textContentType="name" returnKeyType="next" />
-      <Field label={e.fields.phone} value={phone} onChangeText={(value) => { setReply(null); setPhone(value); }} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" />
+      <Field label={e.fields.name} value={name} onChangeText={(value) => { setReply(null); setName(value); }} autoComplete="name" textContentType="name" returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => phoneRef.current?.focus()} />
+      <Field ref={phoneRef} returnKeyType="done" label={e.fields.phone} value={phone} onChangeText={(value) => { setReply(null); setPhone(value); }} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" />
       {reply ? <Reply text={reply} tone="win" /> : null}
     </StepLayout>
   );

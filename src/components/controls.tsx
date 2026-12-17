@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ComponentRef, type Ref } from 'react';
 import { Pressable, TextInput, View, type TextInputProps } from 'react-native';
 
 import { haptics } from '@/lib/haptics';
@@ -126,15 +126,18 @@ export function Chips({ options, selected, onToggle }: { options: readonly strin
   );
 }
 
-/** Two-option segmented control (True / False, Yes / No, sections). */
+/**
+ * Two big answer tiles side by side (True / False, Yes / No). 64 pt tall, the
+ * chosen one fills teal with a check, press scales, one selection haptic.
+ */
 export function Segmented<T extends string>({ options, value, onChange }: { options: readonly { id: T; label: string }[]; value: T | null; onChange: (v: T) => void }) {
   const c = useColors();
   return (
-    <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', padding: 4, gap: 4, borderRadius: radius.md, backgroundColor: c.surfaceSunk }}>
+    <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: spacing.sm }}>
       {options.map((o) => {
         const on = value === o.id;
         return (
-          <Pressable
+          <PressableScale
             key={o.id}
             onPress={() => {
               haptics.select();
@@ -142,20 +145,27 @@ export function Segmented<T extends string>({ options, value, onChange }: { opti
             }}
             accessibilityRole="radio"
             accessibilityState={{ checked: on }}
+            accessibilityLabel={o.label}
             style={{
               flex: 1,
-              minHeight: 48,
-              borderRadius: radius.sm,
+              minHeight: 64,
+              borderRadius: radius.md,
+              borderCurve: 'continuous',
+              flexDirection: 'row',
+              gap: spacing.xs,
               alignItems: 'center',
               justifyContent: 'center',
-              backgroundColor: on ? c.surface : 'transparent',
-              boxShadow: on ? shadows.card : undefined,
+              borderWidth: 1.5,
+              borderColor: on ? c.primary : c.border,
+              backgroundColor: on ? c.primary : c.surface,
+              boxShadow: on ? shadows.button : shadows.card,
             }}
           >
-            <Txt variant="label" style={{ color: on ? c.text : c.textSoft }}>
+            {on ? <Icon name="check" size={18} color={c.onPrimary} strokeWidth={3} /> : null}
+            <Txt variant="bodyStrong" style={{ color: on ? c.onPrimary : c.text }}>
               {o.label}
             </Txt>
-          </Pressable>
+          </PressableScale>
         );
       })}
     </View>
@@ -199,13 +209,15 @@ export function Tick({ label, checked, onChange }: { label: string; checked: boo
 }
 
 /** Text field: label above, helper below, a 2 pt focus ring, a calm note for validation. */
+export type InputRef = ComponentRef<typeof TextInput>;
+
 export function Field({
   label,
   helper,
   note,
   prefix,
   ...props
-}: TextInputProps & { label?: string; helper?: string; note?: string | null; prefix?: string }) {
+}: TextInputProps & { label?: string; helper?: string; note?: string | null; prefix?: string; ref?: Ref<InputRef> }) {
   const c = useColors();
   const [focused, setFocused] = useState(false);
   return (

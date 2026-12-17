@@ -64,8 +64,10 @@ Method: every screen rendered from the web export at 390 x 844 (`scripts/screens
 
 See the bottom of this file for the after scores and `docs/screens/after/`.
 
-## Status after the finishing pass (local, not yet merged)
+## Status after the finishing pass
 
-Done: pinned primary button (`StepLayout`), option cards, chips, steppers, currency field, native date/time pickers, step transitions, press scale, haptics, celebration with Reduce Motion, regrouped Profile, Home hero with ring, dark palette, big Yes/No and True/False tiles (`Segmented`), rounded illustration banners on secondary screens (`Screen banner`, `Banner`), numbered rule cards, return-key chaining in the reasons, contact and goal forms, smoothed signature pad with baseline, spring-press star rating with haptic, day-list header art.
+PR #1 (Skia hero art, native pickers, typography and palette, video fallback, step progress, emergency, SOS, age gate) supplies the visual direction; this pass adds only what was still missing.
 
-Open: sliders (no 0 to 10 question exists in the approved copy), a gesture-handler signature pad (PanResponder kept), per-step illustrations for the text-only lesson steps, Skia hero art. Screenshots: `docs/screens/after/` (`scripts/screens.mjs`, `scripts/screens-lessons.mjs`).
+Done: pinned primary button, option cards, chips, steppers, currency field, native date and time pickers, step transitions, press scale, haptics, celebration (Reduce Motion aware), regrouped Profile, Home hero with ring, dark palette, big Yes/No and True/False answer tiles (`Segmented`), return-key chaining in the reasons, contact and goal forms, smoothed signature pad with a baseline.
+
+Open: sliders (the approved copy has no 0 to 10 question), a gesture-handler signature pad (PanResponder is kept), illustrations for text-only lesson steps and secondary screens (mentor, story, rules, clinics). Screenshots: `docs/screens/after/` from `scripts/screens.mjs` and `scripts/screens-lessons.mjs`.
