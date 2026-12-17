@@ -2,9 +2,10 @@ import { View } from 'react-native';
 
 import { app } from '@/content';
 import { fill } from '@/logic/copy';
-import { radius, spacing, useColors } from '@/theme';
+import { spacing, useColors, useTypography } from '@/theme';
 
 export function StepTrack({ total, done, active, inverse }: { total: number; done: number; active: boolean; inverse?: boolean }) {
+  const { radius } = useTypography();
   const c = useColors();
   const ink = inverse ? c.onHero : c.primary;
   return (

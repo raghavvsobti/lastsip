@@ -3,7 +3,7 @@ import { KeyboardAvoidingView, Modal, Pressable, ScrollView, View } from 'react-
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { pending } from '@/content/app-strings';
-import { radius, shadows, spacing, useColors } from '@/theme';
+import { shadows, spacing, useColors, useTypography } from '@/theme';
 
 import { Txt } from './text';
 
@@ -12,6 +12,7 @@ import { Txt } from './text';
  * system modal animation, dims the screen, closes on backdrop tap or back.
  */
 export function Sheet({ visible, onClose, title, children }: { visible: boolean; onClose: () => void; title: string; children: ReactNode }) {
+  const { radius } = useTypography();
   const c = useColors();
   const insets = useSafeAreaInsets();
   return (

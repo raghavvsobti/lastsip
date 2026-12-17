@@ -4,7 +4,7 @@ import { Share, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 
 import { days } from '@/content';
-import { radius, spacing, useColors } from '@/theme';
+import { spacing, useColors, useTypography } from '@/theme';
 
 import { BadgeArt } from './badge-art';
 import { Button } from './button';
@@ -18,6 +18,7 @@ import { Txt } from './text';
  * The privacy line always sits above the share button.
  */
 export function ShareCard({ text, badge }: { text: string; badge?: string }) {
+  const { radius } = useTypography();
   const c = useColors();
   const [sharing, setSharing] = useState(false);
   const [withName, setWithName] = useState(false);

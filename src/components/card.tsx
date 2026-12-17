@@ -1,8 +1,9 @@
 import { View, type ViewProps } from 'react-native';
 
-import { radius, shadows, spacing, useColors } from '@/theme';
+import { shadows, spacing, useColors, useTypography } from '@/theme';
 
 export function Card({ style, tone = 'surface', ...props }: ViewProps & { tone?: 'surface' | 'win' | 'tint' | 'sos' | 'sunk' }) {
+  const { radius } = useTypography();
   const c = useColors();
   const bg = { surface: c.surface, win: c.winSoft, tint: c.primaryTint, sos: c.sosSoft, sunk: c.surfaceSunk }[tone];
   return (

@@ -15,7 +15,7 @@ import { localDateKey } from '@/logic/time';
 import { getState, useApp } from '@/store';
 import { actions } from '@/store/actions';
 import { derive } from '@/store/derived';
-import { radius, spacing, useColors } from '@/theme';
+import { spacing, useColors, useTypography } from '@/theme';
 
 const QUESTION_ICONS = ['smile', 'moon', 'wind', 'glass'] as const;
 const MOODS: Mood[] = ['great', 'ok', 'hard'];
@@ -24,6 +24,7 @@ const CRAVINGS: Cravings[] = ['none', 'few', 'strong'];
 
 /** Daily check-in: four quick taps, one per screen. The first matching rule picks the reply. */
 export default function CheckIn() {
+  const { radius } = useTypography();
   const C = after.checkIn;
   const c = useColors();
   const now = useNow();

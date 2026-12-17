@@ -12,7 +12,7 @@ import { Screen } from '@/components/screen';
 import { Txt } from '@/components/text';
 import { app, support } from '@/content';
 import { setState, useApp } from '@/store';
-import { radius, spacing, useColors } from '@/theme';
+import { spacing, useColors, useTypography } from '@/theme';
 
 type Section = 'stories' | 'buddy' | 'groups';
 
@@ -21,6 +21,7 @@ type Section = 'stories' | 'buddy' | 'groups';
  * does not have, so they show their approved empty and waiting states.
  */
 export default function CommunityTab() {
+  const { radius } = useTypography();
   const c = useColors();
   const C = app.community;
   const { width, fontScale } = useWindowDimensions();

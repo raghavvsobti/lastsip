@@ -10,10 +10,11 @@ import { ShareCard } from '@/components/share-card';
 import { Title, Txt } from '@/components/text';
 import { after } from '@/content';
 import { actions } from '@/store/actions';
-import { radius, spacing, useColors } from '@/theme';
+import { spacing, useColors, useTypography } from '@/theme';
 
 /** Milestone screens (Day 1, 3, 7, 30, 90, 365). */
 export default function Milestone() {
+  const { radius } = useTypography();
   const c = useColors();
   const { day: raw } = useLocalSearchParams<{ day: string }>();
   const day = Number(raw);

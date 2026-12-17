@@ -23,6 +23,7 @@ export const devActions = {
     replaceState({
       ...fresh,
       consentAt: s.consentAt,
+      themeId: s.themeId,
       audit: s.audit,
       safety: s.safety,
       route: s.route,

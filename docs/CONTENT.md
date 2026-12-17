@@ -74,6 +74,7 @@ All of them are in `src/content/app-strings.ts` or marked `NOT IN APPROVED COPY`
 
 | Where | Text |
 |---|---|
+| Theme picker | "Theme", "Choose a theme", Harbour, Sienna, Nocturne, Pulse, Bloom and Grove |
 | Screen-reader labels | "Back", "Close", "Play script", "SOS: help with a craving now", signature area label, "Day [N] done / locked / today", "Locked", "[N] of 5 stars" |
 | Validation | "Please enter a real date.", "Please pick a time." |
 | Video offline states | "This video needs the internet", offline body, "Videos are not set up in this build yet...", "Try again", "What the video says" |

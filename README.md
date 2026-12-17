@@ -105,7 +105,7 @@ docs/                    RELEASE, OTA, VIDEOS, CONTENT
 
 ## Design
 
-Skia draws the sunrise and moonlight scenes using the available view size. The interface uses deep teal for actions, apricot for wins only, warm sand background, red only for SOS and emergency. Headings use Bricolage Grotesque and body text Figtree (`@expo-google-fonts`). Spacing is on an 8-point grid and body text is 16 pt or larger. Every colour has a dark-mode value (`src/theme/colors.ts`). Text scales with the system text size (capped at 2x), interactive elements have accessibility roles and labels, and the breathing circle stops moving when Reduce Motion is on.
+Choose Harbour, Sienna, Nocturne, Pulse, Bloom or Grove from the age screen or Profile. Themes include offline fonts, artwork and in-app logos. The [theme guide](docs/THEMES.md) describes how to maintain and test all six designs.
 
 ## Rules that are tested
 

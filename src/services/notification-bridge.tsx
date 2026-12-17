@@ -11,7 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Txt } from '@/components/text';
 import { after } from '@/content';
 import { useApp } from '@/store';
-import { radius, shadows, spacing, useColors } from '@/theme';
+import { shadows, spacing, useColors, useTypography } from '@/theme';
 
 import { reschedule } from './notifications';
 
@@ -23,6 +23,7 @@ const routes = new Set([
 ]);
 
 export function NotificationBridge() {
+  const { radius } = useTypography();
   const state = useApp((s) => s);
   const [banner, setBanner] = useState<string | null>(null);
   const c = useColors();

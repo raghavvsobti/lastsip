@@ -1,7 +1,7 @@
 import { ActivityIndicator, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { haptics } from '@/lib/haptics';
-import { radius, shadows, spacing, useColors } from '@/theme';
+import { shadows, spacing, useColors, useTypography } from '@/theme';
 
 import { Icon, type IconName } from './icon';
 import { PressableScale } from './pressable-scale';
@@ -33,6 +33,7 @@ export function Button({
   style?: StyleProp<ViewStyle>;
   size?: 'lg' | 'md';
 }) {
+  const { radius } = useTypography();
   const c = useColors();
   const look = {
     primary: { bg: c.primary, fg: c.onPrimary, border: 'transparent', shadow: shadows.button },

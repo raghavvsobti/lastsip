@@ -4,16 +4,18 @@ import { SourceLinks } from '@/components/copy-text';
 import { Icon, TIMELINE_ICONS } from '@/components/icon';
 import { Screen, TopBar } from '@/components/screen';
 import { Title, Txt } from '@/components/text';
+import { healthArt, ThemeArt } from '@/components/theme-art';
 import { after } from '@/content';
 import { useNow } from '@/hooks/use-now';
 import { fill } from '@/logic/copy';
 import { groupWins, winState } from '@/logic/timeline';
 import { useApp } from '@/store';
 import { derive } from '@/store/derived';
-import { radius, shadows, spacing, useColors } from '@/theme';
+import { shadows, spacing, useColors, useTypography } from '@/theme';
 
 /** Body healing timeline: wins grouped by time, earliest first, with countdowns. */
 export default function Timeline() {
+  const { radius } = useTypography();
   const c = useColors();
   const { width, fontScale } = useWindowDimensions();
   const now = useNow();
@@ -35,6 +37,7 @@ export default function Timeline() {
           </View>
           {g.wins.map((w) => {
             const st = winState(w, d.bestStreak, d.daysFree);
+            const art = healthArt[w.icon];
             const text = w.days === 270 ? fill(w.text, { 'money saved': d.savedText }) : w.text;
             return (
               <View
@@ -50,9 +53,13 @@ export default function Timeline() {
                   boxShadow: st.reached ? shadows.card : undefined,
                 }}
               >
-                <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: st.reached ? c.primary : c.surfaceSunk }}>
-                  <Icon name={TIMELINE_ICONS[w.icon] ?? 'heart'} color={st.reached ? c.onPrimary : c.textMuted} />
-                </View>
+                {art ? (
+                  <ThemeArt name={art} style={{ width: 72, height: 72, borderRadius: radius.md }} />
+                ) : (
+                  <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: st.reached ? c.primary : c.surfaceSunk }}>
+                    <Icon name={TIMELINE_ICONS[w.icon] ?? 'heart'} color={st.reached ? c.onPrimary : c.textMuted} />
+                  </View>
+                )}
                 <View style={{ flexShrink: 1, gap: spacing.xxs }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
                     {st.reached ? <Icon name="check" size={16} color={c.primary} strokeWidth={2.5} /> : null}

@@ -1,10 +1,11 @@
 import { NativeTabs } from 'expo-router/native-tabs';
 
 import { app } from '@/content';
-import { fonts, useColors } from '@/theme';
+import { useColors, useTypography } from '@/theme';
 
 /** The platform's real tab bar (UITabBar / Material bottom navigation). */
 export function AppTabs() {
+  const { fonts } = useTypography();
   const c = useColors();
   return (
     <NativeTabs

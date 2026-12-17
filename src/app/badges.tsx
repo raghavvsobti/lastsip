@@ -9,10 +9,14 @@ import { useNow } from '@/hooks/use-now';
 import { fill } from '@/logic/copy';
 import { useApp } from '@/store';
 import { derive } from '@/store/derived';
-import { radius, spacing, useColors } from '@/theme';
+import { spacing, useColors, useTypography } from '@/theme';
+
+const programArt = ['start', 'guide', 'heart', 'savings', 'flower', 'moon', 'award'] as const;
+const milestoneArt = ['flower', 'wave', 'guide', 'award', 'moon', 'start'] as const;
 
 /** Badges screen (opens from Profile): 7 program and 6 milestone badges. */
 export default function Badges() {
+  const { radius } = useTypography();
   const c = useColors();
   const { width, fontScale } = useWindowDimensions();
   const available = width / fontScale;
@@ -39,7 +43,7 @@ export default function Badges() {
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: '3%', rowGap: spacing.sm }}>
             {generated.badges
               .filter((x) => x.group === group)
-              .map((x) => {
+              .map((x, index) => {
                 const earned = d.earned.has(x.id);
                 const lockedLabel =
                   group === 'milestone' && d.afterMode ? fill(b.locked, { N: Math.max(1, x.day - d.daysFree) }) : pending.a11y.badgeLocked;
@@ -52,7 +56,7 @@ export default function Badges() {
                       paddingHorizontal: spacing.xs, paddingVertical: spacing.md,
                       borderRadius: radius.lg, backgroundColor: earned ? c.winSoft : c.surface }}
                   >
-                    <BadgeArt earned={earned} size={64} />
+                    <BadgeArt earned={earned} artwork={(group === 'program' ? programArt : milestoneArt)[index]} size={64} />
                     <Txt variant="label" style={{ textAlign: 'center' }}>
                       {x.name}
                     </Txt>

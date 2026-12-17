@@ -22,6 +22,18 @@ export const dev = {
 export const diaryLabel = 'Diary';
 
 export const pending = {
+  theme: {
+    label: 'Theme',
+    title: 'Choose a theme',
+    names: {
+      harbour: 'Harbour',
+      sienna: 'Sienna',
+      nocturne: 'Nocturne',
+      pulse: 'Pulse',
+      bloom: 'Bloom',
+      grove: 'Grove',
+    },
+  },
   a11y: {
     back: 'Back',
     close: 'Close',

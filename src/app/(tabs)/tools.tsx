@@ -9,9 +9,10 @@ import { Screen } from '@/components/screen';
 import { Txt } from '@/components/text';
 import { after, days } from '@/content';
 import { useApp } from '@/store';
-import { radius, shadows, spacing, useColors } from '@/theme';
+import { shadows, spacing, useColors, useTypography } from '@/theme';
 
 export default function ToolsTab() {
+  const { radius } = useTypography();
   const c = useColors();
   const { width, fontScale } = useWindowDimensions();
   const stacked = Math.min(width, 640) / fontScale < 380;

@@ -10,7 +10,7 @@ import type { CravingScriptVersion } from '@/content/generated-modules';
 import { fill, stripPauses, stripSources, type Vars } from '@/logic/copy';
 import { scriptSeconds, speechSeconds } from '@/logic/scripts';
 import type { Voice } from '@/store/state';
-import { radius, spacing, useColors } from '@/theme';
+import { spacing, useColors, useTypography } from '@/theme';
 
 import { Card } from './card';
 import { Icon } from './icon';
@@ -59,6 +59,7 @@ export function ScriptPlayer({
   recordingUri?: string;
   onEnd: () => void;
 }) {
+  const { radius } = useTypography();
   const c = useColors();
   const [failed, setFailed] = useState(false);
   const own = !failed && voice === 'mine' && !!recordingUri && version.id === 'script1A';

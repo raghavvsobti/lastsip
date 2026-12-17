@@ -10,10 +10,11 @@ import { support } from '@/content';
 import { pending } from '@/content/app-strings';
 import { fill } from '@/logic/copy';
 import { coachService } from '@/services/coach';
-import { radius, spacing, useColors } from '@/theme';
+import { spacing, useColors, useTypography } from '@/theme';
 
 /** After a chat or call: 1 to 5 stars. */
 export default function RateChat() {
+  const { radius } = useTypography();
   const R = support.coach.rate;
   const c = useColors();
   const [stars, setStars] = useState(0);

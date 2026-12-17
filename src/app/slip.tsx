@@ -16,12 +16,13 @@ import { fill, stripSources } from '@/logic/copy';
 import { totalFreeDays } from '@/logic/streak';
 import { getState } from '@/store';
 import { actions } from '@/store/actions';
-import { radius, spacing, useColors } from '@/theme';
+import { spacing, useColors, useTypography } from '@/theme';
 
 type Step = 'thanks' | 'howMuch' | 'what' | 'counts' | 'help';
 
 /** Slip flow: no harsh reset. Free days so far stay counted; the counter restarts. */
 export default function Slip() {
+  const { radius } = useTypography();
   const S = after.slip;
   const c = useColors();
   const [step, setStep] = useState<Step>('thanks');

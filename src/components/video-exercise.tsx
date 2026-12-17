@@ -12,7 +12,7 @@ import { generated, days } from '@/content';
 import { pending } from '@/content/app-strings';
 import type { VideoId, VideoScene } from '@/content/generated-modules';
 import { fill, stripPauses, stripSources, type Vars } from '@/logic/copy';
-import { radius, shadows, spacing, useColors } from '@/theme';
+import { shadows, spacing, useColors, useTypography } from '@/theme';
 
 import { Button } from './button';
 import { Icon } from './icon';
@@ -85,6 +85,7 @@ type PlayerProps = Omit<Props, 'vars' | 'onDone'> & {
 };
 
 function Cinema({ id, source, offline, timeline, ownRecordingUri, onFailure, onScene }: PlayerProps) {
+  const { radius } = useTypography();
   const c = useColors();
   const { height } = useWindowDimensions();
   const [started, setStarted] = useState(false);
@@ -191,6 +192,7 @@ function Cinema({ id, source, offline, timeline, ownRecordingUri, onFailure, onS
 }
 
 function Transcript({ timeline, index, unavailable }: { timeline: Chapters; index: number; unavailable: boolean }) {
+  const { radius } = useTypography();
   const c = useColors();
   const [open, setOpen] = useState(false);
   const expanded = open || unavailable;
@@ -232,6 +234,7 @@ function Transcript({ timeline, index, unavailable }: { timeline: Chapters; inde
 
 // Keep a bundled session local even if connectivity returns mid-lesson.
 function LessonFilm({ id, vars, ownRecordingUri, onDone, hideDone }: Props) {
+  const { radius } = useTypography();
   const c = useColors();
   const copy = generated.videoCopies[id];
   const timeline = useMemo(() => chapters(copy.scenes, vars), [copy.scenes, vars]);

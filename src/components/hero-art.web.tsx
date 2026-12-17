@@ -1,6 +1,9 @@
-import { Art } from '@/illustrations';
+import { useThemeId } from '@/theme';
 
-/** Use the local SVG for web design reviews without requiring CanvasKit. */
+import { ThemeArt } from './theme-art';
+
+/** No CanvasKit download needed on web. */
 export function HeroArt({ height = 140 }: { height?: number }) {
-  return <Art name="welcome" style={{ height, aspectRatio: undefined, overflow: 'hidden' }} />;
+  const id = useThemeId();
+  return <ThemeArt name={id === 'harbour' ? 'start' : 'wave'} style={{ height, width: '100%' }} />;
 }

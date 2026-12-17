@@ -1,7 +1,6 @@
-import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback } from 'react';
-import { Pressable, ScrollView, useColorScheme, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
@@ -9,18 +8,18 @@ import Svg, { Circle } from 'react-native-svg';
 import { BadgeArt } from '@/components/badge-art';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
-import { HeroArt } from '@/components/hero-art';
 import { Icon, TIMELINE_ICONS } from '@/components/icon';
 import { PressableScale } from '@/components/pressable-scale';
 import { SosButton } from '@/components/sos-button';
 import { Txt } from '@/components/text';
+import { healthArt, ThemeArt } from '@/components/theme-art';
+import { ThemeWordmark } from '@/components/theme-logo';
 import { useToast } from '@/components/toast';
 import { env } from '@/config/env';
 import { after, app, support } from '@/content';
 import { dev, pending } from '@/content/app-strings';
 import { useDevTap, useDevTapKeyed } from '@/hooks/use-dev-tap';
 import { useNow } from '@/hooks/use-now';
-import { Art, DAY_ART } from '@/illustrations';
 import { fill, reasonsStrip } from '@/logic/copy';
 import { dayStatus, timeUntil, type ProgramDay, type ProgramState } from '@/logic/program';
 import { DAY, localDateKey, parseClock } from '@/logic/time';
@@ -28,32 +27,81 @@ import { pendingMilestones } from '@/logic/timeline';
 import { getState, useApp } from '@/store';
 import { dayLine, derive } from '@/store/derived';
 import { devActions } from '@/store/dev-actions';
-import { radius, shadows, spacing, useColors } from '@/theme';
+import { shadows, spacing, useColors, useThemeId, useTypography } from '@/theme';
 
 import { activeSteps, dayMinutes } from './lesson/steps';
 
 const formatDate = (ts: number, opts: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(undefined, opts).format(ts);
 
-/** The 7-day ring: apricot arc for days done, the signature medal colours. */
-function Ring({ done }: { done: number }) {
-  const { fontScale } = useWindowDimensions();
-  const size = 60 * Math.min(1.5, Math.max(1, fontScale));
+/** The arc reflects completed days only. The current day can still be locked. */
+function ProgramHero({ done, day }: { done: number; day: ProgramDay }) {
+  const id = useThemeId();
+  const { radius } = useTypography();
+  const { width, fontScale } = useWindowDimensions();
   const c = useColors();
-  const stroke = 6;
-  const r = (size - stroke) / 2;
-  const len = 2 * Math.PI * r;
-  const label = fill(app.homeProgram.progress, { 'days done': done });
-  return (
-    <View style={{ width: size, height: size }} accessible accessibilityRole="progressbar" accessibilityLabel={label} accessibilityValue={{ min: 0, max: 7, now: done }}>
-      <Svg width={size} height={size} style={{ transform: [{ rotate: '-90deg' }] }}>
-        <Circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={c.surfaceSunk} strokeWidth={stroke} />
-        {done > 0 && <Circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={c.win} strokeWidth={stroke} strokeLinecap="round" strokeDasharray={`${(len * done) / 7} ${len}`} />}
-      </Svg>
-      <View style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center' }}>
-        <Txt variant="label" numberOfLines={1} adjustsFontSizeToFit style={{ fontVariant: ['tabular-nums'] }}>
-          {label}
-        </Txt>
+  const heading = fill(app.homeProgram.header, { 'current day': day });
+  const completed = fill(app.homeProgram.progress, { 'days done': done });
+  const title = <Txt variant="display" accessibilityRole="header" style={{ flexShrink: 1 }}>{heading}</Txt>;
+  const size = Math.max(112, Math.min(174, width - 80));
+  const pulse = id === 'pulse';
+  if (pulse || id === 'nocturne') {
+    const stroke = pulse ? 12 : 4;
+    const r = (size - stroke) / 2;
+    const len = 2 * Math.PI * r;
+    const inner = size - 2 * (stroke + 6);
+    return (
+      <View style={{ alignItems: 'center', gap: spacing.sm }}>
+        {pulse && title}
+        <View
+          style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}
+          accessible accessibilityRole="progressbar" accessibilityLabel={completed}
+          accessibilityValue={{ min: 0, max: 7, now: done }}
+        >
+          <Svg width={size} height={size} style={{ position: 'absolute', transform: [{ rotate: '-90deg' }] }}>
+            <Circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={c.surfaceSunk} strokeWidth={stroke} />
+            {done > 0 && (
+              <Circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={c.win}
+                strokeWidth={stroke} strokeLinecap="round" strokeDasharray={`${(len * done) / 7} ${len}`} />
+            )}
+          </Svg>
+          {pulse ? (
+            <Txt variant="bigNumber" tone="primary" numberOfLines={1} adjustsFontSizeToFit style={{ width: inner, textAlign: 'center' }}>
+              {completed}
+            </Txt>
+          ) : <ThemeArt name="home" style={{ width: inner, height: inner, borderRadius: radius.full }} />}
+        </View>
+        {!pulse && title}
       </View>
+    );
+  }
+  if (id === 'grove') {
+    const stack = width / fontScale < 350;
+    return (
+      <View style={{ flexDirection: stack ? 'column' : 'row', gap: spacing.sm }}>
+        <View style={{ flex: stack ? undefined : 1, backgroundColor: c.win, padding: spacing.md, borderRadius: radius.lg, justifyContent: 'center' }}>
+          <Txt variant="title" accessibilityRole="header" style={{ color: c.onWinSoft, textAlign: 'center' }}>{heading}</Txt>
+        </View>
+        <ThemeArt name="home" style={{ flex: stack ? undefined : 1, minHeight: 136, borderRadius: radius.lg }} />
+      </View>
+    );
+  }
+  if (id === 'bloom') {
+    return (
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+        <ThemeArt name="flower" style={{ width: 88, height: 88, borderRadius: radius.full }} />
+        {title}
+      </View>
+    );
+  }
+  const editorial = id === 'sienna';
+  const landscape = (
+    <ThemeArt name="home" style={{ height: 156, width: '100%', borderRadius: editorial ? 0 : radius.lg }} />
+  );
+  return (
+    <View style={{ gap: spacing.md }}>
+      {editorial && title}
+      {landscape}
+      {!editorial && title}
     </View>
   );
 }
@@ -64,6 +112,7 @@ function DayStrip({ current, program, now, onDevOpen }: {
   now: number;
   onDevOpen: (d: ProgramDay) => void;
 }) {
+  const { radius } = useTypography();
   const c = useColors();
   const devTap = useDevTapKeyed<ProgramDay>(onDevOpen);
   return (
@@ -103,6 +152,7 @@ function DayStrip({ current, program, now, onDevOpen }: {
 }
 
 function WhyStrip({ reasons }: { reasons: string[] }) {
+  const { radius } = useTypography();
   const c = useColors();
   const strip = reasonsStrip(reasons, app.homeProgram.reasonsTwo, app.homeProgram.reasonsOne);
   if (!strip) return null;
@@ -117,6 +167,7 @@ function WhyStrip({ reasons }: { reasons: string[] }) {
 }
 
 function ProgramHome({ now, onDevOpen }: { now: number; onDevOpen: (d: ProgramDay) => void }) {
+  const { radius } = useTypography();
   const c = useColors();
   const s = useApp((x) => x);
   const d = derive(s, now);
@@ -129,23 +180,15 @@ function ProgramHome({ now, onDevOpen }: { now: number; onDevOpen: (d: ProgramDa
 
   return (
     <>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md }}>
-        <View style={{ flex: 1, gap: 2 }}>
-          <Txt variant="caption" tone="soft">
-            {formatDate(now, { weekday: 'long', day: 'numeric', month: 'long' })}
-          </Txt>
-          <Txt variant="display" accessibilityRole="header">
-            {fill(app.homeProgram.header, { 'current day': day })}
-          </Txt>
-        </View>
-        <Ring done={d.daysDone} />
-      </View>
+      <Txt variant="caption" tone="soft">
+        {formatDate(now, { weekday: 'long', day: 'numeric', month: 'long' })}
+      </Txt>
+      <ProgramHero done={d.daysDone} day={day} />
 
       {day > 0 ? <DayStrip current={day} program={d.program} now={now} onDevOpen={onDevOpen} /> : null}
 
       <Animated.View entering={FadeIn.duration(320)} style={{ backgroundColor: c.surface, borderRadius: radius.xl, borderCurve: 'continuous', overflow: 'hidden', boxShadow: shadows.raised }}>
         <PressableScale scaleTo={0.99} onPress={() => router.push(`/day/${day}`)} accessibilityRole="button" accessibilityLabel={`${card.title}. ${dayLine(card, s)} ${fill(app.homeProgram.todayMeta, { steps: activeSteps(day).length, minutes: dayMinutes(day) })}`}>
-          {day === 0 ? <HeroArt height={180} /> : <Art name={DAY_ART[day]} />}
           <View style={{ padding: spacing.lg, paddingBottom: spacing.sm, gap: spacing.xs }}>
             <Txt variant="title" style={{ fontSize: 26, lineHeight: 31 }}>
               {card.title}
@@ -182,6 +225,7 @@ function ProgramHome({ now, onDevOpen }: { now: number; onDevOpen: (d: ProgramDa
 }
 
 function AfterHome({ now }: { now: number }) {
+  const { radius } = useTypography();
   const c = useColors();
   const s = useApp((x) => x);
   const d = derive(s, now);
@@ -190,6 +234,7 @@ function AfterHome({ now }: { now: number }) {
   const minutesNow = new Date(now).getHours() * 60 + new Date(now).getMinutes();
   const evening = drink !== null && minutesNow >= drink - 120 && minutesNow < drink;
   const nextCheck = s.freeSince !== undefined ? [14, 30, 90].map((n) => s.freeSince! + (n - 7) * DAY).find((t) => t > now) : undefined;
+  const nextArtwork = d.nextWin && healthArt[d.nextWin.win.icon];
   const P = after.progress;
   const { width, fontScale } = useWindowDimensions();
   const stackStats = width < 360 || fontScale > 1.25;
@@ -200,17 +245,14 @@ function AfterHome({ now }: { now: number }) {
         {formatDate(now, { weekday: 'long', day: 'numeric', month: 'long' })}
       </Txt>
       <WhyStrip reasons={s.reasons} />
-      {/* Hero: the canvas dawn (sky, sun, sea). The count sits on the calm sky; money and drinks on the sea. */}
-      <Animated.View entering={FadeIn.duration(320)} style={{ borderRadius: radius.xl, overflow: 'hidden', backgroundColor: '#F3D9BE', boxShadow: shadows.raised }}>
-        <View style={{ position: 'absolute', inset: 0 }}>
-          <Art name="safe" style={{ height: '100%' }} />
-        </View>
-        <View style={{ padding: spacing.lg, paddingBottom: 96, gap: 0 }}>
-          <Txt variant="label" accessibilityRole="header" style={{ color: '#5C3410' }}>
+      <Animated.View entering={FadeIn.duration(320)} style={{ borderRadius: radius.xl, overflow: 'hidden', backgroundColor: c.surface, boxShadow: shadows.raised }}>
+        <ThemeArt name="wave" style={{ width: '100%', height: 116 }} />
+        <View style={{ padding: spacing.lg }}>
+          <Txt variant="label" accessibilityRole="header" tone="primary">
             {d.daysFree === 0 ? P.days.zero : fill(app.homeAfter.header, { 'day X': d.daysFree })}
           </Txt>
-          <Txt numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: 'BricolageGrotesque_600SemiBold', fontSize: 96, lineHeight: 100, letterSpacing: -3, color: '#0A3F3C', fontVariant: ['tabular-nums'] }}>{d.daysFree}</Txt>
-          <Txt variant="bodyStrong" style={{ color: '#17302E', marginTop: -6 }}>
+          <Txt variant="bigNumber" numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 96, lineHeight: 100, letterSpacing: -3, color: c.text, fontVariant: ['tabular-nums'] }}>{d.daysFree}</Txt>
+          <Txt variant="bodyStrong" style={{ color: c.textSoft, marginTop: -6 }}>
             {P.days.label}
           </Txt>
         </View>
@@ -219,11 +261,11 @@ function AfterHome({ now }: { now: number }) {
             { v: fill(P.money.value, { 'money saved': d.savedText }), l: P.money.label },
             { v: fill(P.drinks.value, { 'drinks not taken': d.drinksNotTaken }), l: P.drinks.label },
           ].map((x) => (
-            <View key={x.l} style={{ flex: stackStats ? undefined : 1, padding: spacing.md, borderRadius: radius.md, backgroundColor: 'rgba(10,63,60,0.86)' }}>
-              <Txt variant="bodyStrong" style={{ color: '#FFFCF7', fontSize: 18, fontVariant: ['tabular-nums'] }} numberOfLines={1} adjustsFontSizeToFit>
+            <View key={x.l} style={{ flex: stackStats ? undefined : 1, padding: spacing.md, borderRadius: radius.md, backgroundColor: c.hero }}>
+              <Txt variant="bodyStrong" style={{ color: c.onHero, fontSize: 18, fontVariant: ['tabular-nums'] }} numberOfLines={1} adjustsFontSizeToFit>
                 {x.v}
               </Txt>
-              <Txt variant="caption" style={{ color: '#DCEBE6' }}>
+              <Txt variant="caption" style={{ color: c.onHero }}>
                 {x.l}
               </Txt>
             </View>
@@ -253,21 +295,34 @@ function AfterHome({ now }: { now: number }) {
       ) : null}
 
       {d.nextWin ? (
-        <PressableScale scaleTo={0.98} onPress={() => router.push('/timeline')} accessibilityRole="button" style={{ flexDirection: 'row', gap: spacing.md, alignItems: 'center', padding: spacing.lg, borderRadius: radius.lg, backgroundColor: c.primaryTint }}>
-          <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name={TIMELINE_ICONS[d.nextWin.win.icon] ?? 'heart'} color={c.primary} />
-          </View>
-          <View style={{ flex: 1, gap: 2 }}>
+        <PressableScale
+          scaleTo={0.98}
+          onPress={() => router.push('/timeline')}
+          accessibilityRole="button"
+          style={{
+            flexDirection: stackStats ? 'column' : 'row', gap: spacing.md,
+            alignItems: stackStats ? 'flex-start' : 'center',
+            padding: spacing.lg, borderRadius: radius.lg, backgroundColor: c.primaryTint,
+          }}
+        >
+          {nextArtwork ? (
+            <ThemeArt name={nextArtwork} style={{ width: 60, height: 60, borderRadius: radius.md }} />
+          ) : (
+            <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name={TIMELINE_ICONS[d.nextWin.win.icon] ?? 'heart'} color={c.primary} />
+            </View>
+          )}
+          <View style={{ flex: stackStats ? undefined : 1, gap: spacing.xxs }}>
             <Txt variant="bodyStrong" style={{ color: c.onPrimaryTint }}>
               {fill(app.homeAfter.health, { N: d.nextWin.inDays })}
             </Txt>
-            <Txt variant="caption" style={{ color: c.onPrimaryTint }} numberOfLines={2}>
-              {d.nextWin.win.text}
+            <Txt variant="callout" style={{ color: c.onPrimaryTint }}>
+              {fill(d.nextWin.win.text, { 'money saved': d.savedText })}
+            </Txt>
+            <Txt variant="label" tone="primary">
+              {app.homeAfter.healthButton}
             </Txt>
           </View>
-          <Txt variant="label" tone="primary">
-            {app.homeAfter.healthButton}
-          </Txt>
         </PressableScale>
       ) : null}
 
@@ -301,7 +356,6 @@ function AfterHome({ now }: { now: number }) {
 
 export function Home() {
   const c = useColors();
-  const scheme = useColorScheme();
   const insets = useSafeAreaInsets();
   const now = useNow();
   const afterMode = useApp((s) => s.program.completedAt[7] !== undefined);
@@ -324,13 +378,8 @@ export function Home() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.background }}>
-      <ScrollView contentContainerStyle={{ width: '100%', maxWidth: 640, alignSelf: 'center', padding: spacing.lg, paddingTop: insets.top + spacing.sm, paddingBottom: 120, gap: spacing.lg }}>
-        <Image
-          source={scheme === 'dark' ? require('@/assets/images/logo-dark.png') : require('@/assets/images/logo.png')}
-          style={{ width: 98, height: 24 }}
-          contentFit="contain"
-          accessibilityLabel="LastSip"
-        />
+      <ScrollView contentContainerStyle={{ width: '100%', maxWidth: 640, alignSelf: 'center', padding: spacing.lg, paddingTop: insets.top + spacing.sm, paddingBottom: 120, gap: spacing.md }}>
+        <ThemeWordmark />
         {afterMode ? <AfterHome now={now} /> : <ProgramHome now={now} onDevOpen={devOpen} />}
       </ScrollView>
       <SosButton />

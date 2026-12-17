@@ -99,6 +99,11 @@ export function setState(update: Partial<AppState> | ((s: AppState) => Partial<A
 export function replaceState(next: AppState) {
   if (failure === 'load' || failure === 'clear') return;
   state = next;
+  // Preview appearance before consent without creating a record on disk.
+  if (next.consentAt === undefined) {
+    listeners.forEach((l) => l());
+    return;
+  }
   try {
     storage.save(JSON.stringify(state));
     failure = undefined;
