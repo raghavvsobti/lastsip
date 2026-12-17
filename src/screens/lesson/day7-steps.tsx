@@ -21,7 +21,7 @@ import { useNow } from '@/hooks/use-now';
 import { currentRegion } from '@/config/countries';
 import { Art } from '@/illustrations';
 import { haptics } from '@/lib/haptics';
-import { radius, spacing, useColors } from '@/theme';
+import { spacing, useColors, useTypography } from '@/theme';
 
 import { QuestionCount } from './day0-steps';
 
@@ -200,6 +200,7 @@ export function GetReady({ onNext }: StepProps) {
 
 /** 7.2 Your reasons, one per screen, large text, tap to go on. */
 export function Reasons({ onNext }: StepProps) {
+  const { radius } = useTypography();
   const r = days.day7.reasons;
   const reasons = useApp((s) => s.reasons.filter(Boolean));
   const screens = [r.lead, ...reasons, r.last];
@@ -224,7 +225,7 @@ export function Reasons({ onNext }: StepProps) {
         </View>
         <View style={{ padding: spacing.lg, gap: spacing.sm, backgroundColor: c.hero }}>
           {isReason ? (
-            <Txt variant="label" style={{ color: '#F7C99A' }}>{`${i} / ${reasons.length}`}</Txt>
+            <Txt variant="label" style={{ color: c.onHero }}>{`${i} / ${reasons.length}`}</Txt>
           ) : null}
           <Txt variant={isReason ? 'display' : 'heading'} tone="onHero">
             {screens[i]}

@@ -11,6 +11,7 @@ import { DAY } from '@/logic/time';
 import { LessonRunner } from '@/screens/lesson';
 import { Home } from '@/screens/home';
 import { resetState, setState } from '@/store';
+import { themes, type ThemeId, typography } from '@/theme';
 
 jest.mock('expo-router', () => {
   const React = jest.requireActual('react');
@@ -41,10 +42,16 @@ function finishedProgram(route: 'safe' | 'doctor' = 'safe') {
 
 beforeEach(() => resetState());
 
-describe('Home', () => {
+describe.each(Object.keys(themes) as ThemeId[])('Home in %s', (themeId) => {
+  beforeEach(() => setState({ themeId }));
+
   it('shows Day 0 and its Start button for a new user', async () => {
     setState({ consentAt: T });
     await render(<Home />);
+    expect(screen.getByText(app.brandName)).toHaveStyle({
+      color: themes[themeId].primary,
+      fontFamily: typography[themeId].fonts.headingBold,
+    });
     expect(screen.getByText('Day 0 of 7')).toBeTruthy();
     expect(screen.getByText(app.dayCards[0].title)).toBeTruthy();
     expect(screen.getByText('Start Day 0')).toBeTruthy();
@@ -175,4 +182,15 @@ describe('Tabs and safety screens', () => {
       expect(screen.toJSON()).toBeTruthy();
     }
   });
+});
+
+it('distinguishes the current day from completed days in Pulse', async () => {
+  setState({
+    themeId: 'pulse', consentAt: T - 4 * DAY,
+    program: { completedAt: { 0: T - 3 * DAY, 1: T - DAY }, stepReached: {} },
+  });
+  await render(<Home />);
+  expect(screen.getByText('Day 2 of 7')).toBeTruthy();
+  expect(screen.getByText('1 of 7 done')).toBeTruthy();
+  expect(screen.getByRole('progressbar', { name: '1 of 7 done' })).toBeTruthy();
 });

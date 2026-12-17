@@ -23,7 +23,7 @@ import { haptics } from '@/lib/haptics';
 import { getState, useApp } from '@/store';
 import { actions } from '@/store/actions';
 import { programState } from '@/store/derived';
-import { radius, spacing, useColors } from '@/theme';
+import { spacing, useColors, useTypography } from '@/theme';
 
 import type { StepProps } from './types';
 
@@ -40,11 +40,12 @@ export function QuestionCount({ n, of }: { n: number; of: number }) {
 
 export function Welcome({ onNext }: StepProps) {
   const w = day0.welcome;
+  const { fonts } = useTypography();
   const c = useColors();
   return (
     <StepLayout illustration="welcome" footer={<Button title={w.button} onPress={onNext} />}>
       <Title>{w.title}</Title>
-      <Txt variant="bodyLarge" style={{ fontFamily: 'BricolageGrotesque_500Medium', fontSize: 21, lineHeight: 29 }}>
+      <Txt variant="bodyLarge" style={{ fontFamily: fonts.heading, fontSize: 21, lineHeight: 29 }}>
         {w.body[0]}
       </Txt>
       <Paragraphs lines={w.body.slice(1)} />
@@ -488,6 +489,7 @@ export function NumbersForm({ onNext }: StepProps) {
 
 /** 0.6b Add an emergency contact. Also used from Profile and the Emergency screen. */
 export function ContactForm({ onNext }: StepProps) {
+  const { radius } = useTypography();
   const e = day0.emergencyContact;
   const c = useColors();
   const saved = getState().contact;

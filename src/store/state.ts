@@ -39,6 +39,7 @@ export interface DiaryRecord {
 }
 
 export interface AppState {
+  themeId?: import('@/theme/colors').ThemeId;
   version: 1;
   /** Age check passed and data consent given (0.0a, 0.0b). DOB itself is never stored. */
   consentAt?: number;

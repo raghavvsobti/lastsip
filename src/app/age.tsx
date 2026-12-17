@@ -1,23 +1,24 @@
-import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { BackHandler, useColorScheme, useWindowDimensions, View } from 'react-native';
+import { BackHandler, useWindowDimensions, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Reply } from '@/components/controls';
 import { HeroArt } from '@/components/hero-art';
 import { PickerField } from '@/components/picker-field';
 import { Screen } from '@/components/screen';
-import { Title } from '@/components/text';
+import { Txt } from '@/components/text';
+import { ThemeWordmark } from '@/components/theme-logo';
+import { ThemePicker } from '@/components/theme-picker';
 import { day0 } from '@/content';
 import { pending } from '@/content/app-strings';
 import { isAdult } from '@/logic/audit';
 import { passAgeCheck, resetAgeCheck } from '@/store/age-gate';
-import { radius, spacing, type } from '@/theme';
+import { spacing, useTypography } from '@/theme';
 
 /** 0.0a Age check. The date stays local to this screen and is never persisted. */
 export default function AgeCheck() {
-  const scheme = useColorScheme();
+  const { radius } = useTypography();
   const { height } = useWindowDimensions();
   const [dob, setDob] = useState<Date | null>(null);
   const [state, setState] = useState<'form' | 'invalid' | 'under18'>('form');
@@ -62,12 +63,10 @@ export default function AgeCheck() {
         )
       }
     >
-      <Image
-        source={scheme === 'dark' ? require('@/assets/images/logo-dark.png') : require('@/assets/images/logo.png')}
-        style={{ width: 131, height: 32, alignSelf: 'center' }}
-        contentFit="contain"
-        accessibilityLabel="LastSip"
-      />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: spacing.xs }}>
+        <ThemeWordmark />
+        {state !== 'under18' ? <ThemePicker compact /> : null}
+      </View>
       <View style={{ borderRadius: radius.xl, borderCurve: 'continuous', overflow: 'hidden' }}>
         <HeroArt height={Math.min(260, Math.round(height * 0.29))} />
       </View>
@@ -75,7 +74,7 @@ export default function AgeCheck() {
         <Reply text={ageCheck.underAgeReply} />
       ) : (
         <>
-          <Title style={type.display}>{ageCheck.title}</Title>
+          <Txt variant="display" accessibilityRole="header">{ageCheck.title}</Txt>
           <PickerField
             label={ageCheck.field}
             mode="date"

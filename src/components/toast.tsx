@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
-import { radius, shadows, spacing, useColors } from '@/theme';
+import { shadows, spacing, useColors, useTypography } from '@/theme';
 
 import { Txt } from './text';
 
@@ -17,6 +17,7 @@ export function useToast(ms = 2500) {
 }
 
 function Toast({ text }: { text: string }) {
+  const { radius } = useTypography();
   const c = useColors();
   return (
     <View pointerEvents="none" style={{ position: 'absolute', left: spacing.lg, right: spacing.lg, bottom: 96, alignItems: 'center' }}>

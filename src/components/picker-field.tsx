@@ -4,7 +4,7 @@ import { Modal, Pressable, View } from 'react-native';
 
 import { day0 } from '@/content';
 import { haptics } from '@/lib/haptics';
-import { radius, shadows, spacing, useColors } from '@/theme';
+import { isDarkTheme, shadows, spacing, useColors, useThemeId, useTypography } from '@/theme';
 
 import { Button } from './button';
 import { Icon, type IconName } from './icon';
@@ -35,7 +35,9 @@ export function PickerField({
   icon?: IconName;
   placeholder?: string;
 }) {
+  const { radius } = useTypography();
   const c = useColors();
+  const dark = isDarkTheme(useThemeId());
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<Date>(value ?? new Date(1990, 0, 1, 19, 0));
   const ios = process.env.EXPO_OS === 'ios';
@@ -91,7 +93,7 @@ export function PickerField({
           <View style={{ backgroundColor: c.surface, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.md, boxShadow: shadows.raised }}>
             <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: c.surfaceSunk }} />
             <Txt variant="heading">{label}</Txt>
-            <DateTimePicker value={draft} mode={mode} display="spinner" maximumDate={maximumDate} onChange={(_, d) => d && setDraft(d)} />
+            <DateTimePicker value={draft} mode={mode} display="spinner" textColor={c.text} themeVariant={dark ? 'dark' : 'light'} maximumDate={maximumDate} onChange={(_, d) => d && setDraft(d)} />
             <Button
               title={day0.auditC.button}
               onPress={() => {

@@ -3,13 +3,14 @@ import { PanResponder, View } from 'react-native';
 import Svg, { Line, Path } from 'react-native-svg';
 
 import { pending } from '@/content/app-strings';
-import { radius, shadows, useColors } from '@/theme';
+import { shadows, useColors, useTypography } from '@/theme';
 
 /**
  * Finger signature for 7.4. Reports the drawn path as an SVG path string.
  * To clear it, remount it with a new `key`.
  */
 export function SignaturePad({ onChange }: { onChange: (path: string) => void }) {
+  const { radius } = useTypography();
   const c = useColors();
   const [path, setPath] = useState('');
   const [responder] = useState(() => {

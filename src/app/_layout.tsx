@@ -1,21 +1,15 @@
-import { BricolageGrotesque_500Medium } from '@expo-google-fonts/bricolage-grotesque/500Medium';
-import { BricolageGrotesque_600SemiBold } from '@expo-google-fonts/bricolage-grotesque/600SemiBold';
-import { Figtree_400Regular } from '@expo-google-fonts/figtree/400Regular';
-import { Figtree_500Medium } from '@expo-google-fonts/figtree/500Medium';
-import { Figtree_600SemiBold } from '@expo-google-fonts/figtree/600SemiBold';
-import { Figtree_700Bold } from '@expo-google-fonts/figtree/700Bold';
 import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { Text, useColorScheme, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { pending } from '@/content/app-strings';
 import { NotificationBridge } from '@/services/notification-bridge';
 import { retryStorage, useApp, useStorageFailure } from '@/store';
-import { palette, spacing } from '@/theme';
+import { isDarkTheme, spacing, themeFonts, useColors, useThemeId } from '@/theme';
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 // Never leave the user on the splash screen: hide it after 5 s whatever happens.
@@ -23,30 +17,25 @@ setTimeout(() => void SplashScreen.hideAsync().catch(() => undefined), 5000);
 
 /** Shown if a screen fails to draw, instead of a frozen splash screen. */
 export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Promise<void> }) {
+  const p = useColors();
   useEffect(() => {
     void SplashScreen.hideAsync().catch(() => undefined);
   }, []);
   return (
-    <View style={{ flex: 1, justifyContent: 'center', padding: spacing.lg, gap: spacing.md, backgroundColor: palette.light.background }}>
-      <Text style={{ fontSize: 20, fontWeight: '600', color: palette.light.text }}>Something went wrong</Text>
-      <Text selectable style={{ fontSize: 13, color: palette.light.text }}>{String(error?.message ?? error)}</Text>
+    <View style={{ flex: 1, justifyContent: 'center', padding: spacing.lg, gap: spacing.md, backgroundColor: p.background }}>
+      <Text style={{ fontSize: 20, fontWeight: '600', color: p.text }}>Something went wrong</Text>
+      <Text selectable style={{ fontSize: 13, color: p.text }}>{String(error?.message ?? error)}</Text>
       <Button title="Try again" onPress={() => void retry()} />
     </View>
   );
 }
 
 export default function RootLayout() {
-  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
+  const scheme = isDarkTheme(useThemeId()) ? 'dark' : 'light';
   const consented = useApp((s) => s.consentAt !== undefined);
   const failure = useStorageFailure();
-  const [loaded, error] = useFonts({
-    BricolageGrotesque_500Medium,
-    BricolageGrotesque_600SemiBold,
-    Figtree_400Regular,
-    Figtree_500Medium,
-    Figtree_600SemiBold,
-    Figtree_700Bold,
-  });
+  const [loaded, error] = useFonts(themeFonts);
+  const p = useColors();
 
   useEffect(() => {
     if (loaded || error) void SplashScreen.hideAsync().catch(() => undefined);
@@ -55,7 +44,7 @@ export default function RootLayout() {
   if (!loaded && !error) return null;
 
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
-  const p = palette[scheme];
+
   const retry = <Button title={pending.video.retry} icon="alert" onPress={retryStorage} />;
   if (failure === 'load' || failure === 'clear') {
     return (

@@ -4,6 +4,8 @@
  */
 import { table } from './source';
 
+export const brandName = 'LastSip';
+
 export const tabs = {
   home: 'Home',
   progress: 'Progress',

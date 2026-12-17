@@ -15,10 +15,11 @@ import { useNow } from '@/hooks/use-now';
 import { fill } from '@/logic/copy';
 import { coachService, dueCoachMessages } from '@/services/coach';
 import { useApp } from '@/store';
-import { radius, spacing, useColors } from '@/theme';
+import { spacing, useColors, useTypography } from '@/theme';
 
 /** Coach chat. Messages stay on the device until a coach backend is connected (see services/coach.ts). */
 export default function CoachChat() {
+  const { radius } = useTypography();
   const c = useColors();
   const insets = useSafeAreaInsets();
   const C = support.coach.chat;

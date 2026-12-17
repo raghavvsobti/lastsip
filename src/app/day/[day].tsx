@@ -15,7 +15,7 @@ import { StepTrack } from '@/screens/lesson/step-track';
 import { activeSteps, resumeIndex, type StepType } from '@/screens/lesson/steps';
 import { useApp } from '@/store';
 import { dayLine, programState } from '@/store/derived';
-import { radius, spacing, useColors } from '@/theme';
+import { spacing, useColors, useTypography } from '@/theme';
 
 const icons: Record<StepType, IconName> = {
   video: 'play', read: 'leaf', quiz: 'bulb', writeIn: 'pen', facts: 'star', complete: 'award',
@@ -30,6 +30,7 @@ export default function LessonList() {
 }
 
 function DayOverview({ day }: { day: ProgramDay }) {
+  const { radius } = useTypography();
   const c = useColors();
   const now = useNow();
   const redo = useApp((s) => s.slipRedo);

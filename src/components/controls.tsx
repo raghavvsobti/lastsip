@@ -2,7 +2,7 @@ import { useState, type ComponentRef, type Ref } from 'react';
 import { Pressable, TextInput, View, type TextInputProps } from 'react-native';
 
 import { haptics } from '@/lib/haptics';
-import { radius, shadows, spacing, type, useColors } from '@/theme';
+import { shadows, spacing, useColors, useTypography } from '@/theme';
 
 import { Icon } from './icon';
 import { PressableScale } from './pressable-scale';
@@ -24,8 +24,9 @@ export function Choice({
   multi?: boolean;
   hint?: string;
 }) {
+  const { radius } = useTypography();
   const c = useColors();
-  const accent = tone === 'correct' ? c.win : c.primary;
+  const accent = tone === 'correct' ? c.winIcon : c.primary;
   return (
     <PressableScale
       onPress={() => {
@@ -86,6 +87,7 @@ export function Choice({
 
 /** Wrapping chips for multi-select (triggers, slip causes, plans). */
 export function Chips({ options, selected, onToggle }: { options: readonly string[]; selected: readonly string[]; onToggle: (o: string) => void }) {
+  const { radius } = useTypography();
   const c = useColors();
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
@@ -131,6 +133,7 @@ export function Chips({ options, selected, onToggle }: { options: readonly strin
  * chosen one fills teal with a check, press scales, one selection haptic.
  */
 export function Segmented<T extends string>({ options, value, onChange }: { options: readonly { id: T; label: string }[]; value: T | null; onChange: (v: T) => void }) {
+  const { radius } = useTypography();
   const c = useColors();
   return (
     <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: spacing.sm }}>
@@ -218,6 +221,7 @@ export function Field({
   prefix,
   ...props
 }: TextInputProps & { label?: string; helper?: string; note?: string | null; prefix?: string; ref?: Ref<InputRef> }) {
+  const { radius, type } = useTypography();
   const c = useColors();
   const [focused, setFocused] = useState(false);
   return (
@@ -250,7 +254,7 @@ export function Field({
           placeholderTextColor={c.textMuted}
           accessibilityLabel={label ?? props.placeholder}
           accessibilityHint={helper}
-          selectionColor={c.primary}
+          selectionColor={process.env.EXPO_OS === 'android' ? c.primaryTint : c.primary}
           cursorColor={c.primary}
           {...props}
           onFocus={(e) => {
@@ -288,6 +292,7 @@ export function Field({
 }
 
 function StepButton({ icon, onPress }: { icon: 'plus' | 'minus'; onPress: () => void }) {
+  const { radius } = useTypography();
   const c = useColors();
   return (
     <PressableScale
@@ -303,6 +308,7 @@ function StepButton({ icon, onPress }: { icon: 'plus' | 'minus'; onPress: () => 
 
 /** Whole-number stepper with large +/- targets and a typed value in the middle. */
 export function Stepper({ label, helper, value, onChange, min = 0, max = 300, step = 1 }: { label: string; helper?: string; value: number; onChange: (v: number) => void; min?: number; max?: number; step?: number }) {
+  const { radius, type } = useTypography();
   const c = useColors();
   const set = (v: number) => {
     const next = Math.max(min, Math.min(max, v));
@@ -351,13 +357,14 @@ export function ProgressBar({ value, tone = 'win', label, height = 8 }: { value:
       accessibilityValue={{ min: 0, max: 100, now: Math.round(pct * 100) }}
       style={{ height, borderRadius: height / 2, backgroundColor: c.surfaceSunk, overflow: 'hidden' }}
     >
-      <View style={{ width: `${pct * 100}%`, height: '100%', borderRadius: height / 2, backgroundColor: tone === 'win' ? c.win : c.primary }} />
+      <View style={{ width: `${pct * 100}%`, height: '100%', borderRadius: height / 2, backgroundColor: tone === 'win' ? c.winIcon : c.primary }} />
     </View>
   );
 }
 
 /** Reply shown after an answer or a save. */
 export function Reply({ text, tone = 'tint' }: { text: string; tone?: 'tint' | 'win' | 'sos' }) {
+  const { radius } = useTypography();
   const c = useColors();
   const bg = { tint: c.primaryTint, win: c.winSoft, sos: c.sosSoft }[tone];
   const fg = { tint: c.onPrimaryTint, win: c.onWinSoft, sos: c.onSosSoft }[tone];

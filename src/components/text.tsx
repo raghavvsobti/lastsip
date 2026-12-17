@@ -1,8 +1,8 @@
 import { Text, type TextProps } from 'react-native';
 
-import { type, useColors } from '@/theme';
+import { useColors, useTypography } from '@/theme';
 
-type Variant = keyof typeof type;
+type Variant = import('@/theme').TextVariant;
 type Tone = 'default' | 'soft' | 'muted' | 'primary' | 'onPrimary' | 'win' | 'sos' | 'onSos' | 'onHero';
 
 export function Txt({
@@ -11,6 +11,7 @@ export function Txt({
   style,
   ...props
 }: TextProps & { variant?: Variant; tone?: Tone }) {
+  const { type } = useTypography();
   const c = useColors();
   const color = {
     default: c.text,

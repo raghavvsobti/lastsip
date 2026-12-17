@@ -29,7 +29,7 @@ export default function Emergency() {
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
   return (
     <View style={{ flex: 1, backgroundColor: c.surface }}>
-      <View style={{ backgroundColor: c.sos, paddingTop: insets.top, paddingHorizontal: spacing.lg }}>
+      <View style={{ backgroundColor: c.sos, marginTop: insets.top, paddingHorizontal: spacing.lg }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <Icon name="alert" color={c.onSos} size={28} strokeWidth={2} />
           <Pressable onPress={close} accessibilityRole="button" accessibilityLabel={pending.a11y.close} hitSlop={8} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>

@@ -2,13 +2,14 @@
 import { Tabs } from 'expo-router';
 
 import { app } from '@/content';
-import { fonts, useColors } from '@/theme';
+import { useColors, useTypography } from '@/theme';
 
 import { Icon, type IconName } from './icon';
 
 const ICONS: Record<string, IconName> = { index: 'home', progress: 'award', community: 'message', tools: 'sos', profile: 'user' };
 
 export function AppTabs() {
+  const { fonts } = useTypography();
   const c = useColors();
   return (
     <Tabs

@@ -1,7 +1,7 @@
 import { Children, Fragment, type ReactNode } from 'react';
 import { View } from 'react-native';
 
-import { radius, shadows, spacing, useColors } from '@/theme';
+import { shadows, spacing, useColors, useTypography } from '@/theme';
 
 import { Txt } from './text';
 
@@ -10,6 +10,7 @@ import { Txt } from './text';
  * surface separated by hairlines. Replaces stacks of same-size cards.
  */
 export function Group({ title, children, footer }: { title?: string; children: ReactNode; footer?: string }) {
+  const { radius } = useTypography();
   const c = useColors();
   const items = Children.toArray(children).filter(Boolean);
   return (

@@ -1,12 +1,13 @@
 // Use a browser picker so web design reviews can follow the same onboarding flow.
 import { View } from 'react-native';
 
-import { radius, spacing, useColors } from '@/theme';
+import { spacing, useColors, useTypography } from '@/theme';
 
 import { Icon, type IconName } from './icon';
 import { Txt } from './text';
 
 export function PickerField({ label, helper, mode, value, display, icon, placeholder, onChange, maximumDate }: { label: string; helper?: string; mode: 'date' | 'time'; value: Date | null; display: string; onChange: (d: Date) => void; maximumDate?: Date; icon?: IconName; placeholder?: string }) {
+  const { radius } = useTypography();
   const c = useColors();
   const two = (n: number) => String(n).padStart(2, '0');
   const dateString = (d: Date) => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
