@@ -43,6 +43,15 @@ for r in $ROUTES; do
   adb shell input keyevent KEYCODE_BACK; sleep 1
 done
 
+# Random taps, swipes and typing inside the app (fixed seeds, so a failure can be replayed).
+for seed in 11 22 33; do
+  adb shell am start -W -a android.intent.action.VIEW -d "lastsip://" $PKG >/dev/null 2>&1; sleep 3
+  adb shell monkey -p $PKG -s $seed --throttle 250 --pct-syskeys 0 --pct-appswitch 0 --pct-anyevent 0 --ignore-security-exceptions 600 > "smoke/monkey-$seed.txt" 2>&1
+  sleep 3
+  if grep -q "CRASH\|// Monkey aborted" "smoke/monkey-$seed.txt"; then echo "::error::Monkey seed $seed: crash"; grep -A15 "CRASH" "smoke/monkey-$seed.txt" | head -30; fail=1; fi
+  check "monkey-$seed"
+done
+
 adb logcat -d > smoke/logcat-full.txt
 grep -E "ReactNativeJS|AndroidRuntime|FATAL|JavascriptException" smoke/logcat-full.txt > smoke/logcat-app.txt || true
 if grep -qE "AndroidRuntime: FATAL|JavascriptException| E ReactNativeJS" smoke/logcat-app.txt; then

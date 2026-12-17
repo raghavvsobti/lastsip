@@ -70,3 +70,10 @@ export const money = (amount: number) => {
   const r = currentRegion();
   return formatMoney(amount, r.currency, r.locale);
 };
+
+/** The Today card line, with the "fresh start" variant on a redo after a slip or with a pregnancy flag. */
+export function dayLine(card: { line: string; freshStartLine?: string }, s: AppState): string {
+  if (!card.freshStartLine) return card.line;
+  const input = safetyInputOf(s);
+  return s.slipRedo || (input !== undefined && pregnancyFlag(input) !== 'none') ? card.freshStartLine : card.line;
+}

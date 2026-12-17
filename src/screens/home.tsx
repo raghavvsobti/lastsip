@@ -26,7 +26,7 @@ import { dayStatus, timeUntil, type ProgramDay, type ProgramState } from '@/logi
 import { DAY, localDateKey, parseClock } from '@/logic/time';
 import { pendingMilestones } from '@/logic/timeline';
 import { getState, useApp } from '@/store';
-import { derive } from '@/store/derived';
+import { dayLine, derive } from '@/store/derived';
 import { devActions } from '@/store/dev-actions';
 import { radius, shadows, spacing, useColors } from '@/theme';
 
@@ -144,14 +144,14 @@ function ProgramHome({ now, onDevOpen }: { now: number; onDevOpen: (d: ProgramDa
       {day > 0 ? <DayStrip current={day} program={d.program} now={now} onDevOpen={onDevOpen} /> : null}
 
       <Animated.View entering={FadeIn.duration(320)} style={{ backgroundColor: c.surface, borderRadius: radius.xl, borderCurve: 'continuous', overflow: 'hidden', boxShadow: shadows.raised }}>
-        <PressableScale scaleTo={0.99} onPress={() => router.push(`/day/${day}`)} accessibilityRole="button" accessibilityLabel={`${card.title}. ${card.line} ${fill(app.homeProgram.todayMeta, { steps: activeSteps(day).length, minutes: dayMinutes(day) })}`}>
+        <PressableScale scaleTo={0.99} onPress={() => router.push(`/day/${day}`)} accessibilityRole="button" accessibilityLabel={`${card.title}. ${dayLine(card, s)} ${fill(app.homeProgram.todayMeta, { steps: activeSteps(day).length, minutes: dayMinutes(day) })}`}>
           {day === 0 ? <HeroArt height={180} /> : <Art name={DAY_ART[day]} />}
           <View style={{ padding: spacing.lg, paddingBottom: spacing.sm, gap: spacing.xs }}>
             <Txt variant="title" style={{ fontSize: 26, lineHeight: 31 }}>
               {card.title}
             </Txt>
             <Txt variant="body" tone="soft">
-              {card.line}
+              {dayLine(card, s)}
             </Txt>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
               <Icon name="clock" size={16} color={c.textMuted} />

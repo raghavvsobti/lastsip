@@ -25,11 +25,17 @@ export const homeProgram = {
 } as const;
 
 /** Day titles and lines for the Today card ("Home, Days 0 to 7" table). */
-export const dayCards = table('App tabs and SOS > Home tab > Home, Days 0 to 7').map((r) => ({
-  day: Number(r['Day']),
-  title: r['Day title'],
-  line: r['Day line'],
-}));
+export const dayCards = table('App tabs and SOS > Home tab > Home, Days 0 to 7').map((r) => {
+  // A cell can carry a variant note: 'Line. (On a redo after a slip, or with the pregnancy flag: "Other line.")'
+  const m = /^(.*?)\s*\(On a redo after a slip, or with the pregnancy flag: "([^"]+)"\)\s*$/.exec(r['Day line']);
+  return {
+    day: Number(r['Day']),
+    title: r['Day title'],
+    line: m ? m[1] : r['Day line'],
+    /** Used on a redo after a slip or with a pregnancy flag. */
+    freshStartLine: m ? m[2] : undefined,
+  };
+});
 
 export const lessonList = {
   progress: '[done] of [total] done',

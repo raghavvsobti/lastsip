@@ -14,7 +14,7 @@ import { dayStatus, PROGRAM_DAYS, type ProgramDay } from '@/logic/program';
 import { StepTrack } from '@/screens/lesson/step-track';
 import { activeSteps, resumeIndex, type StepType } from '@/screens/lesson/steps';
 import { useApp } from '@/store';
-import { programState } from '@/store/derived';
+import { dayLine, programState } from '@/store/derived';
 import { radius, spacing, useColors } from '@/theme';
 
 const icons: Record<StepType, IconName> = {
@@ -36,6 +36,7 @@ function DayOverview({ day }: { day: ProgramDay }) {
   const reached = useApp((s) => resumeIndex(day, s.program.stepReached[day], s.slipRedo));
   const status = useApp((s) => dayStatus(day, programState(s), now));
   const card = app.dayCards.find((d) => d.day === day)!;
+  const line = useApp((s) => dayLine(card, s));
   const steps = activeSteps(day, redo);
   const doneCount = status.kind === 'done' ? steps.length : reached;
   const L = app.lessonList;
@@ -52,7 +53,7 @@ function DayOverview({ day }: { day: ProgramDay }) {
     >
       <View style={{ gap: spacing.xs }}>
         <Title>{card.title}</Title>
-        <Txt variant="body" tone="soft">{card.line}</Txt>
+        <Txt variant="body" tone="soft">{line}</Txt>
       </View>
       <Card style={{ backgroundColor: c.hero, gap: spacing.md, padding: spacing.lg }}>
         <Txt variant="heading" tone="onHero">{fill(L.progress, { done: doneCount, total: steps.length })}</Txt>
