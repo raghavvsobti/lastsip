@@ -60,15 +60,18 @@ done
 # expected result, not an error). Now finish the course with the smoke-only dev link and open them for real.
 adb shell "am start -W -a android.intent.action.VIEW -d 'lastsip://dev?free=7' $PKG" >/dev/null 2>&1
 sleep 6
-check "after-day7-home"
-for t in Progress Tools; do
-  if ! grep -q "text=\"$t\"" smoke/ui.xml; then echo "::error::Tab $t is missing after Day 7"; fail=1; fi
-done
+sleep 2
+check "after-day7-home"  # usually a milestone modal over Home; the tab bar is checked on /tools below
 for r in /progress /tools day/1 lesson/1 badges timeline milestone?day=7 milestone?day=60; do
   path="${r#/}"
   adb shell "am start -W -a android.intent.action.VIEW -d 'lastsip://$path' $PKG" >/dev/null 2>&1
   sleep 5
   check "after7-$r"
+  if [ "$r" = "/tools" ]; then
+    for t in Progress Tools; do
+      if ! grep -q "text=\"$t\"" smoke/ui.xml; then echo "::error::Tab $t is missing after Day 7"; fail=1; fi
+    done
+  fi
   adb shell input keyevent KEYCODE_BACK; sleep 1
 done
 
