@@ -1,6 +1,7 @@
 /**
- * Progress and Tools tabs show only after Day 7 is complete, and the course (Home cards, day and
- * lesson routes) disappears then. A slip redo of Day 6 and 7 opens the course again.
+ * Progress and Tools tabs show only after Day 7 has been completed, and the course (Home cards, day and
+ * lesson routes) disappears then, for good. A slip redo of Day 6 and 7 never hides the tabs or brings the
+ * course back on Home; Days 6 and 7 open only from the slip flow while the redo is active.
  */
 import { render, screen } from '@testing-library/react-native';
 import DayRoute from '@/app/day/[day]';
@@ -63,7 +64,7 @@ const afterDay7 = () =>
   setState({
     ...BASE,
     freeSince: T0 - 5 * DAY,
-    program: { completedAt: Object.fromEntries([0, 1, 2, 3, 4, 5, 6, 7].map((d) => [d, T0 - 20 * DAY + d * DAY])), stepReached: {} },
+    program: { completedAt: Object.fromEntries([0, 1, 2, 3, 4, 5, 6, 7].map((d) => [d, T0 - 20 * DAY + d * DAY])), stepReached: {}, courseFinishedAt: T0 - 13 * DAY },
   });
 
 const tabDisabled = (name: string) => screen.getByTestId(`tab-${name}`).props.accessibilityState.disabled as boolean;
@@ -127,7 +128,7 @@ describe('course routes', () => {
     expect(screen.queryByText(`lesson-runner-${d}`)).toBeNull();
   });
 
-  it('still open Day 6 and Day 7 on a slip redo', async () => {
+  it('open Day 6 and Day 7 only while a slip redo is active', async () => {
     afterDay7();
     actions.redoDays6And7();
     for (const d of ['6', '7']) {
@@ -136,6 +137,27 @@ describe('course routes', () => {
       expect(screen.getByText(`lesson-runner-${d}`)).toBeTruthy();
     }
     expect(mockRedirects).toEqual([]);
+  });
+
+  it.each(['0', '1', '5'])('still redirect Day %s to Home during a slip redo', async (d) => {
+    afterDay7();
+    actions.redoDays6And7();
+    mockDay = d;
+    await render(<DayRoute />);
+    await render(<LessonRoute />);
+    expect(mockRedirects).toEqual(['/', '/']);
+  });
+
+  it('redirect Day 6 and Day 7 again once the redo is finished', async () => {
+    afterDay7();
+    actions.redoDays6And7();
+    actions.completeDay(6);
+    actions.completeDay(7);
+    for (const d of ['6', '7']) {
+      mockDay = d;
+      await render(<LessonRoute />);
+    }
+    expect(mockRedirects).toEqual(['/', '/']);
   });
 });
 
@@ -156,11 +178,32 @@ describe('Home', () => {
     expect(screen.getByText(app.homeAfter.checkInButton)).toBeTruthy();
   });
 
-  it('brings the course back during a slip redo', async () => {
+  it('keeps the after-Day-7 Home during a slip redo, with a Day 6 card and no course strip', async () => {
     afterDay7();
     actions.redoDays6And7();
     await render(<Home />);
+    expect(screen.getByText(app.homeAfter.checkInButton)).toBeTruthy();
     expect(screen.getByText(fill(app.homeProgram.start, { N: 6 }))).toBeTruthy();
+    expect(screen.queryAllByRole('button', { name: /^Day \d/ })).toHaveLength(0);
+  });
+});
+
+describe('tabs through a slip redo', () => {
+  it('Progress and Tools stay visible and open', async () => {
+    afterDay7();
+    actions.redoDays6And7();
+    await render(<AppTabs />);
+    for (const name of ['index', 'progress', 'community', 'tools', 'profile']) expect(tabDisabled(name)).toBe(false);
+    await render(<ProgressTab />);
+    await render(<ToolsTab />);
+    expect(mockRedirects).toEqual([]);
+  });
+
+  it('Profile does not bring the Tools list back', async () => {
+    afterDay7();
+    actions.redoDays6And7();
+    await render(<ProfileTab />);
+    expect(screen.queryByText(after.tools.title)).toBeNull();
   });
 });
 

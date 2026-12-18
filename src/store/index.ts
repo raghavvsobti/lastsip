@@ -5,6 +5,7 @@
 import { useSyncExternalStore } from 'react';
 
 import { cleanRequests } from '@/logic/community-signup';
+import { courseFinishedAtFor } from '@/logic/course';
 import { emptyAnswers } from '@/logic/safety';
 
 import { resetAgeCheck } from './age-gate';
@@ -72,6 +73,7 @@ function hydrate(): AppState {
       program: {
         ...parsed.program,
         completedAt: parsed.program?.completedAt ?? {},
+        courseFinishedAt: courseFinishedAtFor({ courseFinishedAt: parsed.program?.courseFinishedAt, completedAt: parsed.program?.completedAt }, Number.isFinite(parsed.freeSince) ? parsed.freeSince : undefined),
         stepReached: parsed.program?.stepReached ?? {},
         devOpened: list(parsed.program?.devOpened),
       },
@@ -157,7 +159,10 @@ export function getState(): AppState {
 export function setState(update: Partial<AppState> | ((s: AppState) => Partial<AppState>)) {
   if (failure === 'load' || failure === 'clear') return;
   const patch = typeof update === 'function' ? update(state) : update;
-  replaceState({ ...state, ...patch });
+  const next = { ...state, ...patch };
+  // Once Day 7 is complete the course stays finished, whatever later changes completedAt.
+  const finished = courseFinishedAtFor(next.program, undefined);
+  replaceState(finished !== next.program.courseFinishedAt ? { ...next, program: { ...next.program, courseFinishedAt: finished } } : next);
 }
 
 /** Replaces the whole state (developer tools). */

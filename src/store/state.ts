@@ -325,6 +325,8 @@ export interface AppState extends ExerciseData, V3Hooks {
     /** Step index reached inside an unfinished day ("Keep going"). */
     stepReached: Partial<Record<ProgramDay, number>>;
     day6ReopenedAt?: number;
+    /** Set the first time Day 7 completes, never cleared (a slip redo does not undo it). */
+    courseFinishedAt?: number;
     /** Developer shortcut only (EXPO_PUBLIC_DEV_TOOLS). */
     devOpened?: ProgramDay[];
   };

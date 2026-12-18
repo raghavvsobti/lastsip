@@ -35,7 +35,7 @@ const invites = [
 export default function JoinGroup() {
   const L = pending.community;
   const W = support.whatsapp;
-  const open = useApp((s) => groupsOpen(s.program.completedAt));
+  const open = useApp((s) => groupsOpen(s.program));
   const savedName = useApp((s) => s.firstName);
   const startedAt = useApp((s) => s.consentAt);
   const [name, setName] = useState(savedName ?? '');

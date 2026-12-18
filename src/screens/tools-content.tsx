@@ -8,6 +8,7 @@ import { Row } from '@/components/row';
 import { Txt } from '@/components/text';
 import { after, days, exercises, later, personal } from '@/content';
 import { useNow } from '@/hooks/use-now';
+import { courseFinished } from '@/logic/course';
 import { myPlanFromEvening, unlockedOngoing } from '@/logic/exercises';
 import { ONGOING_COPY, ONGOING_ICONS } from '@/screens/ongoing';
 import { toolCardsSeen } from '@/logic/tool-cards';
@@ -27,7 +28,7 @@ export function ToolsContent() {
   const seen = useApp((s) => toolCardsSeen(s));
   const signed = useApp((s) => s.promise?.signedAt !== undefined);
   const now = useNow(60_000);
-  const afterDay7 = useApp((s) => s.program.completedAt[7] !== undefined);
+  const afterDay7 = useApp((s) => courseFinished(s.program));
   const monthlyShown = useApp((s) => Object.keys(s.monthlyShown ?? {}).length > 0);
   const open = useApp((s) => unlockedOngoing({ day7DoneAt: s.program.completedAt[7], now, slipsAt: s.slips.map((x) => x.at), sleepResetStarted: s.sleepReset !== undefined }));
   return (

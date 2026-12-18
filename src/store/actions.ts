@@ -206,7 +206,7 @@ export const actions = {
     setState((s) =>
       s.program.completedAt[day] !== undefined
         ? {}
-        : { program: { ...s.program, completedAt: { ...s.program.completedAt, [day]: Date.now() }, stepReached: { ...s.program.stepReached, [day]: 0 } }, ...(day === 7 ? { slipRedo: false } : {}) },
+        : { program: { ...s.program, completedAt: { ...s.program.completedAt, [day]: Date.now() }, stepReached: { ...s.program.stepReached, [day]: 0 }, ...(day === 7 ? { courseFinishedAt: s.program.courseFinishedAt ?? Date.now() } : {}) }, ...(day === 7 ? { slipRedo: false } : {}) },
     );
   },
   /** 7.4 (and 7.4a "Make it 30 days"). `extra` holds the edited lines, the slip plan and the length. */

@@ -90,3 +90,24 @@ describe('mapping helpers', () => {
     expect(migrateDoctorPlan(undefined, undefined)).toEqual({});
   });
 });
+
+describe('courseFinishedAt (once Day 7 is done, it stays done)', () => {
+  it('is unset for an old save that has not finished Day 7', () => {
+    expect(loadSave(OLD_SAVE).program.courseFinishedAt).toBeUndefined();
+  });
+
+  it('is set from completedAt[7] for an old save that finished Day 7', () => {
+    const s = loadSave({ ...OLD_SAVE, program: { completedAt: { 0: 1, 6: 2, 7: 3 } } });
+    expect(s.program.courseFinishedAt).toBe(3);
+  });
+
+  it('is set from freeSince for an old save mid-redo (Day 7 cleared, counter running)', () => {
+    const s = loadSave({ ...OLD_SAVE, freeSince: 50, program: { completedAt: { 0: 1 }, day6ReopenedAt: 60 }, slipRedo: true });
+    expect(s.program.courseFinishedAt).toBe(50);
+  });
+
+  it('keeps a stored value', () => {
+    const s = loadSave({ ...OLD_SAVE, freeSince: 50, program: { completedAt: { 0: 1 }, courseFinishedAt: 7 } });
+    expect(s.program.courseFinishedAt).toBe(7);
+  });
+});

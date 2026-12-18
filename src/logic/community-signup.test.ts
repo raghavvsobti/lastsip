@@ -20,8 +20,8 @@ it('builds a record with only the allowed fields and no health answers', () => {
 
 it('opens groups only when Day 7 is complete', () => {
   expect(groupsOpen(undefined)).toBe(false);
-  expect(groupsOpen({ 6: 1 })).toBe(false);
-  expect(groupsOpen({ 7: 1 })).toBe(true);
+  expect(groupsOpen({})).toBe(false);
+  expect(groupsOpen({ courseFinishedAt: 1 })).toBe(true);
 });
 
 it('cleans old and damaged lists and finds unsynced records', () => {

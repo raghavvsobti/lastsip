@@ -122,3 +122,22 @@ describe('Home "Keep it" and 7.3b', () => {
     expect(getState().pourAway?.noneAtHome).toBe(true);
   });
 });
+
+it('completing Day 7 stores courseFinishedAt once and a slip redo never clears it', () => {
+  jest.isolateModules(() => {
+    const store = jest.requireActual<typeof import('./index')>('./index');
+    const { actions } = jest.requireActual<typeof import('./actions')>('./actions');
+    store.setState({ consentAt: 5, program: { completedAt: { 0: 1, 1: 2, 2: 3, 3: 4, 4: 5, 5: 6, 6: 7 }, stepReached: {} } });
+    expect(store.getState().program.courseFinishedAt).toBeUndefined();
+    actions.completeDay(7);
+    const at = store.getState().program.courseFinishedAt;
+    expect(at).toBeDefined();
+    actions.redoDays6And7();
+    expect(store.getState().program.completedAt[7]).toBeUndefined();
+    expect(store.getState().slipRedo).toBe(true);
+    expect(store.getState().program.courseFinishedAt).toBe(at);
+    actions.completeDay(6);
+    actions.completeDay(7);
+    expect(store.getState().program.courseFinishedAt).toBe(at);
+  });
+});

@@ -11,7 +11,7 @@ import { app, exercises } from '@/content';
 import { diaryLabel, pending } from '@/content/app-strings';
 import { useNow } from '@/hooks/use-now';
 import { fill } from '@/logic/copy';
-import { courseFinished } from '@/logic/course';
+import { courseRouteOpen } from '@/logic/course';
 import { dayStatus, PROGRAM_DAYS, type ProgramDay } from '@/logic/program';
 import { StepTrack } from '@/screens/lesson/step-track';
 import { lessonContext } from '@/screens/lesson/context';
@@ -36,8 +36,8 @@ function typeLabel(type: StepType): string {
 export default function LessonList() {
   const { day: raw } = useLocalSearchParams<{ day: string }>();
   const day = PROGRAM_DAYS.find((d) => String(d) === raw);
-  // After Day 7 the course is not visible. Decided once on entry; a slip redo clears Day 7, so it still opens.
-  const [closed] = useState(() => courseFinished(getState().program));
+  // After Day 7 the course is gone for good. Only Days 6 and 7 open, and only during a slip redo. Decided once on entry.
+  const [closed] = useState(() => day === undefined || !courseRouteOpen(getState().program, day, getState().slipRedo));
   if (day === undefined || closed) return <Redirect href="/" />;
   return <DayOverview day={day} />;
 }

@@ -2,6 +2,7 @@
 import { currentRegion } from '@/config/countries';
 import { after, days, generated } from '@/content';
 import { drinksNotTakenOnDrinkDays, formatMoney, moneySavedV3 } from '@/logic/money';
+import { courseFinished } from '@/logic/course';
 import { devToolsEnabled } from '@/logic/dev-unlock';
 import { daysBetween } from '@/logic/day7';
 import { taperActive, type VideoContext } from '@/logic/videos';
@@ -83,7 +84,7 @@ export function derive(s: AppState, now: number) {
     region,
     current: currentDay(program),
     complete: programComplete(program),
-    afterMode: s.program.completedAt[7] !== undefined,
+    afterMode: courseFinished(s.program),
     daysDone: daysDone(program),
     daysFree: free,
     hoursFree: hoursFree(streak, now),

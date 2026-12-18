@@ -169,7 +169,7 @@ export default function Slip() {
         ) : kind === 'safe' ? (
           <>
             <Reply text={R.replySafe} />
-            <Button title={R.safeButtons.redo} variant="secondary" onPress={() => { actions.redoDays6And7(); setReply(S.help.replyRedo); }} />
+            <Button title={R.safeButtons.redo} variant="secondary" onPress={() => { actions.redoDays6And7(); setReply(S.help.replyRedo); router.push('/lesson/6'); }} />
             <Button title={R.safeButtons.next} onPress={next} />
           </>
         ) : null}
@@ -396,6 +396,7 @@ export default function Slip() {
                 onPress={() => {
                   actions.redoDays6And7();
                   setReply(H.replyRedo);
+                  router.push('/lesson/6');
                 }}
               />
               <Txt variant="caption" tone="soft">

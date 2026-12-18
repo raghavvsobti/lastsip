@@ -62,7 +62,7 @@ export const devActions = {
       completedAt[d] = now - (day - i + 1) * 13 * HOUR;
     });
     setState((s) => ({
-      program: { completedAt, stepReached: {}, devOpened: [] },
+      program: { completedAt, stepReached: {}, devOpened: [], courseFinishedAt: completedAt[7] },
       freeSince: day > 7 ? s.freeSince : undefined,
     }));
   },
@@ -86,7 +86,7 @@ export const devActions = {
       completedAt[d] = freeSince - (7 - i) * 13 * HOUR;
     });
     setState({
-      program: { completedAt, stepReached: {}, devOpened: [] },
+      program: { completedAt, stepReached: {}, devOpened: [], courseFinishedAt: completedAt[7] },
       promise: { signedAt: freeSince, signature: 'M0 0' },
       freeSince,
       bankedFreeDays: 0,

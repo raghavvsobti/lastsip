@@ -56,13 +56,14 @@ for r in $ROUTES; do
   adb shell input keyevent KEYCODE_BACK; sleep 1
 done
 
+# After Day 7 the course is gone for good: day/1, lesson/1, day/6 and lesson/7 redirect to Home (no redo active).
 # Before Day 7, /progress and /tools are hidden: the deep links above redirect to Home (that is the
 # expected result, not an error). Now finish the course with the smoke-only dev link and open them for real.
 adb shell "am start -W -a android.intent.action.VIEW -d 'lastsip://dev?free=7' $PKG" >/dev/null 2>&1
 sleep 6
 sleep 2
 check "after-day7-home"  # usually a milestone modal over Home; the tab bar is checked on /tools below
-for r in /progress /tools day/1 lesson/1 badges timeline milestone?day=7 milestone?day=60; do
+for r in /progress /tools day/1 lesson/1 day/6 lesson/7 badges timeline milestone?day=7 milestone?day=60; do
   path="${r#/}"
   adb shell "am start -W -a android.intent.action.VIEW -d 'lastsip://$path' $PKG" >/dev/null 2>&1
   sleep 5

@@ -45,9 +45,9 @@ export function buildRequest(input: { id: string; name: string; phone: string; c
   };
 }
 
-/** Groups open once Day 7 is complete. */
-export function groupsOpen(completedAt: Partial<Record<number, number>> | undefined): boolean {
-  return completedAt?.[7] !== undefined;
+/** Groups open once the course is finished (Day 7 completed even once; a slip redo does not close them). */
+export function groupsOpen(program: { courseFinishedAt?: number } | undefined): boolean {
+  return program?.courseFinishedAt !== undefined;
 }
 
 export const unsynced = (list: readonly JoinRequest[]): JoinRequest[] => list.filter((r) => r.syncedAt === null);

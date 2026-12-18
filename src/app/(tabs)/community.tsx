@@ -78,7 +78,7 @@ export default function CommunityTab() {
   const [section, setSection] = useState<Section>('stories');
   const buddy = useApp((s) => s.buddy.status);
   const requested = useApp((s) => (s.communityRequests ?? []).length > 0);
-  const groupsUnlocked = useApp((s) => groupsOpen(s.program.completedAt));
+  const groupsUnlocked = useApp((s) => groupsOpen(s.program));
   const live = communityLive(STORIES);
   return (
     <Screen>

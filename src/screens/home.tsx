@@ -23,13 +23,14 @@ import { useNow } from '@/hooks/use-now';
 import { frequencyOptionWord, pausedFrequency, plannedToday } from '@/logic/checkin-plan';
 import { fill, reasonsStrip } from '@/logic/copy';
 import { programDayNumber } from '@/logic/exercises';
+import { courseFinished } from '@/logic/course';
 import { inSlipWindow } from '@/logic/slip';
-import { dayStatus, timeUntil, type ProgramDay, type ProgramState } from '@/logic/program';
+import { currentDay, dayStatus, timeUntil, type ProgramDay, type ProgramState } from '@/logic/program';
 import { DAY, localDateKey, parseClock } from '@/logic/time';
 import { pendingMilestones } from '@/logic/timeline';
 import { getState, useApp } from '@/store';
 import { actions } from '@/store/actions';
-import { dayLine, derive } from '@/store/derived';
+import { dayLine, derive, programState } from '@/store/derived';
 import { devActions } from '@/store/dev-actions';
 import { shadows, spacing, useColors, useThemeId, useTypography } from '@/theme';
 
@@ -176,6 +177,34 @@ function WhyStrip({ reasons }: { reasons: string[] }) {
   );
 }
 
+/**
+ * An active slip redo on the after-Day-7 Home: one card for Day 6, then Day 7 (12 hours later). It
+ * reuses the approved day-card and Home button strings. The course view and the tab bar do not change.
+ */
+function RedoCard({ now }: { now: number }) {
+  const c = useColors();
+  const s = useApp((x) => x);
+  if (!s.slipRedo) return null;
+  const p = programState(s);
+  const day = currentDay(p);
+  if (day !== 6 && day !== 7) return null;
+  const st = dayStatus(day, p, now);
+  const card = app.dayCards.find((x) => x.day === day)!;
+  const wait = st.kind === 'waiting' ? timeUntil(st.opensAt, now) : null;
+  const started = (s.program.stepReached[day] ?? 0) > 0;
+  return (
+    <Card style={{ gap: spacing.sm, padding: spacing.lg }}>
+      <Txt variant="heading" accessibilityRole="header">{card.title}</Txt>
+      <Txt variant="body" tone="soft">{dayLine(card, s)}</Txt>
+      {wait ? (
+        <Txt variant="button" tone="soft" style={{ color: c.textSoft }}>{fill(app.homeProgram.locked, { N: day, hours: wait.hours, minutes: wait.minutes })}</Txt>
+      ) : (
+        <Button title={started ? app.homeProgram.keepGoing : fill(app.homeProgram.start, { N: day })} icon={st.kind === 'doctorLocked' ? 'shield' : 'play'} onPress={() => router.push(`/lesson/${day}`)} />
+      )}
+    </Card>
+  );
+}
+
 function ProgramHome({ now, onDevOpen }: { now: number; onDevOpen: (d: ProgramDay) => void }) {
   const { radius } = useTypography();
   const c = useColors();
@@ -265,6 +294,7 @@ function AfterHome({ now }: { now: number }) {
         {formatDate(now, { weekday: 'long', day: 'numeric', month: 'long' })}
       </Txt>
       <WhyStrip reasons={s.reasons} />
+      <RedoCard now={now} />
       <Animated.View entering={FadeIn.duration(320)} style={{ borderRadius: radius.xl, overflow: 'hidden', backgroundColor: c.surface, boxShadow: shadows.raised }}>
         <ThemeArt name="wave" style={{ width: '100%', height: 116 }} />
         <View style={{ padding: spacing.lg }}>
@@ -389,7 +419,7 @@ export function Home() {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const now = useNow();
-  const afterMode = useApp((s) => s.program.completedAt[7] !== undefined);
+  const afterMode = useApp((s) => courseFinished(s.program));
   const [toast, showToast] = useToast();
   const devOpen = (d: ProgramDay) => {
     devActions.openDay(d);
