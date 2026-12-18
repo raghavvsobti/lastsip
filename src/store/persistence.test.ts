@@ -91,3 +91,29 @@ it('keeps saved exercise data through a reload', () => {
     expect(s.triggerMap[0]).toMatchObject({ label: 'a', when: [], feeling: [], next: [] });
   });
 });
+
+it('loads a save from before the after-Day-7 work: new lists default, new optional fields stay unset, and saved ones survive', () => {
+  jest.isolateModules(() => {
+    const local = jest.requireMock<typeof import('./storage')>('./storage');
+    jest.spyOn(local.storage, 'load').mockReturnValue(
+      JSON.stringify({ consentAt: 1, program: { completedAt: { 7: 5 }, stepReached: {} }, goodThingsDaily: null, recheck: null, firsts: null, values: null }),
+    );
+    const store = jest.requireActual<typeof import('./index')>('./index');
+    const s = store.getState();
+    expect(s.goodThingsDaily).toEqual([]);
+    expect(s.recheck).toEqual([]);
+    expect(s.firsts).toEqual([]);
+    expect(s.values).toEqual([]);
+    for (const k of ['checkinFrequency', 'checkinDailyUntil', 'slipLastAt', 'slipResumeAt', 'checkDone', 'monthlyShown', 'homeCardsDone', 'identityLine', 'bigDayKit', 'relapsePlan', 'anniversaryPlan', 'datingTips', 'guideInvite', 'mentorInvite', 'afDrinksSeen', 'lastSosAt', 'morningScriptAfter14', 'firstWeekendMorning'] as const) {
+      expect(s[k]).toBeUndefined();
+    }
+  });
+  jest.isolateModules(() => {
+    const local = jest.requireMock<typeof import('./storage')>('./storage');
+    jest.spyOn(local.storage, 'load').mockReturnValue(
+      JSON.stringify({ consentAt: 1, program: { completedAt: {}, stepReached: {} }, checkinFrequency: 'weekly', identityLine: 'swims', checkDone: { d28: 9 }, recheck: [{ phq2: 1, gad2: 1, auditC: 0, at: 1, source: 'day28' }] }),
+    );
+    const store = jest.requireActual<typeof import('./index')>('./index');
+    expect(store.getState()).toMatchObject({ checkinFrequency: 'weekly', identityLine: 'swims', checkDone: { d28: 9 }, recheck: [{ source: 'day28' }] });
+  });
+});

@@ -387,3 +387,43 @@ export const profileE = {
   datingTips: profileRow('Show dating tips'),
   guideTraining: profileRow('Guide training'),
 } as const;
+
+/* ---------------------------------------------------------------- Community */
+
+const CS = 'App tabs and SOS > Community tab > Stories';
+const CB = 'App tabs and SOS > Community tab > My buddy';
+const CG = 'App tabs and SOS > Community tab > How to be a good buddy';
+const CGR = 'App tabs and SOS > Community tab > Groups';
+const quoted = (s: string) => s.split(' / ').map((x) => unquote(x.trim()));
+export const communityE = {
+  stories: {
+    filters: list(labelled(CS, 'Filter chips').replace(/ \(default\)/, '')),
+    /** "Week 1" / "Month 1" / "Month 6" / "[N] years" / "Never drank". */
+    stageLabels: quoted(labelled(CS, 'Stage labels')),
+    helped: labelled(CS, 'Button on a story'),
+    report: labelled(CS, 'Link'),
+    reportReply: unquote(labelled(CS, 'Report reply')),
+    emptyStage: labelled(CS, 'Empty state for one filter'),
+    loadFailed: labelled(CS, 'Empty state if the whole list fails to load'),
+    meta: labelled(CS, 'Story card meta'),
+  },
+  buddy: {
+    guideLine: labelled(CB, 'Guide line under the body'),
+    matched: unquote(labelled(CB, 'Matched')),
+    chips: quoted(labelled(CB, 'First-message chips (empty chat)')),
+    guideRow: labelled(CB, 'Guide row (under the buddy chat)'),
+    placeholder: labelled(CB, 'Chat input placeholder'),
+    banner: labelled(CB, 'Chat banner'),
+    link: labelled(CB, 'Link at the top of the chat'),
+    menu: list(labelled(CB, 'Menu items')),
+    leaveConfirm: unquote(labelled(CB, 'Leave confirm')),
+    leaveButtons: list(labelled(CB, 'Leave confirm buttons')),
+  },
+  goodBuddy: { title: field(CG, 'Title'), items: bulletsOf(CG).length ? bulletsOf(CG) : body(CG), button: field(CG, 'Button') },
+  groups: {
+    header: labelled(CGR, 'In-app group header'),
+    mentorTag: labelled(CGR, 'Mentor tag on messages'),
+    guideTag: labelled(CGR, 'Guide tag on messages'),
+    banner: labelled(CGR, 'Banner for guides and mentors in every chat'),
+  },
+} as const;

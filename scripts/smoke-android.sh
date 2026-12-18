@@ -36,7 +36,7 @@ check "launch"
 ROUTES="/ /progress /community /tools /profile badges breathing clinics coach coach/book coach/rate contact crisis dev doctor doctor-help doctor-summary help-someone emergency evening-plan goal groups/join groups/rules mentor milestone no-line numbers reasons record script sleep slip sos story timeline unwell check-in"
 for d in 0 1 2 3 4 5 6 7; do ROUTES="$ROUTES day/$d lesson/$d"; done
 # Version 3 safety routes with their query variants.
-ROUTES="$ROUTES af-drinks monthly day28-check day28-check?kind=84 milestone?day=14 milestone?day=180 milestone?day=-100 first-weekend guide-invite monthly/m4 monthly/m5 monthly/m6 monthly/m7 monthly/m8 monthly/m9 monthly/m10 monthly/m11 monthly/m12 ongoing/firsts ongoing/values-check ongoing/relapse-plan ongoing/firsts?item=first-weekend doctor?date=1 crisis?from=setup crisis?from=slip check-in?body=1 clinics?from=doctor sam sam?from=day30 slip?step=what slip?step=plan"
+ROUTES="$ROUTES good-buddy af-drinks monthly day28-check day28-check?kind=84 milestone?day=14 milestone?day=180 milestone?day=-100 first-weekend guide-invite monthly/m4 monthly/m5 monthly/m6 monthly/m7 monthly/m8 monthly/m9 monthly/m10 monthly/m11 monthly/m12 ongoing/firsts ongoing/values-check ongoing/relapse-plan ongoing/firsts?item=first-weekend doctor?date=1 crisis?from=setup crisis?from=slip check-in?body=1 clinics?from=doctor sam sam?from=day30 slip?step=what slip?step=plan"
 # Daily and ongoing exercises (content/exercises_v2.md).
 ROUTES="$ROUTES diary wait-timer one-hour shopping-list doctor-card my-lines first-weeks medicine"
 # Version 3 personal screens (engineer B and D): My Day 7, My health numbers, My promise.
