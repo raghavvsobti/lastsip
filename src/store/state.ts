@@ -144,7 +144,7 @@ export interface ExerciseData {
   chains: { kind: 'slip' | 'close_call'; steps: string[]; exitIndex: number; newChoice: string; at: number }[];
   problems: { id: string; area: string; text: string; options: { text: string; score: number }[]; firstStep: string; due: string; review: 'done' | 'partly' | 'not_yet' | null }[];
   proudest: { text: string; week: number }[];
-  doctorCard: { seenProfile?: boolean; seenDay7?: boolean; listSaved?: boolean };
+  doctorCard: { seenProfile?: boolean; seenDay7?: boolean; listSaved?: boolean; /** 6.3f "Add this question to my doctor list". */ medicineQuestion?: boolean };
   /** Lesson exercise steps the user skipped ("Skipped. Do it later."), by step id. */
   skipped: string[];
   /** When the sleep rules last showed (3 bad nights, 2 weeks of poor sleep). */
@@ -221,6 +221,10 @@ export interface V3Hooks {
   gainsWeights?: Record<string, 1 | 2 | 3>;
   protect?: { text: string };
   identity: { day: number; rating: number | null; at: number }[];
+  /** 5.2b "My lines": the answers the user saved for "when they ask why" (shown in Tools). */
+  myLines: string[];
+  /** When the read cards 5.2b, 6.3e and 6.3f were shown (their Tools rows show once they have). */
+  seenCards?: { myLines?: number; firstWeeks?: number; medicine?: number };
   cost?: { extrasPerWeek?: number };
   slipKindWords?: string;
   /** When Slip 3b was saved. */
@@ -357,6 +361,7 @@ export const initialState = (): AppState => ({
   bodyChecks: [],
   slipLowAt: [],
   identity: [],
+  myLines: [],
   goodThingsDaily: [],
   recheck: [],
   firsts: [],

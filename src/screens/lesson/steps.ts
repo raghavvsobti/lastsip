@@ -8,6 +8,7 @@ import { featureOn } from '@/config/features';
 import { showsDay7DatePicker, type DoctorPlan } from '@/logic/day7';
 import { showsTaskCheck } from '@/logic/exercises';
 import type { ProgramDay } from '@/logic/program';
+import { showsMedicineHelps } from '@/logic/scale';
 import { skipsDiary, type PregnancyFlag, type Route } from '@/logic/safety';
 
 export type StepKind =
@@ -53,6 +54,13 @@ export type StepKind =
   | 'day0Words'
   | 'plan24'
   | 'doctorCard'
+  // Version 3 lesson screens, Days 2 to 6 (workstream C).
+  | 'scaleDay2'
+  | 'tryWords'
+  | 'whyAsk'
+  | 'giveUp'
+  | 'firstWeeks'
+  | 'medicineHelps'
   // Version 3 hooks: built by other engineers (docs/V3_HANDOFF.md). Hidden until HOOK_STEPS marks them built.
   | 'auditResult'
   | 'normsCard'
@@ -122,6 +130,7 @@ export const DAYS: Record<ProgramDay, Step[]> = {
     { id: '2.0b', kind: 'taskCheck', type: 'quiz', minutes: 1 },
     { id: '2.1', kind: 'myths', type: 'quiz', minutes: 4 },
     { id: '2.2', kind: 'video', type: 'video', minutes: 3, ref: 'gives' },
+    { id: '2.2a', kind: 'scaleDay2', type: 'quiz', minutes: 1 },
     { id: '2.2b', kind: 'beliefTest', type: 'chips', minutes: 6 },
     { id: '2.3', kind: 'complete', type: 'complete', minutes: 1 },
   ],
@@ -132,6 +141,7 @@ export const DAYS: Record<ProgramDay, Step[]> = {
     { id: '3.2', kind: 'facts', type: 'facts', minutes: 2 },
     { id: '3.3', kind: 'worry', type: 'writeIn', minutes: 2 },
     { id: '3.3b', kind: 'bodyPeople', type: 'slider', minutes: 7 },
+    { id: '3.4a', kind: 'tryWords', type: 'slider', minutes: 1 },
     { id: '3.4', kind: 'complete', type: 'complete', minutes: 1 },
   ],
   4: [
@@ -141,6 +151,7 @@ export const DAYS: Record<ProgramDay, Step[]> = {
     { id: '4.2', kind: 'goal', type: 'writeIn', minutes: 2 },
     { id: '4.3', kind: 'video', type: 'video', minutes: 2, ref: 'mornings' },
     { id: '4.3b', kind: 'alcoholFreeHome', type: 'checklist', minutes: 5 },
+    { id: '4.4a', kind: 'tryWords', type: 'slider', minutes: 1 },
     { id: '4.4', kind: 'complete', type: 'complete', minutes: 1 },
   ],
   5: [
@@ -149,18 +160,24 @@ export const DAYS: Record<ProgramDay, Step[]> = {
     { id: '5.0c', kind: 'video', type: 'video', minutes: 3, ref: 'firstNo' },
     { id: '5.1', kind: 'cards', type: 'read', minutes: 2, ref: 'push' },
     { id: '5.2', kind: 'sayNo', type: 'read', minutes: 3 },
+    { id: '5.2b', kind: 'whyAsk', type: 'read', minutes: 2 },
     { id: '5.3', kind: 'situations', type: 'quiz', minutes: 3 },
     { id: '5.3b', kind: 'ifThen', type: 'planner', minutes: 7 },
+    { id: '5.4a', kind: 'tryWords', type: 'slider', minutes: 1 },
     { id: '5.4', kind: 'complete', type: 'complete', minutes: 1 },
   ],
   6: [
     { id: '6.0', kind: 'diary', type: 'diary', minutes: 1 },
     { id: '6.0b', kind: 'taskCheck', type: 'quiz', minutes: 1 },
+    { id: '6.0a', kind: 'giveUp', type: 'read', minutes: 2 },
     { id: '6.1', kind: 'video', type: 'video', minutes: 3, ref: 'wave' },
     { id: '6.2', kind: 'breathing', type: 'read', minutes: 2 },
     { id: '6.3', kind: 'cards', type: 'read', minutes: 2, ref: 'sleep' },
     { id: '6.3b', kind: 'firstEvening', type: 'planner', minutes: 7 },
+    { id: '6.3e', kind: 'firstWeeks', type: 'read', minutes: 2 },
+    { id: '6.3f', kind: 'medicineHelps', type: 'read', minutes: 1 },
     { id: '6.4', kind: 'record', type: 'writeIn', minutes: 4 },
+    { id: '6.5a', kind: 'tryWords', type: 'slider', minutes: 1 },
     { id: '6.5d', kind: 'confirmDay7', type: 'writeIn', minutes: 1 },
     { id: '6.5', kind: 'complete', type: 'complete', minutes: 1 },
   ],
@@ -193,6 +210,8 @@ export interface StepContext {
   doctorPlan?: DoctorPlan;
   /** Hook overrides for tests; defaults to HOOK_STEPS. */
   hooks?: Partial<typeof HOOK_STEPS>;
+  /** 6.3f shows for AUDIT-C 5 or more, route `withdrawal` or `medicine`, or a user who saw D.5. */
+  medicineHelps?: boolean;
   /** 7.2b hides when both the importance reason and the top gain are empty. */
   hasDay0Words?: boolean;
 }
@@ -207,6 +226,9 @@ export function activeSteps(day: ProgramDay, ctx: StepContext | boolean = {}): S
     if (st.kind === 'diary') return !skipsDiary(day, c.redo);
     if (st.kind === 'taskCheck') return showsTaskCheck(day, { redo: c.redo, pregnancy: c.pregnancy, stopped: c.alreadyStopped });
     if (st.kind === 'day0Words') return Boolean(c.hasDay0Words);
+    // 6.3e and 6.3f show once on Day 6 (a redo after a slip skips them; they stay in Tools). 6.3f is for higher-risk users.
+    if (st.kind === 'firstWeeks') return !c.redo;
+    if (st.kind === 'medicineHelps') return !c.redo && Boolean(c.medicineHelps);
     if (st.kind in HOOK_STEPS) {
       const built = { ...HOOK_STEPS, ...c.hooks }[st.kind as keyof typeof HOOK_STEPS];
       if (!built) return false;
@@ -223,7 +245,15 @@ export function activeSteps(day: ProgramDay, ctx: StepContext | boolean = {}): S
 
 /** The step context from the stored state. */
 export function stepContext(
-  s: { slipRedo?: boolean; readiness: { importanceReason?: string }; gains?: { top: string }; alreadyStopped?: boolean; doctorPlan?: DoctorPlan },
+  s: {
+    slipRedo?: boolean;
+    readiness: { importanceReason?: string };
+    gains?: { top: string };
+    alreadyStopped?: boolean;
+    doctorPlan?: DoctorPlan;
+    audit?: { score: number };
+    diaryFlags?: { d5Shown?: boolean };
+  },
   pregnancy?: PregnancyFlag,
   extra: { route?: Route; oldStop?: boolean } = {},
 ): StepContext {
@@ -235,6 +265,7 @@ export function stepContext(
     oldStop: extra.oldStop,
     doctorPlan: s.doctorPlan,
     hasDay0Words: Boolean(s.readiness.importanceReason?.trim() || s.gains?.top?.trim()),
+    medicineHelps: showsMedicineHelps({ auditScore: s.audit?.score, route: extra.route, d5Shown: s.diaryFlags?.d5Shown }),
   };
 }
 

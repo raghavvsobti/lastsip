@@ -18,6 +18,7 @@ import { Audit, ContactForm, Mood, NumbersForm, Result, Safety, Welcome, Why } f
 import { Breathing, Calculator, Cards, DayComplete, Facts, Goal, Myths, Record, SayNo, Situations, Triggers, VideoStep, Worry } from './day-steps';
 import { BeforeStart, Celebration, GetReady, PromiseStep, Reasons, StaySafe, Tonight } from './day7-steps';
 import { Diary } from './diary-step';
+import { FirstWeeks, GiveUp, MedicineHelps, ScaleDay2, TryWords, WhyAsk } from './v3-steps';
 import { DiarySetup, Importance, ReadyCheck, TriggerMap } from '../exercises/day0-1';
 import { BeliefTest, BodyPeople } from '../exercises/day2-3';
 import { AlcoholFreeHome, IfThen } from '../exercises/day4-5';
@@ -78,6 +79,12 @@ const STEP_COMPONENTS: Record<StepKind, ComponentType<StepProps>> = {
   day0Words: Day0Words,
   plan24: Plan24,
   doctorCard: DoctorCardStep,
+  scaleDay2: ScaleDay2,
+  tryWords: TryWords,
+  whyAsk: WhyAsk,
+  giveUp: GiveUp,
+  firstWeeks: FirstWeeks,
+  medicineHelps: MedicineHelps,
   // Version 3 hooks (docs/V3_HANDOFF.md): hidden until HOOK_STEPS marks them built.
   auditResult: HookStub,
   normsCard: HookStub,

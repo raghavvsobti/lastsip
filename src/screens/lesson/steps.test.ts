@@ -27,11 +27,12 @@ describe('lesson steps', () => {
     expect(kinds(0).slice(-3)).toEqual(['contact', 'diarySetup', 'complete']);
     expect(kinds(1).slice(0, 3)).toEqual(['readyCheck', 'diary', 'taskCheck']);
     expect(kinds(1).slice(-3)).toEqual(['cards', 'triggerMap', 'complete']);
-    expect(kinds(2).slice(-3)).toEqual(['video', 'beliefTest', 'complete']);
-    expect(kinds(3).slice(-3)).toEqual(['worry', 'bodyPeople', 'complete']);
-    expect(kinds(4).slice(-3)).toEqual(['video', 'alcoholFreeHome', 'complete']);
-    expect(kinds(5).slice(-3)).toEqual(['situations', 'ifThen', 'complete']);
-    expect(kinds(6).slice(-5)).toEqual(['cards', 'firstEvening', 'record', 'confirmDay7', 'complete']);
+    expect(kinds(2).slice(-4)).toEqual(['video', 'scaleDay2', 'beliefTest', 'complete']);
+    expect(kinds(3).slice(-4)).toEqual(['worry', 'bodyPeople', 'tryWords', 'complete']);
+    expect(kinds(4).slice(-4)).toEqual(['video', 'alcoholFreeHome', 'tryWords', 'complete']);
+    expect(kinds(5).slice(-6)).toEqual(['sayNo', 'whyAsk', 'situations', 'ifThen', 'tryWords', 'complete']);
+    expect(kinds(6).slice(-8)).toEqual(['cards', 'firstEvening', 'firstWeeks', 'medicineHelps', 'record', 'tryWords', 'confirmDay7', 'complete']);
+    expect(kinds(6).indexOf('giveUp')).toBeLessThan(kinds(6).indexOf('video'));
     expect(kinds(7).slice(4, 7)).toEqual(['reasons', 'day0Words', 'video']);
   });
 
@@ -77,5 +78,30 @@ describe('version 3 hook steps', () => {
     const six = (ctx: Parameters<typeof activeSteps>[1]) => activeSteps(6, ctx).map((s) => s.kind);
     expect(six({ hooks: { confirmDay7: true }, route: 'withdrawal', doctorPlan: { outcome: 'safeAlone' } })).toContain('confirmDay7');
     expect(six({ hooks: { confirmDay7: true }, route: 'safe', redo: true })).not.toContain('confirmDay7');
+  });
+});
+
+describe('version 3 lesson screens (Days 2 to 6)', () => {
+  const kinds = (d: 2 | 3 | 4 | 5 | 6, ctx: Parameters<typeof activeSteps>[1]) => activeSteps(d, ctx).map((s) => s.kind);
+
+  it('shows 6.3f only for AUDIT-C 5 or more, a dependence route or D.5', () => {
+    const ctx = (s: Parameters<typeof stepContext>[0], route?: 'safe' | 'withdrawal' | 'medicine' | 'check') => stepContext(s, undefined, { route });
+    const base = { readiness: {} };
+    expect(kinds(6, ctx({ ...base, audit: { score: 4 } }, 'safe'))).not.toContain('medicineHelps');
+    expect(kinds(6, ctx({ ...base, audit: { score: 5 } }, 'safe'))).toContain('medicineHelps');
+    expect(kinds(6, ctx(base, 'withdrawal'))).toContain('medicineHelps');
+    expect(kinds(6, ctx(base, 'medicine'))).toContain('medicineHelps');
+    expect(kinds(6, ctx({ ...base, diaryFlags: { d5Shown: true } }, 'check'))).toContain('medicineHelps');
+    // 6.3e shows for everyone, once: a redo after a slip skips both.
+    expect(kinds(6, ctx(base, 'safe'))).toContain('firstWeeks');
+    expect(kinds(6, { ...ctx({ ...base, audit: { score: 9 } }, 'withdrawal'), redo: true })).not.toEqual(expect.arrayContaining(['firstWeeks']));
+    expect(kinds(6, { redo: true, medicineHelps: true })).not.toContain('medicineHelps');
+  });
+
+  it('adds Try the words to Days 3 to 6 and Your scale to Day 2 for every route and flag', () => {
+    for (const pregnancy of [undefined, 'pregnant_stop_now', 'bf_dependent'] as const) {
+      expect(kinds(2, { pregnancy })).toContain('scaleDay2');
+      for (const d of [3, 4, 5, 6] as const) expect(kinds(d, { pregnancy, alreadyStopped: pregnancy === undefined })).toContain('tryWords');
+    }
   });
 });

@@ -264,6 +264,8 @@ export const beliefTest = {
       'Other',
     ],
     otherPlaceholder: 'Write your own',
+    /** 2.2d scale picture: the left pan is fixed and never editable. */
+    leftPan: ['A short buzz', 'An hour or two of calm', 'A pause'],
     fieldLabel: 'Which one matters most, and why?',
     placeholder: 'The one I care about most is...',
     button: 'Save',
@@ -931,6 +933,8 @@ export const doctorCard = {
       '"How do my other medicines mix with alcohol, and with stopping?"',
       '"My mood, worry or sleep isn\'t getting better. What helps?"',
     ],
+    /** Added after "Add this question to my doctor list" on 6.3f. */
+    medicineQuestion: '"Is there a medicine to help me stay stopped?"',
     clinic: 'Find a clinic near me',
     save: 'Save this list',
     gotIt: 'Got it',

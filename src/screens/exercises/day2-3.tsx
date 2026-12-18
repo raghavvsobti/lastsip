@@ -8,14 +8,15 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Button } from '@/components/button';
-import { Chips, Choice, Field, Reply, Slider } from '@/components/controls';
+import { Chips, Choice, Field, Reply, Segmented, Slider } from '@/components/controls';
+import { ScalePicture } from '@/components/scale-picture';
 import { StepLayout } from '@/components/step-layout';
 import { Title, Txt } from '@/components/text';
 import { exercises } from '@/content';
 import { haptics } from '@/lib/haptics';
 import { fill } from '@/logic/copy';
 import { beliefFromOption, day7DateAt, topGain } from '@/logic/exercises';
-import { getState } from '@/store';
+import { getState, setState } from '@/store';
 import { exercise } from '@/store/actions';
 import { spacing } from '@/theme';
 
@@ -32,7 +33,7 @@ function exclusiveToggle(list: string[], v: string, none: string) {
   return toggle(list.filter((x) => x !== none), v);
 }
 
-type BeliefPhase = 'pick' | 'predict' | 'gains' | 'gainsSaved' | 'worries' | 'worriesSaved';
+type BeliefPhase = 'pick' | 'predict' | 'gains' | 'weights' | 'why' | 'gainsSaved' | 'worries' | 'worriesSaved';
 
 /** 2.2b Which one still feels true? 2.2c Make a prediction. 2.2d What stopping gives you. 2.2e Worries. */
 export function BeliefTest({ step, onNext }: StepProps) {
@@ -44,6 +45,7 @@ export function BeliefTest({ step, onNext }: StepProps) {
   const [gains, setGains] = useState<string[]>([]);
   const [gainOther, setGainOther] = useState('');
   const [why, setWhy] = useState('');
+  const [weights, setWeights] = useState<Record<string, 1 | 2 | 3>>({});
   const [worries, setWorries] = useState<string[]>([]);
   const [worryOther, setWorryOther] = useState('');
   const skip = <SkipButton stepId={step.id} onNext={onNext} />;
@@ -107,35 +109,66 @@ export function BeliefTest({ step, onNext }: StepProps) {
     );
   }
 
-  if (phase === 'gains' || phase === 'gainsSaved') {
+  if (phase === 'gains' || phase === 'weights' || phase === 'why' || phase === 'gainsSaved') {
     const G = B.gains;
     const otherOn = gains.includes(G.chips[9]);
-    return (
-      <StepLayout
-        footer={
-          phase === 'gainsSaved' ? (
-            <Button title={NEXT} onPress={() => setPhase('worries')} />
+    const chips = gains.filter((g) => g !== G.chips[9]).concat(otherOn && gainOther.trim() ? [gainOther.trim()] : []);
+    const WEIGHT_IDS = [1, 2, 3] as const;
+    const weighed = chips.every((chip) => weights[chip] !== undefined);
+    const save = () => {
+      const picked = Object.fromEntries(chips.filter((chip) => weights[chip] !== undefined).map((chip) => [chip, weights[chip]!])) as Record<string, 1 | 2 | 3>;
+      setState({ gains: { chips, top: topGain(chips, why, picked) }, gainsWeights: picked });
+      haptics.success();
+      setPhase('gainsSaved');
+    };
+    const footer =
+      phase === 'gainsSaved' ? (
+        <Button title={NEXT} onPress={() => setPhase('worries')} />
+      ) : (
+        <>
+          {phase === 'gains' ? (
+            <Button title={NEXT} onPress={() => setPhase(chips.length ? 'weights' : 'why')} />
+          ) : phase === 'weights' ? (
+            <Button title={NEXT} disabled={!weighed} onPress={() => setPhase('why')} />
           ) : (
-            <>
-              <Button
-                title={G.button}
-                onPress={() => {
-                  const chips = gains.filter((g) => g !== G.chips[9]).concat(otherOn && gainOther.trim() ? [gainOther.trim()] : []);
-                  exercise.patch({ gains: { chips, top: topGain(chips, why) } });
-                  haptics.success();
-                  setPhase('gainsSaved');
-                }}
-              />
-              {skip}
-            </>
-          )
-        }
-      >
-        <Title>{G.title}</Title>
-        <Txt variant="bodyLarge">{G.body}</Txt>
-        <Chips options={G.chips} selected={gains} onToggle={(o) => setGains(toggle(gains, o))} />
-        {otherOn ? <Field placeholder={G.otherPlaceholder} value={gainOther} onChangeText={setGainOther} maxLength={80} /> : null}
-        <Field label={G.fieldLabel} placeholder={G.placeholder} value={why} onChangeText={setWhy} maxLength={280} multiline />
+            <Button title={G.button} onPress={save} />
+          )}
+          {skip}
+        </>
+      );
+    return (
+      <StepLayout footer={footer}>
+        {phase === 'gains' ? (
+          <>
+            <Title>{G.title}</Title>
+            <Txt variant="bodyLarge">{G.body}</Txt>
+            <Chips options={G.chips} selected={gains} onToggle={(o) => setGains(toggle(gains, o))} />
+            {otherOn ? <Field placeholder={G.otherPlaceholder} value={gainOther} onChangeText={setGainOther} maxLength={80} /> : null}
+          </>
+        ) : null}
+        {phase === 'weights' ? (
+          <>
+            <Title>{G.weightTitle}</Title>
+            <Txt variant="bodyLarge">{G.weightBody}</Txt>
+            <ScalePicture items={chips.filter((chip) => weights[chip] !== undefined).map((chip) => ({ label: chip, weight: weights[chip]! }))} />
+            {chips.map((chip) => (
+              <View key={chip} style={{ gap: spacing.xs }}>
+                <Txt variant="label">{chip}</Txt>
+                <Segmented
+                  options={WEIGHT_IDS.map((w) => ({ id: String(w) as '1' | '2' | '3', label: G.weights[w - 1] }))}
+                  value={weights[chip] === undefined ? null : (String(weights[chip]) as '1' | '2' | '3')}
+                  onChange={(v) => setWeights({ ...weights, [chip]: Number(v) as 1 | 2 | 3 })}
+                />
+              </View>
+            ))}
+          </>
+        ) : null}
+        {phase === 'why' || phase === 'gainsSaved' ? (
+          <>
+            {phase === 'gainsSaved' ? <Title>{G.title}</Title> : null}
+            <Field label={G.fieldLabel} placeholder={G.placeholder} value={why} onChangeText={setWhy} maxLength={280} multiline />
+          </>
+        ) : null}
         {phase === 'gainsSaved' ? <Reply tone="win" text={G.reply} /> : null}
       </StepLayout>
     );

@@ -11,6 +11,7 @@ import { after, days, exercises } from '@/content';
 import { useNow } from '@/hooks/use-now';
 import { myPlanFromEvening, unlockedOngoing } from '@/logic/exercises';
 import { ONGOING_COPY, ONGOING_ICONS } from '@/screens/ongoing';
+import { toolCardsSeen } from '@/logic/tool-cards';
 import { useApp } from '@/store';
 import { shadows, spacing, useColors, useTypography } from '@/theme';
 
@@ -23,6 +24,7 @@ export default function ToolsTab() {
   const noLine = useApp((s) => s.noLine ?? days.day5.sayNo.lines[0]);
   const plan = useApp((s) => myPlanFromEvening(s.evening) ?? s.eveningPlan ?? after.eveningPlan.options[0]);
   const shopping = useApp((s) => s.homePlaces?.shoppingList ?? []);
+  const seen = useApp((s) => toolCardsSeen(s));
   const now = useNow(60_000);
   const open = useApp((s) => unlockedOngoing({ day7DoneAt: s.program.completedAt[7], now, slipsAt: s.slips.map((x) => x.at), sleepResetStarted: s.sleepReset !== undefined }));
   return (
@@ -67,9 +69,12 @@ export default function ToolsTab() {
       </Group>
       <Group>
         <Row icon="message" label={T.noLine.label} line={noLine} action={T.noLine.action} onPress={() => router.push('/no-line')} />
+        {seen.myLines ? <Row icon="message" label={T.myLines.label} line={T.myLines.line} action={T.myLines.action} onPress={() => router.push('/my-lines')} /> : null}
         <Row icon="moon" label={T.evening.label} line={plan} action={T.evening.action} onPress={() => router.push('/evening-plan')} />
         <Row icon="mic" label={T.record.label} line={T.record.line} action={T.record.action} onPress={() => router.push('/record')} />
         <Row icon="bed" label={T.sleep.label} line={T.sleep.line} action={T.sleep.action} onPress={() => router.push('/sleep')} />
+        {seen.firstWeeks ? <Row icon="leaf" label={T.firstWeeks.label} line={T.firstWeeks.line} action={T.firstWeeks.action} onPress={() => router.push('/first-weeks')} /> : null}
+        {seen.medicine ? <Row icon="shield" label={T.medicine.label} line={T.medicine.line} action={T.medicine.action} onPress={() => router.push('/medicine')} /> : null}
         {shopping.length ? <Row icon="leaf" label={exercises.home.shoppingList} line={shopping.join(', ')} action={T.sleep.action} onPress={() => router.push('/shopping-list')} /> : null}
       </Group>
       {open.length ? (

@@ -13,7 +13,8 @@ import { SignaturePad } from '@/components/signature-pad';
 import { Title, Txt } from '@/components/text';
 import { day0, days } from '@/content';
 import { fill, sourcesOf, stripSources } from '@/logic/copy';
-import { setState, useApp } from '@/store';
+import { practiceSentence } from '@/logic/identity';
+import { getState, setState, useApp } from '@/store';
 import { actions } from '@/store/actions';
 import { derive, programState } from '@/store/derived';
 import { day7ForcedNoDrink } from '@/logic/program';
@@ -329,7 +330,10 @@ export function PromiseStep({ onNext }: StepProps) {
         </>
       )}
       {signedAt ? (
-        <Reply tone="win" text={fill(p.reply, { date: fmt(signedAt, { dateStyle: 'long' }), time: fmt(signedAt, { timeStyle: 'short' }) })} />
+        <Reply
+          tone="win"
+          text={[fill(p.reply, { date: fmt(signedAt, { dateStyle: 'long' }), time: fmt(signedAt, { timeStyle: 'short' }) }), practiceSentence(days.tryWords.practice, getState().identity)].filter(Boolean).join(' ')}
+        />
       ) : null}
     </StepLayout>
   );

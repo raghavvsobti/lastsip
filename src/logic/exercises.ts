@@ -100,9 +100,22 @@ export function morningTestReply(status: 'yes' | 'partly' | 'not_yet', opts: { d
   return actual1h != null && actualMorning != null && actualMorning < actual1h ? 'yesLower' : 'yes';
 }
 
-/** `gains.top`: the text answer, or the first chip if the text is empty. */
-export function topGain(chips: readonly string[], text: string): string {
-  return text.trim() || chips[0] || '';
+/**
+ * `gains.top`: the text answer, else the chip with the highest weight (2.2d), else the first
+ * ticked chip. The first of equal weights wins.
+ */
+export function topGain(chips: readonly string[], text: string, weights: Readonly<Record<string, number>> = {}): string {
+  if (text.trim()) return text.trim();
+  let best = chips[0] || '';
+  let bestWeight = weights[best] ?? 0;
+  for (const chip of chips) {
+    const w = weights[chip] ?? 0;
+    if (w > bestWeight) {
+      best = chip;
+      bestWeight = w;
+    }
+  }
+  return best;
 }
 
 /* ---------- Day 3: [Day 7 date] ---------- */

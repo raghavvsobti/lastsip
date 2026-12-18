@@ -96,6 +96,10 @@ describe('next-morning test', () => {
   it('uses the text, or the first chip, as the top gain', () => {
     expect(topGain(['Clear mornings'], ' My kids ')).toBe('My kids');
     expect(topGain(['Clear mornings', 'More time'], '')).toBe('Clear mornings');
+    // 2.2d: the written answer, else the heaviest chip, else the first ticked (first of equal weights wins).
+    expect(topGain(['Clear mornings', 'More time', 'More money'], '', { 'Clear mornings': 1, 'More time': 3, 'More money': 3 })).toBe('More time');
+    expect(topGain(['Clear mornings', 'More time'], 'My kids', { 'More time': 3 })).toBe('My kids');
+    expect(topGain([], '', {})).toBe('');
     expect(topGain([], '')).toBe('');
   });
   it('dates Day 7', () => {

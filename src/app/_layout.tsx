@@ -87,6 +87,9 @@ export default function RootLayout() {
           <Stack.Screen name="groups/rules" />
           <Stack.Screen name="mentor" />
           <Stack.Screen name="no-line" />
+          <Stack.Screen name="my-lines" />
+          <Stack.Screen name="first-weeks" />
+          <Stack.Screen name="medicine" />
           <Stack.Screen name="numbers" />
           <Stack.Screen name="reasons" />
           <Stack.Screen name="record" />

@@ -363,6 +363,7 @@ export function DoctorCard({ top, onDone }: { top: DoctorTop; onDone: () => void
   const c = useColors();
   const [page, setPage] = useState(0);
   const [saved, setSaved] = useState(false);
+  const medicineQ = useApp((s) => Boolean(s.doctorCard.medicineQuestion));
   const dots = (
     <View style={{ flexDirection: 'row', gap: 6 }} accessible accessibilityRole="progressbar" accessibilityValue={{ min: 1, now: page + 1, max: 2 }}>
       {[0, 1].map((i) => (
@@ -412,7 +413,7 @@ export function DoctorCard({ top, onDone }: { top: DoctorTop; onDone: () => void
       {dots}
       <Title>{D.card2.title}</Title>
       <Txt variant="bodyLarge">{D.card2.intro}</Txt>
-      <Bullets items={D.card2.items} variant="bodyLarge" />
+      <Bullets items={medicineQ ? [...D.card2.items, D.card2.medicineQuestion] : D.card2.items} variant="bodyLarge" />
       {saved ? <Reply tone="win" text={D.card2.replySaved} /> : null}
     </StepLayout>
   );

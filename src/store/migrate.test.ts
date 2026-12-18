@@ -40,6 +40,10 @@ it('loads a version 2 save with defaults for every new field', () => {
   expect(s.bodyChecks).toEqual([]);
   expect(s.slipLowAt).toEqual([]);
   expect(s.identity).toEqual([]);
+  expect(s.myLines).toEqual([]);
+  expect(s.seenCards).toBeUndefined();
+  expect(s.scale).toBeUndefined();
+  expect(s.gainsWeights).toBeUndefined();
   expect(s.goodThingsDaily).toEqual([]);
   expect(s.recheck).toEqual([]);
   expect(s.firsts).toEqual([]);

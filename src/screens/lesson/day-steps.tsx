@@ -334,7 +334,7 @@ export function Calculator({ onNext }: StepProps) {
             onChangeText={setExtrasText}
             keyboardType="decimal-pad"
             prefix={region.currency}
-            placeholder={fill(k.extrasPlaceholder, { 'example extras': money(region.examplePrice) })}
+            placeholder={fill(k.extrasPlaceholder, { 'example extras': money(region.exampleExtras) })}
           />
           <View style={{ flexDirection: 'row', gap: spacing.sm }}>
             <Button size="md" style={{ flex: 1 }} title={k.extrasButtons.add} onPress={() => {

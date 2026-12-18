@@ -144,6 +144,20 @@ export const day2 = {
   },
 } as const;
 
+/** 2.2a Your scale (Day 2) and the same question on 6.0 (Day 6). Options are in the order takes, even, gives, unsure. */
+export const scale = {
+  title: 'Your scale',
+  body: 'The video put three small things on one side and a pile on the other. You know your life better than we do. For you, which side is heavier right now?',
+  options: ['What alcohol takes', 'About even', 'What alcohol gives', "I'm not sure yet"],
+  replies: {
+    takes: 'Thank you. You weighed it yourself. Next, you test one belief, then add your own things to the scale.',
+    even: 'Fair enough. Many people feel this at the start. This week, you add your own data to both sides. We ask you again on Day 6.',
+    gives: 'Thank you for being honest. Keep going anyway. Your next-morning test gives you your own numbers. We ask you again on Day 6.',
+    unsure: 'Not sure is a fine place to start. Your next-morning test and your diary add real data. We ask you again on Day 6.',
+  },
+  button: 'Next',
+} as const;
+
 export const day3 = {
   facts: {
     intro: 'First, one fact many people miss. Then, what gets better after your last drink. Everyone heals at their own pace.',
@@ -178,6 +192,37 @@ export const day3 = {
       'Day 3 done. You looked at the hard facts and the hopeful ones. Your body is ready to heal. Day 4 opens in 12 hours. Tomorrow: your own numbers, in money and in time.',
     shareText: 'Day 3. Choosing my health.',
   },
+} as const;
+
+/** 3.4a, 4.4a, 5.4a and 6.5a Try the words (Days 3 to 6). */
+export const tryWords = {
+  title: 'Try the words',
+  body: 'Say this once, out loud or in your head.',
+  big: '"I am becoming a non-drinker."',
+  /** Small line under the big text, by day. */
+  lines: {
+    3: 'First time. It feels strange for most people. Say it anyway.',
+    4: 'Yesterday, you gave it [last rating] out of 10. Say it again.',
+    5: 'Say it, then say your no line straight after.',
+    6: 'Last practice before Day 7.',
+  },
+  /** Small line when the day before was skipped (Day 4), or no no-line is saved yet (Day 5). */
+  linesFallback: { 4: 'Say it again.', 5: 'Say it once more.' },
+  question: 'How true does it feel right now?',
+  ends: ['0 = not true at all', '10 = completely true'],
+  buttons: { save: 'Save', skip: 'Skip today' },
+  replies: {
+    low: 'Thanks for being honest. Low numbers are normal at the start. Words feel strange before they feel true. Keep saying them.',
+    mid: 'Good. Each day you say it, it feels a bit more like you.',
+    high: 'Good. The words are starting to fit you.',
+  },
+  compare: {
+    up: 'Up from [last rating] yesterday.',
+    same: 'Same as yesterday. Keep going.',
+    down: 'Down from [last rating] yesterday. Hard days happen. Say it again tomorrow.',
+  },
+  /** Added to the 7.4 reply after signing. */
+  practice: 'Your practice: Day 3, [rating] out of 10. Day 6, [rating] out of 10.',
 } as const;
 
 export const day4 = {
@@ -258,6 +303,23 @@ export const day5 = {
     tip: 'Order your own drink first. A glass in your hand stops a lot of offers.',
     saidButton: 'I said it',
     reply: "Well done. It's saved to your Tools tab, so it's there when you need it.",
+  },
+  /** 5.2b When they ask why. Card 3 is hidden for `pregnant_stop_now` and `pregnant_dependent`. */
+  whyAsk: {
+    title: 'When they ask why',
+    intro: 'People ask the same few questions. A short answer, then a new topic, ends most of them. Pick any you like. They all go to your Tools tab.',
+    ask: 'They ask:',
+    say: 'You say:',
+    cards: [
+      { id: 'why', ask: '"Why not?"', say: '"I feel better without it. Anyway, how was your trip?"' },
+      { id: 'long', ask: '"For how long?"', say: '"No end date. I like it."' },
+      { id: 'pregnantNope', ask: '"Are you pregnant?"', say: '"Nope. I don\'t drink. It suits me."' },
+      { id: 'pregnantPrivate', ask: '"Are you pregnant?"', say: '"It\'s private. How was your week?"' },
+      { id: 'one', ask: '"Not even one?"', say: '"Not even one. I\'m good, thanks."' },
+    ],
+    hurts: 'If this question hurts, you\'re free to say "Not tonight" and change the subject.',
+    save: 'Save this one',
+    done: 'Done',
   },
   situations: {
     intro: 'Six real-life moments. Pick what you would do. There is a best answer for each, but no wrong person.',
@@ -357,6 +419,122 @@ export const day5 = {
 } as const;
 
 export const day6 = {
+  /** 6.0 Am I giving something up? (3 cards, before the Day 6 video). */
+  giveUp: {
+    cards: [
+      {
+        title: 'Am I giving something up?',
+        body: [
+          'Many people feel a loss when they stop. Alcohol has been part of Friday nights, dinners and hard days for years. Feeling a loss is normal.',
+          "Let's look at what goes, and what stays.",
+          'What goes: a buzz for an hour or two. The dip after it. Rough mornings. The money. The 3 am worry about what you said.',
+          'What stays: your friends, the end of the work day, music, food, fun and rest. And you.',
+        ],
+      },
+      {
+        title: 'What was the drink doing?',
+        body: [
+          'Think back to Day 1. For many people, part of the good feeling from a drink is relief. The drink eases the restless, flat feeling the last drink left behind [NIAAA].',
+          'When you stop, the dip fades too. Then you no longer need the relief.',
+          'Losing the relief is not a loss. Losing the dip is a gain.',
+        ],
+      },
+      {
+        title: 'What you get back',
+        body: [
+          'On Day 2, you put this on your side of the scale: [top gain].',
+          'Stopping is a trade. You give up a short buzz. You get [top gain] back, every day.',
+        ],
+        /** When [top gain] is empty. */
+        bodyEmpty: ['Stopping is a trade. You give up a short buzz. You get your mornings, your money and your time back.'],
+      },
+    ],
+    question: 'On Day 2, you said [Day 2 scale answer]. For you, which side of the scale is heavier now?',
+    /** [Day 2 scale answer] by the saved Day 2 answer. */
+    day2Answer: {
+      takes: 'what alcohol takes is heavier',
+      even: "it's about even",
+      gives: 'what alcohol gives is heavier',
+      unsure: "you weren't sure yet",
+    },
+    replies: {
+      takes: 'Your scale moved this week. You moved it, with your own data.',
+      same: 'Thanks for being honest. Tomorrow, you see for yourself. Keep your Day 2 list close.',
+      gives: 'Thanks for being honest. A hard week makes the drink look bigger. Talk it through with your coach before Day 7, or redo Day 2\'s next-morning test.',
+    },
+    button: 'Next',
+  },
+  /** 6.3e The first few weeks, honestly (4 cards). Also in Tools. */
+  firstWeeks: {
+    cards: [
+      {
+        title: 'The first few weeks, honestly',
+        body: [
+          'The first days are about getting through. Weeks 2 to 6 bring different surprises. Here is what many people notice, so none of it catches you off guard.',
+          'Some days feel great. Some feel flat. Both are normal.',
+        ],
+      },
+      {
+        title: 'Flat days',
+        body: [
+          'Low mood and worry are common in the first weeks after stopping. For most people, they ease within about 4 weeks [Brown and Schuckit 1988].',
+          'Evenings feel long. You have hours back, and no plan for them yet. Your evening plan and your Good things plan help here.',
+          'Feelings come back louder. Anger, sadness and joy all feel bigger. Alcohol used to dull them.',
+        ],
+        red: 'Low mood for more than 2 weeks, or getting worse? Talk to a doctor. Thoughts of hurting yourself? Get support now.',
+        redButtons: { clinic: 'Find a clinic near me', support: 'Get support now' },
+      },
+      {
+        title: 'Sleep',
+        body: [
+          'Sleep often stays broken for the first 2 to 4 weeks. For some people, it takes longer [NIAAA] [Brower 2001].',
+          'For most people, it gets better. Keep your wake-up time the same every day, even after a bad night.',
+          'If sleep stays hard for 2 weeks, LastSip points you to help.',
+        ],
+      },
+      {
+        title: 'Cravings come back',
+        body: [
+          'Cravings fade over the weeks. Then, one day, a big one comes out of nowhere. A song. A smell. A bad day. A holiday. Payday.',
+          'This is normal. It does not mean you are going backwards. Your brain keeps the old habit and the new one side by side [Bouton 2004].',
+          'Ride it the same way. It falls, like the others.',
+        ],
+        small: 'Shaking, sweating, confusion or seeing things are not part of this. Tap SOS, then "I feel unwell".',
+      },
+    ],
+    button: 'Got it',
+  },
+  /** 6.3f Medicine helps too (2 cards). Also in Tools. */
+  medicine: {
+    cards: [
+      {
+        title: 'Medicine helps too',
+        body: [
+          'Some people stop with lessons and support alone. Many do better with medicine and support together [NICE CG115] [Jonas 2014].',
+          'Doctors use a few medicines to cut cravings and help people stay stopped. Taking one is a normal part of treatment. It is not a sign of weakness.',
+          'None of the four medicines below is addictive.',
+          'They help many people, not everyone. Your doctor decides if one fits you.',
+        ],
+      },
+      {
+        title: 'The main ones',
+        body: [
+          'Some doctors also use other medicines for some people.',
+        ],
+        bullets: [
+          'Naltrexone. Takes some of the pull and the reward out of drinking. Not for people who take opioid painkillers, such as codeine or tramadol.',
+          'Acamprosate. Helps your brain settle after you stop, so cravings are weaker. A doctor starts it soon after your last drink.',
+          "Nalmefene. Used in the UK and parts of Europe to help people drink less. You take it on days you think you'll drink.",
+          'Disulfiram. Makes you feel sick if you drink any alcohol, even a little. The reaction is strong, so a doctor gives it only with close support.',
+        ],
+      },
+    ],
+    footer: 'Ask your doctor: "Is there a medicine to help me stay stopped?"',
+    footerBaby: 'Pregnant, breastfeeding or trying for a baby? Your doctor or midwife decides which medicines are safe for you. Ask them at your next visit.',
+    onMedicine: "On one of these medicines? Follow your doctor's plan for Day 7. Do not have the Day 7 drink.",
+    buttons: { add: 'Add this question to my doctor list', gotIt: 'Got it' },
+    replyAdded: "Added. It's on your doctor card.",
+  },
   breathing: {
     title: '5-5-5 breathing',
     intro:
