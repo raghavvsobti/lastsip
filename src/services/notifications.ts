@@ -6,6 +6,14 @@ import { env } from '@/config/env';
 import { after, exercises, generated } from '@/content';
 import { planExerciseNotifications } from '@/logic/exercise-notify';
 import { planNotifications, type PlanInput } from '@/logic/notify-plan';
+import { applyCap, type CapResult } from '@/logic/push-cap';
+import { myPlanFromEvening, programDayNumber } from '@/logic/exercises';
+import { recentPlannedDates } from '@/logic/checkin-plan';
+import { entryDueAt, SCHEDULE } from '@/logic/schedule';
+import { finishedAt, freeDaysSince, originalRunAnchor } from '@/logic/schedule-data';
+import { atClock, DAY, localDateKey, parseClock } from '@/logic/time';
+import { ONGOING_COPY } from '@/screens/ongoing';
+import { daysFree, totalFreeDays } from '@/logic/streak';
 import { addDays, dateStart } from '@/logic/day7';
 import { programState } from '@/store/derived';
 import type { AppState } from '@/store/state';
@@ -39,7 +47,70 @@ export async function ensurePermission(): Promise<boolean> {
   return asked.granted;
 }
 
+/** The after-Day-7 context for the plan (frequency, runs, firsts, exercises due this week). */
+function afterContext(s: AppState, now: number): NonNullable<PlanInput['after']> | undefined {
+  const day7 = s.program.completedAt[7];
+  if (day7 === undefined || s.freeSince === undefined) return undefined;
+  const anchor = originalRunAnchor(s) ?? day7;
+  const programDay = programDayNumber(day7, now);
+  const ctx = { now, programDay, freeFromFirstRun: freeDaysSince(anchor, now), freeCurrentRun: daysFree({ freeSince: s.freeSince }, now) };
+  const wake = parseClock(s.numbers?.wakeTime) ?? 7 * 60;
+  const exercises = SCHEDULE.filter((e) => e.id !== 'check-28' && e.id !== 'check-84')
+    .map((e) => ({ e, due: entryDueAt(e, ctx) }))
+    .filter(({ e, due }) => due !== undefined && now - due < DAY && finishedAt(s, e).every((t) => t < due!))
+    .map(({ e, due }) => ({ key: e.key, at: atClock(due!, wake + 60), name: ONGOING_COPY[e.id as keyof typeof ONGOING_COPY].name, minutes: e.minutes, route: `/ongoing/${e.id}${e.preselect ? '?item=first' : ''}` }));
+  const streak = { freeSince: s.freeSince, bankedFreeDays: s.bankedFreeDays, bestStreakDays: s.bestStreakDays };
+  const planned = recentPlannedDates(
+    { now, chosen: s.checkinFrequency, slipLastAt: s.slipLastAt, dailyUntil: s.checkinDailyUntil, drinkDays: s.numbers?.drinkDays, programDayAt: (t) => programDayNumber(day7, t) },
+    day7 + DAY,
+  ).filter((d) => d < localDateKey(now));
+  const lastGood = s.goodThingsDaily[s.goodThingsDaily.length - 1];
+  return {
+    freeSince: s.freeSince,
+    firstRunAnchor: anchor,
+    totalFreeDays: totalFreeDays(streak, now),
+    hasSlipped: s.slips.length > 0,
+    drinkDays: s.numbers?.drinkDays,
+    slips: s.slips.map((x) => x.at),
+    datingTips: s.datingTips,
+    checkDone: s.checkDone,
+    events: s.events,
+    firsts: s.firsts,
+    exercises,
+    plannedBefore: planned,
+    checkInDates: new Set(s.checkIns.map((c) => c.date)),
+    chosen: s.checkinFrequency,
+    slipLastAt: s.slipLastAt,
+    dailyUntil: s.checkinDailyUntil,
+    lastCheckInAt: s.checkIns.length ? new Date(`${s.checkIns[s.checkIns.length - 1].date}T12:00:00`).getTime() : undefined,
+    myPlan: myPlanFromEvening(s.evening) ?? s.eveningPlan,
+    morningScriptOn: s.morningScriptAfter14,
+    lastGoodThing: lastGood && now - lastGood.at < 7 * DAY ? lastGood.text : undefined,
+  };
+}
+
+const startOfDay = (t: number) => atClock(t, 0);
+
+/**
+ * The pushes for the next days after the 2-a-day cap: `sent` are scheduled, `lost` lost their place
+ * and become Home cards for their day. The day is arbitrated from its start so a decision never flips.
+ */
+export function capFor(s: AppState, now = Date.now()): CapResult {
+  const planned = planAll(s, startOfDay(now));
+  return applyCap(planned, { wake: parseClock(s.numbers?.wakeTime), bed: parseClock(s.numbers?.bedTime), day7DoneAt: s.program.completedAt[7] });
+}
+
+/** Pushes which lost their place today: Home shows each as a card for the day. */
+export function lostToday(s: AppState, now = Date.now()) {
+  const today = localDateKey(now);
+  return capFor(s, now).lost.filter((n) => localDateKey(n.at) === today && /^(trigger-|eveningm-|morning-|goodmorning-|weekend-|win-|slip-)/.test(n.id));
+}
+
 export function planFor(s: AppState, now = Date.now()) {
+  return capFor(s, now).sent.filter((n) => n.at > now).slice(0, 60);
+}
+
+function planAll(s: AppState, now: number) {
   const region = currentRegion();
   const dpw = s.numbers?.drinksPerWeek ?? 0;
   const cost = s.numbers?.costPerDrink ?? 0;
@@ -58,6 +129,7 @@ export function planFor(s: AppState, now = Date.now()) {
     moneyFor: (d) => formatMoney(moneySaved(dpw, cost, s.bankedFreeDays + d), region.currency, region.locale),
     usualDrinkingTimeLabel: s.numbers?.drinkingTime,
     texts: generated.push as unknown as PlanInput['texts'],
+    after: afterContext(s, now),
     healthWinDays: after.healthWins.map((w) => w.days),
     coachName: env.coachName,
   };
@@ -74,7 +146,10 @@ export function planFor(s: AppState, now = Date.now()) {
     day7DoneAt: s.program.completedAt[7],
     waveSlot: s.evening?.slots.find((x) => x.isWave && x.activity.trim()),
     events: s.events,
+    firsts: s.firsts,
     texts: {
+      first: generated.push.events[1].full,
+      firstPrivate: generated.push.events[1].private,
       oneHour: exercises.beliefTest.oneHour.push,
       oneHourPrivate: exercises.beliefTest.oneHour.pushPrivate,
       event: exercises.plans.eventPush,
@@ -83,7 +158,7 @@ export function planFor(s: AppState, now = Date.now()) {
       wavePrivate: exercises.beliefTest.oneHour.pushPrivate,
     },
   });
-  return [...planNotifications(input), ...extra].sort((a, b) => a.at - b.at).slice(0, 60);
+  return [...planNotifications(input), ...extra].sort((a, b) => a.at - b.at);
 }
 
 // Serialise native writes so a late schedule cannot recreate private reminders

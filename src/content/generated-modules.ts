@@ -57,6 +57,9 @@ export interface PushText {
 const pushRows = (key: string): PushText[] =>
   table(`Push notifications > ${key}`).map((r) => ({ full: r['Full text'], private: r['Private text'] }));
 
+const pushRowsWhere = (key: string, col: string, re: RegExp): PushText =>
+  pushRows(key).filter((_, i) => re.test(table(`Push notifications > ${key}`)[i][col]))[0];
+
 const lessonRows = table('Push notifications > Daily lesson reminders');
 const lessonRow = (day: string): PushText => {
   const r = lessonRows.find((row) => row['Day'] === day);
@@ -81,11 +84,36 @@ export const push = {
   trigger: pushRows('Before trigger time'),
   night: pushRows('Night'),
   checkIn: pushRows('Daily check-in'),
-  milestones: table('Push notifications > Milestone alerts').map((r) => ({
-    day: Number(r['Milestone'].replace('Day ', '')),
-    full: r['Full text'],
-    private: r['Private text'],
-  })),
+  milestones: table('Push notifications > Milestone alerts')
+    .filter((r) => /^Day \d+$/.test(r['Milestone']))
+    .map((r) => ({
+      day: Number(r['Milestone'].replace('Day ', '')),
+      full: r['Full text'],
+      private: r['Private text'],
+    })),
+  /** "2, 3, 5 years and each year after": [N] years free. */
+  milestoneYears: pushRowsWhere('Milestone alerts', 'Milestone', /years/),
+  /** "Total 100 or 365": [total free days] free days in total. */
+  milestoneTotal: pushRowsWhere('Milestone alerts', 'Milestone', /^Total/),
+  /** Merged evening push, Days 8 to 10 only. */
+  eveningMerged: pushRows('Merged evening push, Days 8 to 10 only'),
+  /** Check-in merged with the night script (Days 8 to 90). */
+  checkInMerged: pushRows('Check-in, merged with the night script (Days 8 to 90)'),
+  /** Check-in from Day 31 (3 a week, then weekly). */
+  checkInLater: pushRows('Check-in from Day 31 (3 a week, then weekly)'),
+  missedCheckIn: pushRows('Missed check-ins'),
+  /** Morning and good things (Days 15 to 90). */
+  morningGood: pushRows('Morning and good things (Days 15 to 90)'),
+  /** Weekend rows, in table order: eve of first weekend, first weekend, Monday after, weekend eve (Days 31 to 90). */
+  weekend: pushRows('Weekend'),
+  /** Events and firsts: day before an event, day before a first, morning after. */
+  events: pushRows('Events and firsts'),
+  /** Slip follow-up: morning after, 3 days after. */
+  slip: pushRows('Slip follow-up'),
+  /** Week-2 warning, weekly exercise, Day 28 check, 60 and 180 thought check. */
+  week2: pushRows('Week-2 warning and exercises'),
+  /** Monthly cards M4 to M12, in order. */
+  monthly: pushRows('Monthly cards'),
   healthWin: pushRows('Health wins'),
   doctor: pushRows('Doctor reminder'),
   /** Safety pushes, in table order: 0.4c Day 3, recentStop mornings, 12-hour body check, Days 8 to 10. */

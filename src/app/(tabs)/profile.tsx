@@ -73,7 +73,7 @@ export default function ProfileTab() {
     ...(s.recordingUri ? [{ id: 'mine' as const, label: R.voice.mine }] : []),
   ];
   const setReminder = (key: keyof typeof s.settings.reminders, v: boolean) =>
-    setState((x) => ({ settings: { ...x.settings, reminders: { ...x.settings.reminders, [key]: v } } }));
+    setState((x) => ({ settings: { ...x.settings, reminders: { ...x.settings.reminders, [key]: v } }, ...(key === 'morning' ? { morningScriptAfter14: v } : {}) }));
 
   const confirmDelete = () =>
     Alert.alert(P.deleteConfirm.title, P.deleteConfirm.body, [

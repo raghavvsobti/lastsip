@@ -18,8 +18,10 @@ export interface ExerciseNotifyInput {
   beliefWord: string;
   day7DoneAt?: number;
   waveSlot?: { time: string; activity: string };
-  events: readonly { id: string; type: string; date: string; outcome: string | null }[];
-  texts: { oneHour: string; oneHourPrivate: string; event: string; eventPrivate: string; wave: string; wavePrivate: string };
+  events: readonly { id: string; type: string; date: string; outcome: string | null; firstId?: string }[];
+  /** O9 firsts: "Tomorrow is your first [first] free." for events that belong to a first. */
+  firsts?: readonly { id: string; label: string }[];
+  texts: { oneHour: string; oneHourPrivate: string; event: string; eventPrivate: string; wave: string; wavePrivate: string; first?: string; firstPrivate?: string };
 }
 
 const EVENT_REMINDER_MINUTES = 18 * 60;
@@ -41,10 +43,15 @@ export function planExerciseNotifications(input: ExerciseNotifyInput): PlannedNo
 
   // The day before each event, with the plan ready.
   for (const e of input.events) {
-    if (e.outcome !== null) continue;
+    if (e.outcome !== null || e.type === 'anniversary') continue;
     const [y, m, d] = e.date.split('-').map(Number);
     if (!y || !m || !d) continue;
     const at = atClock(new Date(y, m - 1, d).getTime(), EVENT_REMINDER_MINUTES, -1);
+    const first = e.firstId ? input.firsts?.find((f) => f.id === e.firstId) : undefined;
+    if (first && input.texts.first) {
+      add(`first-${e.id}`, at, fill(input.texts.first, { first: first.label.replace(/^First /, '').toLowerCase() }), input.texts.firstPrivate ?? input.texts.eventPrivate, '/');
+      continue;
+    }
     add(`event-${e.id}`, at, fill(input.texts.event, { event: e.type }), input.texts.eventPrivate, `/ongoing/event-planner?item=${e.id}`);
   }
 

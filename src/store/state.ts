@@ -244,6 +244,8 @@ export interface V3Hooks {
   homeCardsShown?: Record<string, number>;
   /** Day 28 check and three-month check: when each was finished. */
   checkDone?: { d28?: number; d84?: number };
+  /** Profile, Reminders: "Morning script" switched On by the user (the morning push otherwise ends at Day 14). */
+  morningScriptAfter14?: boolean;
   /** The Day 28 check result card showed the doctor card (once only). */
   checkDoctorShown?: boolean;
   /** Monthly cards: first shown time by card id (M4 to M12). */

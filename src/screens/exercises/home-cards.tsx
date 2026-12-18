@@ -22,9 +22,10 @@ import {
   sleepResult,
   type TaskDay,
 } from '@/logic/exercises';
-import { entryDueAt, idTime, SCHEDULE, scheduledExercise, type ScheduleEntry } from '@/logic/schedule';
+import { finishedAt, freeDaysSince, originalRunAnchor } from '@/logic/schedule-data';
+import { entryDueAt, SCHEDULE, scheduledExercise, type ScheduleEntry } from '@/logic/schedule';
 import { daysFree } from '@/logic/streak';
-import { DAY, localDateKey } from '@/logic/time';
+import { localDateKey } from '@/logic/time';
 import { ONGOING_COPY } from '@/screens/ongoing';
 import { useApp } from '@/store';
 import { spacing, useColors } from '@/theme';
@@ -90,27 +91,10 @@ export function AfterExerciseCards({ now }: { now: number }) {
   const nowMinutes = new Date(now).getHours() * 60 + new Date(now).getMinutes();
   const slot = s.evening ? nextSlot(s.evening.slots, nowMinutes) : undefined;
   // The week-by-week schedule (content/exercises_v2.md): one exercise card a day, never two.
-  const anchor = s.alreadyStopped && s.stopDate ? new Date(`${s.stopDate}T00:00:00`).getTime() : (s.promise?.signedAt ?? day7);
-  const freeFirstRun = anchor !== undefined ? Math.max(0, Math.floor((now - anchor) / DAY)) : 0;
+  const freeFirstRun = freeDaysSince(originalRunAnchor(s), now);
   const freeCurrentRun = daysFree({ freeSince: s.freeSince }, now);
   const ctx = { now, programDay: day7 !== undefined ? programDay : undefined, freeFromFirstRun: freeFirstRun, freeCurrentRun };
-  const finished = (e: ScheduleEntry): number[] => {
-    switch (e.id) {
-      case 'good-things': return s.goodThings.map((g) => idTime(g.id));
-      case 'firsts': return s.firsts.map((f) => idTime(f.id));
-      case 'urge-surf': return s.urgeSurf.map((u) => u.at);
-      case 'sleep-reset': return s.sleepReset ? [new Date(`${s.sleepReset.startedAt}T12:00:00`).getTime()] : [];
-      case 'thought-check': return s.thoughts.map((t) => t.at);
-      case 'event-planner': return s.events.filter((x) => !x.firstId).map((x) => idTime(x.id));
-      case 'values-check': return s.values.map((v) => v.at);
-      case 'problem-solver': return s.problems.map((p) => idTime(p.id));
-      case 'decision-chain': return s.chains.map((c) => c.at);
-      case 'look-back': return s.readinessHistory.map((r) => r.at);
-      case 'check-28': return s.checkDone?.d28 ? [s.checkDone.d28] : [];
-      case 'check-84': return s.checkDone?.d84 ? [s.checkDone.d84] : [];
-      case 'relapse-plan': return s.relapsePlan?.at ? [Number(s.relapsePlan.at)] : [];
-    }
-  };
+  const finished = (e: ScheduleEntry): number[] => finishedAt(s, e);
   const doneToday = (e: ScheduleEntry) => finished(e).some((t) => localDateKey(t) === today);
   const scheduled = scheduledExercise({
     ...ctx,

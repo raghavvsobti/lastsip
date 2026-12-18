@@ -22,6 +22,16 @@ const routes = new Set([
   ...after.milestones.map(({ day }) => `/milestone?day=${day}`),
 ]);
 
+/** Other destinations the after-Day-7 pushes use: exercises, monthly cards, the Day 28 check and milestones. */
+const ALLOWED = [
+  /^\/ongoing\/[a-z0-9-]+(\?item=[\w:%.-]+)?$/,
+  /^\/monthly\/m(4|5|6|7|8|9|10|11|12)$/,
+  /^\/day28-check(\?kind=84)?$/,
+  /^\/milestone\?day=-?\d+$/,
+  /^\/first-weekend$/,
+  /^\/ongoing\/first-after\?item=[\w-]+$/,
+];
+
 export function NotificationBridge() {
   const { radius } = useTypography();
   const state = useApp((s) => s);
@@ -49,6 +59,20 @@ export function NotificationBridge() {
     state.beliefTest?.remindEvening,
     state.events,
     state.evening?.slots,
+    state.slips.length,
+    state.slipLastAt,
+    state.checkIns.length,
+    state.checkinFrequency,
+    state.checkinDailyUntil,
+    state.goodThingsDaily.length,
+    state.firsts,
+    state.datingTips,
+    state.checkDone,
+    state.morningScriptAfter14,
+    state.eveningPlan,
+    state.relapsePlan,
+    state.thoughts.length,
+    state.values.length,
   ]);
   useEffect(() => {
     if (timer.current) clearTimeout(timer.current);
@@ -64,7 +88,7 @@ export function NotificationBridge() {
     const open = (r: Notifications.NotificationResponse | null) => {
       const request = r?.notification?.request;
       const data = request?.content?.data;
-      if (!request || !data || typeof data.route !== 'string' || !(routes.has(data.route) || /^\/ongoing\/event-planner\?item=[\w-]+$/.test(data.route))) return;
+      if (!request || !data || typeof data.route !== 'string' || !(routes.has(data.route) || ALLOWED.some((re) => re.test(data.route as string)))) return;
       const id = `${request.identifier}:${r.notification.date}`;
       if (id === handled) return;
       handled = id;

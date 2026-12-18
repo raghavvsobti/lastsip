@@ -20,6 +20,7 @@ import { myPlanFromEvening, programDayNumber } from '@/logic/exercises';
 import { showsSlipPlan24, showsSlipResume } from '@/logic/slip';
 import { daysFree } from '@/logic/streak';
 import { localDateKey, parseClock } from '@/logic/time';
+import { lostToday } from '@/services/notifications';
 import { useApp } from '@/store';
 import { eActions } from '@/store/e-actions';
 import { spacing, useColors } from '@/theme';
@@ -197,9 +198,14 @@ export function AfterCards({ now }: { now: number }) {
     );
   }
 
+  // A push which lost its place today (the 2-a-day cap, spacing or quiet hours) becomes a card for the day.
+  const lost = lostToday(s, now);
+  const lostCards = lost.map((n) => <InfoCard key={`lost-${n.id}`} title={n.full} buttons={[{ label: after.tools.rows.sleep.action, href: n.route as Href }]} />);
+
   return (
     <>
       {cards}
+      {lostCards}
       <MonthlyHomeCards now={now} free={free} />
     </>
   );

@@ -9,7 +9,11 @@
 import type { PushText } from '@/content/generated-modules';
 
 import { fill } from './copy';
+import { plannedToday, frequencyNow, type Frequency } from './checkin-plan';
 import { addDays, dateStart, day7Lock, day7NoDrink, doctorReminderEveryDays, showsDay7DatePicker } from './day7';
+import { programDayNumber } from './exercises';
+import { isDrinkingDay } from './money';
+import { planAfterPushes, REPLACES_TRIGGER, type AfterInput, type AfterTexts } from './push-after';
 import { day7Context, dayStatus, type ProgramDay, type ProgramState } from './program';
 import { atClock, DAY, HOUR, MINUTE, parseClock } from './time';
 
@@ -22,6 +26,19 @@ export interface PlannedNotification {
   full: string;
   route: string;
 }
+
+/** What the after-Day-7 schedule needs beyond the base plan (workstream E). Without it the plan keeps its Day 0 to 7 shape. */
+export type AfterContext = Omit<AfterInput, 'now' | 'privateNotifications' | 'day7DoneAt' | 'wake' | 'drink' | 'texts'> & {
+  chosen?: Frequency;
+  slipLastAt?: number;
+  dailyUntil?: number;
+  lastCheckInAt?: number;
+  /** "[my plan]" for before-trigger text 5 (hidden when empty). */
+  myPlan?: string;
+  /** Profile, Reminders, "Morning script" On after Day 14. */
+  morningScriptOn?: boolean;
+  lastGoodThing?: string;
+};
 
 export interface PlanInput {
   now: number;
@@ -56,7 +73,12 @@ export interface PlanInput {
     dayBefore7?: PushText[];
     /** 0.6e "Remind me to book". */
     health?: PushText[];
-  };
+    eveningMerged?: PushText[];
+    checkInMerged?: PushText[];
+    checkInLater?: PushText[];
+    morningGood?: PushText[];
+  } & Partial<AfterTexts>;
+  after?: AfterContext;
   healthWinDays: number[];
   coachName: string;
 }
@@ -149,30 +171,86 @@ export function planNotifications(input: PlanInput): PlannedNotification[] {
   }
 
   // Daily scripts and check-in from Day 8 (the first full day after the promise).
+  const after = input.after;
   for (let i = 0; i < HORIZON_DAYS; i++) {
     const dayStart = atClock(now, 0, i);
     const dayX = Math.floor((dayStart + 12 * HOUR - free) / DAY);
     if (dayX < 1) continue;
     const money = input.moneyFor(dayX);
-    const vars = { 'day X': dayX, 'money saved': money, 'usual drinking time': input.usualDrinkingTimeLabel ?? '' };
-    if (input.reminders.morning && wake !== null) {
+    const vars = { 'day X': dayX, 'money saved': money, 'usual drinking time': input.usualDrinkingTimeLabel ?? '', 'my plan': after?.myPlan ?? '' };
+    if (!after) {
+      // Saves without the after-Day-7 context keep the Day 0 shape: every group, every day.
+      if (input.reminders.morning && wake !== null) add(`morning-${i}`, atClock(now, wake, i), texts.morning[dayX % texts.morning.length], vars, '/script?kind=morning');
+      if (input.reminders.trigger && drink !== null) add(`trigger-${i}`, atClock(now, drink - 60, i), texts.trigger[dayX % texts.trigger.length], vars, '/script?kind=trigger');
+      if (input.reminders.night && bed !== null) add(`night-${i}`, atClock(now, bed - 30, i), texts.night[dayX % texts.night.length], vars, '/script?kind=night');
+      if (input.reminders.checkIn && drink !== null) add(`checkin-${i}`, atClock(now, drink + 180, i), texts.checkIn[0], vars, '/check-in');
+      continue;
+    }
+    const midday = dayStart + 12 * HOUR;
+    const pd = programDayNumber(day7Done, midday);
+    const weekday = new Date(dayStart).getDay();
+    const drinkingDay = isDrinkingDay(after.drinkDays, weekday, dayX);
+
+    // Morning script: Days 8 to 14. Later, only when "Morning script" is On in Profile, Reminders.
+    if (input.reminders.morning && wake !== null && (pd <= 14 || after.morningScriptOn)) {
       add(`morning-${i}`, atClock(now, wake, i), texts.morning[dayX % texts.morning.length], vars, '/script?kind=morning');
     }
-    if (input.reminders.trigger && drink !== null) {
-      add(`trigger-${i}`, atClock(now, drink - 60, i), texts.trigger[dayX % texts.trigger.length], vars, '/script?kind=trigger');
+    // Morning and good things, Days 15 to 90: at most 3 days a week (Tuesday, Thursday, Saturday), slot 1 only.
+    if (input.reminders.morning && wake !== null && pd >= 15 && pd <= 90 && [2, 4, 6].includes(weekday) && texts.morningGood?.length) {
+      const pool = texts.morningGood.filter((m) => after.lastGoodThing || !/\[good thing\]/.test(m.full));
+      add(`goodmorning-${i}`, atClock(now, wake + 60, i), pool[dayX % pool.length], { ...vars, 'good thing': after.lastGoodThing ?? '' }, '/');
     }
-    if (input.reminders.night && bed !== null) {
+    // Before trigger time: Days 8 to 14 every day; to Day 90 on drinking days; from Day 91 on the top 2 drinking days.
+    const topTwo = Array.isArray(after.drinkDays) ? [...after.drinkDays].sort((a, b) => a - b).slice(0, 2) : [5, 6];
+    const triggerDay = pd <= 14 ? true : pd <= 90 ? drinkingDay : topTwo.includes(weekday);
+    if (input.reminders.trigger && drink !== null && triggerDay) {
+      if (pd <= 10 && texts.eveningMerged?.length) {
+        // Days 8 to 10: the merged evening push takes slot 2 (the body check takes slot 1 in the morning).
+        add(`eveningm-${i}`, atClock(now, drink - 60, i), texts.eveningMerged[0], vars, '/script?kind=trigger');
+      } else {
+        const pool = texts.trigger.filter((m) => after.myPlan || !/\[my plan\]/.test(m.full));
+        add(`trigger-${i}`, atClock(now, drink - 60, i), pool[dayX % pool.length], vars, '/script?kind=trigger');
+      }
+    }
+    // Check-in, merged with the night script to Day 90. Days 8 to 10 show the check-in as a Home card.
+    const planIn = { programDay: pd, chosen: after.chosen, slipLastAt: after.slipLastAt, dailyUntil: after.dailyUntil, drinkDays: after.drinkDays, now: midday };
+    if (pd >= 11 && input.reminders.checkIn && drink !== null && plannedToday(planIn, weekday)) {
+      const at = bed !== null ? Math.min(drink + 180, bed - 30) : drink + 180;
+      const weekdayLabel = after.lastCheckInAt !== undefined ? new Intl.DateTimeFormat(undefined, { weekday: 'long' }).format(after.lastCheckInAt) : '';
+      const daily = frequencyNow(planIn) === 'daily';
+      if (pd <= 90 && daily && texts.checkInMerged?.length) {
+        add(`checkin-${i}`, atClock(now, at, i), texts.checkInMerged[dayX % texts.checkInMerged.length], vars, '/check-in');
+      } else if (texts.checkInLater?.length) {
+        const pool = texts.checkInLater.filter((m) => weekdayLabel || !/\[weekday\]/.test(m.full));
+        add(`checkin-${i}`, atClock(now, at, i), pool[dayX % pool.length], { ...vars, weekday: weekdayLabel }, '/check-in');
+      }
+    } else if (pd >= 11 && pd <= 90 && !input.reminders.checkIn && input.reminders.night && bed !== null) {
       add(`night-${i}`, atClock(now, bed - 30, i), texts.night[dayX % texts.night.length], vars, '/script?kind=night');
     }
-    // Sent at the usual drinking time plus 3 hours.
-    if (input.reminders.checkIn && drink !== null) {
-      add(`checkin-${i}`, atClock(now, drink + 180, i), texts.checkIn[0], vars, '/check-in');
-    }
+    // From Day 91 the night script is its own push again.
+    if (pd > 90 && input.reminders.night && bed !== null) add(`night-${i}`, atClock(now, bed - 30, i), texts.night[dayX % texts.night.length], vars, '/script?kind=night');
+  }
+
+  // Weekend, events, slip follow-up, week-2, exercises, Day 28, monthly cards and the rest of the milestone rows.
+  if (after && texts.weekend && texts.events && texts.slip && texts.week2 && texts.monthly && texts.missedCheckIn) {
+    const extra = planAfterPushes({
+      ...after,
+      now,
+      privateNotifications: input.privateNotifications,
+      day7DoneAt: day7Done,
+      wake,
+      drink,
+      texts: { weekend: texts.weekend, events: texts.events, slip: texts.slip, week2: texts.week2, monthly: texts.monthly, milestoneYears: texts.milestoneYears, milestoneTotal: texts.milestoneTotal, missedCheckIn: texts.missedCheckIn },
+    });
+    // The weekend rows replace slot 1 (the before-trigger push) on their day.
+    const replaced = new Set(extra.filter((e) => REPLACES_TRIGGER.test(e.id)).map((e) => new Date(e.at).toDateString()));
+    for (let k = out.length - 1; k >= 0; k--) if (/^trigger-/.test(out[k].id) && replaced.has(new Date(out[k].at).toDateString())) out.splice(k, 1);
+    out.push(...extra);
   }
 
   // Milestones and health wins, on the exact anniversary of the promise.
   for (const m of texts.milestones) {
-    if (m.day > input.bestStreakDays) add(`milestone-${m.day}`, free + m.day * DAY, m, {}, `/milestone?day=${m.day}`);
+    if (m.day > input.bestStreakDays) add(`milestone-${m.day}`, free + m.day * DAY, m, { 'money saved': input.moneyFor(m.day) }, `/milestone?day=${m.day}`);
   }
   const milestoneDays = new Set(texts.milestones.map((m) => m.day));
   for (const d of [...new Set(input.healthWinDays)]) {
