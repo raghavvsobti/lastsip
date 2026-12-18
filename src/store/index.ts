@@ -4,6 +4,7 @@
  */
 import { useSyncExternalStore } from 'react';
 
+import { cleanRequests } from '@/logic/community-signup';
 import { emptyAnswers } from '@/logic/safety';
 
 import { resetAgeCheck } from './age-gate';
@@ -67,6 +68,7 @@ function hydrate(): AppState {
       crisisOpenedAt: list(parsed.crisisOpenedAt),
       milestonesSeen: list(parsed.milestonesSeen),
       buddy: parsed.buddy ?? base.buddy,
+      communityRequests: cleanRequests(parsed.communityRequests),
       program: {
         ...parsed.program,
         completedAt: parsed.program?.completedAt ?? {},

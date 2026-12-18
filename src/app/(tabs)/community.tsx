@@ -11,8 +11,10 @@ import { Row } from '@/components/row';
 import { Screen } from '@/components/screen';
 import { Txt } from '@/components/text';
 import { app, later, support } from '@/content';
+import { pending } from '@/content/app-strings';
 import { STORIES } from '@/content/stories';
 import { useNow } from '@/hooks/use-now';
+import { groupsOpen } from '@/logic/community-signup';
 import { communityLive, filterStories, readerStage, type Stage, type Story } from '@/logic/community';
 import { fill } from '@/logic/copy';
 import { daysFree } from '@/logic/streak';
@@ -75,6 +77,8 @@ export default function CommunityTab() {
   const stacked = width / fontScale < 340;
   const [section, setSection] = useState<Section>('stories');
   const buddy = useApp((s) => s.buddy.status);
+  const requested = useApp((s) => (s.communityRequests ?? []).length > 0);
+  const groupsUnlocked = useApp((s) => groupsOpen(s.program.completedAt));
   const live = communityLive(STORIES);
   return (
     <Screen>
@@ -126,9 +130,14 @@ export default function CommunityTab() {
         </Card>
       ) : null}
 
-      {section === 'groups' ? (
+      {section === 'groups' && !groupsUnlocked ? (
+        <Card style={{ gap: spacing.sm }}>
+          <Txt variant="body">{pending.community.locked}</Txt>
+        </Card>
+      ) : null}
+      {section === 'groups' && groupsUnlocked ? (
         <Group>
-          <Row icon="message" label={C.groups.join} line={support.whatsapp.body[0]} onPress={() => router.push('/groups/join')} />
+          <Row icon="message" label={pending.community.title} line={requested ? pending.community.saved : support.whatsapp.body[0]} onPress={() => router.push('/groups/join')} />
           <Row icon="shield" label={C.groups.rules} onPress={() => router.push('/groups/rules')} />
         </Group>
       ) : null}

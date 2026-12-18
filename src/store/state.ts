@@ -4,6 +4,7 @@
  */
 import type { AuditAnswers } from '@/logic/audit';
 import type { CheckInRecord } from '@/logic/checkin';
+import type { JoinRequest } from '@/logic/community-signup';
 import type { DoctorPlan } from '@/logic/day7';
 import type { ProgramDay } from '@/logic/program';
 import type { Baby, BodySign, CheckReason, Route, SafetyAnswers, SlipNow, SuicideAnswer } from '@/logic/safety';
@@ -259,6 +260,8 @@ export interface V3Hooks {
   /** Community: stories this reader tapped "This helped me" on, and reported ones. */
   storiesHelped?: string[];
   storiesReported?: string[];
+  /** WhatsApp group join requests, kept on the phone until a backend sync reads them (src/services/community-requests.ts). */
+  communityRequests?: JoinRequest[];
   /** Alcohol-free drinks card has shown once. */
   afDrinksSeen?: boolean;
   /** Guide invite: when shown, "Not now" time and how many times shown. */

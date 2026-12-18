@@ -117,3 +117,22 @@ it('loads a save from before the after-Day-7 work: new lists default, new option
     expect(store.getState()).toMatchObject({ checkinFrequency: 'weekly', identityLine: 'swims', checkDone: { d28: 9 }, recheck: [{ source: 'day28' }] });
   });
 });
+
+it('loads old saves with no community requests', () => {
+  jest.isolateModules(() => {
+    const local = jest.requireMock<typeof import('./storage')>('./storage');
+    jest.spyOn(local.storage, 'load').mockReturnValue(JSON.stringify({ consentAt: 1 }));
+    const store = jest.requireActual<typeof import('./index')>('./index');
+    expect(store.getState().communityRequests).toEqual([]);
+  });
+});
+
+it('keeps saved community requests and drops damaged ones', () => {
+  jest.isolateModules(() => {
+    const local = jest.requireMock<typeof import('./storage')>('./storage');
+    const good = { id: 'a', name: 'S', phone: '+971501234567', country: 'AE', group: 'men', startWeek: 2, requestedAt: 5, status: 'requested', syncedAt: null };
+    jest.spyOn(local.storage, 'load').mockReturnValue(JSON.stringify({ consentAt: 1, communityRequests: [good, { id: 'bad' }, null] }));
+    const store = jest.requireActual<typeof import('./index')>('./index');
+    expect(store.getState().communityRequests).toEqual([good]);
+  });
+});
