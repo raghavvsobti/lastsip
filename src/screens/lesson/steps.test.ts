@@ -1,6 +1,6 @@
 import { app } from '@/content';
 
-import { activeSteps, DAYS, dayMinutes, resumeIndex, stepContext } from './steps';
+import { activeSteps, DAYS, dayMinutes, HOOK_STEPS, resumeIndex, stepContext } from './steps';
 
 describe('lesson steps', () => {
   it('has a Today card for every day', () => {
@@ -33,7 +33,9 @@ describe('lesson steps', () => {
     expect(kinds(5).slice(-6)).toEqual(['sayNo', 'whyAsk', 'situations', 'ifThen', 'tryWords', 'complete']);
     expect(kinds(6).slice(-8)).toEqual(['cards', 'firstEvening', 'firstWeeks', 'medicineHelps', 'record', 'tryWords', 'confirmDay7', 'complete']);
     expect(kinds(6).indexOf('giveUp')).toBeLessThan(kinds(6).indexOf('video'));
-    expect(kinds(7).slice(4, 7)).toEqual(['reasons', 'day0Words', 'video']);
+    expect(kinds(7).slice(4, 7)).toEqual(['getReady', 'reasons', 'day0Words']);
+    expect(kinds(7).slice(2, 4)).toEqual(['beforeStart', 'quickCheck']);
+    expect(kinds(7).slice(7, 10)).toEqual(['video', 'pourAway', 'promise']);
   });
 
   it('opens Day 5 with the diary, the check-in and then the 5.0 video before 5.1', () => {
@@ -66,18 +68,56 @@ describe('lesson resume', () => {
 });
 
 describe('version 3 hook steps', () => {
-  it('hides unbuilt hooks, and shows built ones only for the right users', () => {
+  it('has every hook built', () => {
+    expect(Object.values(HOOK_STEPS).every(Boolean)).toBe(true);
+  });
+
+  it('shows hooks only for the right users', () => {
     const k = (ctx: Parameters<typeof activeSteps>[1]) => activeSteps(0, ctx).map((s) => s.kind);
-    expect(k({})).not.toContain('auditResult');
-    expect(k({ hooks: { auditResult: true } })).toContain('auditResult');
-    expect(k({ hooks: { auditResult: true }, oldStop: true })).not.toContain('auditResult');
-    expect(k({ hooks: { pickDay7: true }, route: 'safe' })).toContain('pickDay7');
-    expect(k({ hooks: { pickDay7: true }, route: 'withdrawal' })).not.toContain('pickDay7');
-    expect(k({ hooks: { pickDay7: true }, route: 'safe', pregnancy: 'trying_stop_now' })).not.toContain('pickDay7');
+    expect(k({})).toContain('auditResult');
+    expect(k({ hooks: { auditResult: false } })).not.toContain('auditResult');
+    expect(k({ oldStop: true })).not.toContain('auditResult');
+    expect(k({ route: 'safe' })).toContain('pickDay7');
+    expect(k({ route: 'withdrawal' })).not.toContain('pickDay7');
+    expect(k({ route: 'safe', pregnancy: 'trying_stop_now' })).not.toContain('pickDay7');
+    expect(k({ alreadyStopped: true, route: 'safe' })).toContain('pickDay7');
+    expect(k({})).toContain('healthNumbers'); // always
+    expect(k({ route: 'withdrawal', pregnancy: 'pregnant_dependent' })).toContain('healthNumbers');
     expect(k({ hooks: { normsCard: true } })).not.toContain('normsCard'); // feature.normsCard is off
     const six = (ctx: Parameters<typeof activeSteps>[1]) => activeSteps(6, ctx).map((s) => s.kind);
-    expect(six({ hooks: { confirmDay7: true }, route: 'withdrawal', doctorPlan: { outcome: 'safeAlone' } })).toContain('confirmDay7');
-    expect(six({ hooks: { confirmDay7: true }, route: 'safe', redo: true })).not.toContain('confirmDay7');
+    expect(six({ route: 'withdrawal', doctorPlan: { outcome: 'safeAlone' } })).toContain('confirmDay7');
+    expect(six({ route: 'withdrawal' })).not.toContain('confirmDay7');
+    expect(six({ route: 'safe', redo: true })).not.toContain('confirmDay7');
+    expect(six({ route: 'safe' })).toContain('confirmDay7');
+  });
+
+  it('shows 7.1a to the users who can move Day 7', () => {
+    const seven = (ctx: Parameters<typeof activeSteps>[1]) => activeSteps(7, ctx).map((s) => s.kind);
+    expect(seven({ route: 'safe' })).toContain('quickCheck');
+    expect(seven({ route: 'check' })).toContain('quickCheck');
+    expect(seven({ route: 'safe', alreadyStopped: true })).toContain('quickCheck');
+    expect(seven({ route: 'withdrawal', doctorPlan: { outcome: 'safeAlone' } })).toContain('quickCheck');
+    expect(seven({ route: 'withdrawal', doctorPlan: { outcome: 'taper' } })).not.toContain('quickCheck');
+    expect(seven({ route: 'medicine' })).not.toContain('quickCheck');
+    expect(seven({ route: 'safe', pregnancy: 'bf_stop_now' })).not.toContain('quickCheck');
+    expect(seven({ route: 'safe', redo: true })).not.toContain('quickCheck');
+  });
+
+  it('shows 7.3b to everyone, after the video and before the promise', () => {
+    const seven = (ctx: Parameters<typeof activeSteps>[1]) => activeSteps(7, ctx).map((s) => s.kind);
+    for (const ctx of [{ route: 'safe' }, { route: 'medicine' }, { route: 'safe', pregnancy: 'pregnant_stop_now' }, { redo: true }, { alreadyStopped: true }] as const) {
+      const list = seven(ctx);
+      expect(list.indexOf('pourAway')).toBe(list.indexOf('promise') - 1);
+    }
+  });
+
+  it('reads the 0.6r gate from the stored answers', () => {
+    const base = { readiness: {}, audit: { score: 5 }, numbers: { drinksPerWeek: 30 } };
+    expect(stepContext(base).normsOk).toBe(true);
+    expect(stepContext({ ...base, audit: { score: 2 } }).normsOk).toBe(false);
+    expect(stepContext({ ...base, numbers: { drinksPerWeek: 2 } }).normsOk).toBe(false);
+    expect(stepContext({ ...base, alreadyStopped: true }).normsOk).toBe(false);
+    expect(stepContext({ readiness: {} }).normsOk).toBeUndefined();
   });
 });
 

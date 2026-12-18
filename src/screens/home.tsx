@@ -32,6 +32,7 @@ import { shadows, spacing, useColors, useThemeId, useTypography } from '@/theme'
 import { AfterExerciseCards, ProgramExerciseCards } from './exercises/home-cards';
 import { lessonContext } from './lesson/context';
 import { DoctorPlanCard } from './safety/doctor-plan-card';
+import { MoveDay7Card } from './safety/move-day7-card';
 import { isDrinkingDay } from '@/logic/money';
 import { activeSteps, dayMinutes } from './lesson/steps';
 
@@ -225,6 +226,7 @@ function ProgramHome({ now, onDevOpen }: { now: number; onDevOpen: (d: ProgramDa
         </View>
       </Animated.View>
       <DoctorPlanCard now={now} />
+      <MoveDay7Card now={now} />
       <ProgramExerciseCards now={now} />
       <WhyStrip reasons={s.reasons} />
     </>

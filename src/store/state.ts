@@ -305,7 +305,7 @@ export interface AppState extends ExerciseData, V3Hooks {
   /** 0.4b-plan "What did your doctor say?". */
   doctorPlan: DoctorPlan;
   /** Day 7 date and lesson time. */
-  plan: { day7Date?: string | null; day7Moved?: boolean; eventPlanFlag?: boolean; lessonTime?: string };
+  plan: { day7Date?: string | null; day7Moved?: boolean; eventPlanFlag?: boolean; lessonTime?: string; /** Home "Keep it": the Day 7 date the "Move your Day 7?" card was dismissed for. */ keepDay7For?: string };
   /** 7.0 answers on the current Day 7 run (Question 1 "No" feeds the 7.7 low-risk lead). */
   day7Answers?: { q1?: boolean; q2?: boolean; q3?: boolean };
   /** Question 0 (Days 8 to 10 and recent stoppers): last answers by date. */
@@ -330,7 +330,13 @@ export interface AppState extends ExerciseData, V3Hooks {
   recordingUri?: string;
   voice: Voice;
   day7?: { noDrink: boolean };
-  promise?: { signedAt: number; ownLine?: string; signature?: string; slipPlan?: string; length?: 'forever' | '30'; day30Date?: string };
+  /**
+   * 7.4. `lines` are the five promise lines as signed ('' for a line the user cleared); `slipPlan` is line 4.
+   * `length` and `day30Date` come from 7.4a; `repeats30` counts "Another 30 days" (two at most).
+   */
+  promise?: { signedAt: number; ownLine?: string; signature?: string; slipPlan?: string; lines?: string[]; length?: 'forever' | '30'; day30Date?: string; repeats30?: number };
+  /** 7.3b Pour it away: shown, and whether the user ticked "No alcohol at home". */
+  pourAway?: { at: number; done: boolean; noneAtHome?: boolean };
   freeSince?: number;
   bankedFreeDays: number;
   bestStreakDays: number;

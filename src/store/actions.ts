@@ -4,6 +4,7 @@ import { outcomeAsksDate, outcomeCountsAsTalked, type DoctorOutcome } from '@/lo
 import { gad2Score, phq2Score, type BodySign, type SafetyAnswers, type SlipNow, type SuicideAnswer } from '@/logic/safety';
 import type { CheckInAnswers } from '@/logic/checkin';
 import { redoDays6And7, type ProgramDay } from '@/logic/program';
+import { canRepeatThirty, day30DateOf, SLIP_LINE } from '@/logic/promise';
 import { applySlip } from '@/logic/streak';
 import { localDateKey } from '@/logic/time';
 
@@ -208,9 +209,72 @@ export const actions = {
         : { program: { ...s.program, completedAt: { ...s.program.completedAt, [day]: Date.now() }, stepReached: { ...s.program.stepReached, [day]: 0 } }, ...(day === 7 ? { slipRedo: false } : {}) },
     );
   },
-  signPromise(ownLine: string | undefined, signature: string) {
+  /** 7.4 (and 7.4a "Make it 30 days"). `extra` holds the edited lines, the slip plan and the length. */
+  signPromise(ownLine: string | undefined, signature: string, extra: { lines?: string[]; slipPlan?: string; length?: 'forever' | '30' } = {}) {
     const now = Date.now();
-    setState({ promise: { signedAt: now, ownLine: ownLine?.trim() || undefined, signature }, freeSince: now });
+    setState({
+      promise: {
+        signedAt: now,
+        ownLine: ownLine?.trim() || undefined,
+        signature,
+        ...(extra.lines ? { lines: extra.lines } : {}),
+        ...(extra.slipPlan ? { slipPlan: extra.slipPlan } : {}),
+        ...(extra.length ? { length: extra.length } : {}),
+        ...(extra.length === '30' ? { day30Date: day30DateOf(now), repeats30: 0 } : {}),
+      },
+      freeSince: now,
+    });
+  },
+  /** Tools "My promise", "Edit my slip plan": saves `promise.slipPlan` and line 4 of the stored lines. */
+  setSlipPlan(text: string) {
+    setState((s) => {
+      if (!s.promise) return {};
+      const lines = s.promise.lines ? s.promise.lines.map((l, i) => (i === SLIP_LINE ? text : l)) : undefined;
+      return { promise: { ...s.promise, slipPlan: text, ...(lines ? { lines } : {}) } };
+    });
+  },
+  /** "Your 30 days": "Make it my promise for good". Line 1 becomes "I am a non-drinker from today." */
+  makePromiseForever(firstLine: string) {
+    setState((s) => (s.promise ? { promise: { ...s.promise, length: 'forever', day30Date: undefined, lines: s.promise.lines ? s.promise.lines.map((l, i) => (i === 0 ? firstLine : l)) : undefined } } : {}));
+  },
+  /** "Your 30 days": "Another 30 days" (two repeats at most). */
+  repeatThirtyDays() {
+    setState((s) => (s.promise && canRepeatThirty(s.promise.repeats30) ? { promise: { ...s.promise, day30Date: day30DateOf(Date.now()), repeats30: (s.promise.repeats30 ?? 0) + 1 } } : {}));
+  },
+  /** 0.6e "Save my numbers": the first set of health numbers. Empty fields are left out. */
+  saveHealth(h: { bp1?: string; ggt1?: number; date1?: string }) {
+    setState((s) => ({ health: { ...s.health, ...(h.bp1 ? { bp1: h.bp1 } : { bp1: undefined }), ggt1: h.ggt1, date1: h.date1 } }));
+  },
+  /** 0.6e "Remind me to book": the push goes out next day, 2 hours after wake-up time. */
+  remindToBook(at: number) {
+    setState((s) => ({ health: { ...s.health, remindBookAt: at } }));
+  },
+  /** Home "Move your Day 7?" > "Keep it". */
+  keepDay7(date: string) {
+    setState((s) => ({ plan: { ...s.plan, keepDay7For: date } }));
+  },
+  /** 7.3b: places poured away, given away or taken count as cleared (7.7b shows only what is left). */
+  pourAway(places: { id: string; label: string; cleared: boolean }[], done: boolean, noneAtHome: boolean) {
+    const today = localDateKey(Date.now());
+    setState((s) => {
+      const existing = s.homePlaces?.places ?? [];
+      const merged = [...existing];
+      for (const p of places) {
+        const i = merged.findIndex((x) => x.id === p.id);
+        if (i >= 0) {
+          if (p.cleared) merged[i] = { ...merged[i], cleared: true, clearedAt: today };
+        } else {
+          merged.push({ id: p.id, label: p.label, cleared: p.cleared, clearedAt: p.cleared ? today : null });
+        }
+      }
+      const base = s.homePlaces ?? { places: [], todayPlace: '', newRoute: '', shoppingList: [] };
+      const cleared = merged.filter((p) => p.cleared).map((p) => p.id);
+      return {
+        homePlaces: { ...base, places: merged },
+        pourAway: { at: Date.now(), done, noneAtHome },
+        ...(s.plan24 ? { plan24: { ...s.plan24, cleared: [...new Set([...s.plan24.cleared, ...cleared])] } } : {}),
+      };
+    });
   },
   logCheckIn(a: CheckInAnswers) {
     const date = localDateKey(Date.now());

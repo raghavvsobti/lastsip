@@ -39,6 +39,8 @@ for d in 0 1 2 3 4 5 6 7; do ROUTES="$ROUTES day/$d lesson/$d"; done
 ROUTES="$ROUTES doctor?date=1 crisis?from=setup crisis?from=slip check-in?body=1 clinics?from=doctor sam sam?from=day30 slip?step=what slip?step=plan"
 # Daily and ongoing exercises (content/exercises_v2.md).
 ROUTES="$ROUTES diary wait-timer one-hour shopping-list doctor-card my-lines first-weeks medicine"
+# Version 3 personal screens (engineer B and D): My Day 7, My health numbers, My promise.
+ROUTES="$ROUTES my-day7 health-numbers my-promise"
 for x in 0.5d 1.3b 2.2b 3.3b 4.3b 5.3b 6.3b 7.7b; do ROUTES="$ROUTES exercise/$x"; done
 for x in urge-surf sleep-reset sleep-log sleep-result thought-check good-things good-thing event-planner event-after decision-chain problem-solver problem-review look-back; do ROUTES="$ROUTES ongoing/$x"; done
 for r in $ROUTES; do

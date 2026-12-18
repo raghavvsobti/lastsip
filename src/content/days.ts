@@ -711,7 +711,7 @@ export const day7 = {
     reply: 'Signed on [date] at [time]. Your counter starts now. Your promise and your slip plan are in Tools, under "My promise".',
   },
   celebration: {
-    badge: 'Free',
+    badge: 'Day one',
     title: 'You did it',
     message: [
       'You are a non-drinker. Your body starts to heal tonight.',

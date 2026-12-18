@@ -113,4 +113,43 @@ describe('version 3 safety pushes', () => {
     expect(plan.some((p) => p.id === 'safety-body-day9')).toBe(true);
     expect(plan.some((p) => p.id === 'safety-body-day10')).toBe(true);
   });
+
+  describe('day before Day 7 and "Remind me to book"', () => {
+    const six = Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((d) => [d, NOW - HOUR])) as Record<number, number>;
+    const day7Date = '2026-12-14';
+
+    it('sends the drink-path text the day before Day 7, at the usual drinking time', () => {
+      const plan = planNotifications(input({ program: { completedAt: six, route: 'safe', day7Date } }));
+      const p = plan.find((x) => x.id === 'day-before-7')!;
+      expect(p.at).toBe(new Date(2026, 11, 13, 19, 0).getTime());
+      expect(p.full).toBe('Day 7 is tomorrow. Buy one drink only. Find 30 quiet minutes.');
+      expect(p.body).toBe('You have a new message.');
+    });
+
+    it('sends the no-drink text for users on the no-drink Day 7', () => {
+      const plan = planNotifications(input({ program: { completedAt: six, route: 'safe', day7Date, alreadyStopped: true } }));
+      expect(plan.find((x) => x.id === 'day-before-7')!.full).toBe('Day 7 is tomorrow. Find 30 quiet minutes.');
+      const liver = planNotifications(input({ program: { completedAt: six, route: 'safe', day7Date, liver: true } }));
+      expect(liver.find((x) => x.id === 'day-before-7')!.full).toBe('Day 7 is tomorrow. Find 30 quiet minutes.');
+    });
+
+    it('sends nothing without a date, after Day 7, for a redo, a baby flag or a doctor-plan stop day', () => {
+      const has = (program: PlanInput['program']) => planNotifications(input({ program })).some((x) => x.id === 'day-before-7');
+      expect(has({ completedAt: six, route: 'safe' })).toBe(false);
+      expect(has({ completedAt: { ...six, 7: NOW - HOUR }, route: 'safe', day7Date })).toBe(false);
+      expect(has({ completedAt: six, route: 'safe', day7Date, redo: true })).toBe(false);
+      expect(has({ completedAt: six, route: 'safe', day7Date, pregnancy: 'trying_stop_now' })).toBe(false);
+      expect(has({ completedAt: six, route: 'withdrawal', day7Date, doctorPlan: { outcome: 'taper', date: day7Date } })).toBe(false);
+      expect(has({ completedAt: six, route: 'withdrawal', day7Date, doctorPlan: { outcome: 'safeAlone' } })).toBe(true);
+    });
+
+    it('sends the health reminder once, at the saved time', () => {
+      const at = NOW + 22 * HOUR;
+      const p = planNotifications(input({ healthRemindAt: at })).find((x) => x.id === 'health-book')!;
+      expect(p.at).toBe(at);
+      expect(p.full).toBe('Book your blood pressure and liver check. It takes 2 minutes to book.');
+      expect(p.body).toBe('You have a reminder. Tap to see.');
+      expect(planNotifications(input({ healthRemindAt: NOW - HOUR })).some((x) => x.id === 'health-book')).toBe(false);
+    });
+  });
 });

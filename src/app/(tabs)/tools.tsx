@@ -7,7 +7,7 @@ import { PressableScale } from '@/components/pressable-scale';
 import { Row } from '@/components/row';
 import { Screen } from '@/components/screen';
 import { Txt } from '@/components/text';
-import { after, days, exercises } from '@/content';
+import { after, days, exercises, personal } from '@/content';
 import { useNow } from '@/hooks/use-now';
 import { myPlanFromEvening, unlockedOngoing } from '@/logic/exercises';
 import { ONGOING_COPY, ONGOING_ICONS } from '@/screens/ongoing';
@@ -25,6 +25,7 @@ export default function ToolsTab() {
   const plan = useApp((s) => myPlanFromEvening(s.evening) ?? s.eveningPlan ?? after.eveningPlan.options[0]);
   const shopping = useApp((s) => s.homePlaces?.shoppingList ?? []);
   const seen = useApp((s) => toolCardsSeen(s));
+  const signed = useApp((s) => s.promise?.signedAt !== undefined);
   const now = useNow(60_000);
   const open = useApp((s) => unlockedOngoing({ day7DoneAt: s.program.completedAt[7], now, slipsAt: s.slips.map((x) => x.at), sleepResetStarted: s.sleepReset !== undefined }));
   return (
@@ -71,6 +72,7 @@ export default function ToolsTab() {
         <Row icon="message" label={T.noLine.label} line={noLine} action={T.noLine.action} onPress={() => router.push('/no-line')} />
         {seen.myLines ? <Row icon="message" label={T.myLines.label} line={T.myLines.line} action={T.myLines.action} onPress={() => router.push('/my-lines')} /> : null}
         <Row icon="moon" label={T.evening.label} line={plan} action={T.evening.action} onPress={() => router.push('/evening-plan')} />
+        {signed ? <Row icon="award" label={personal.promiseExtras.tools.label} line={personal.promiseExtras.tools.line} action={personal.promiseExtras.tools.action} onPress={() => router.push('/my-promise')} /> : null}
         <Row icon="mic" label={T.record.label} line={T.record.line} action={T.record.action} onPress={() => router.push('/record')} />
         <Row icon="bed" label={T.sleep.label} line={T.sleep.line} action={T.sleep.action} onPress={() => router.push('/sleep')} />
         {seen.firstWeeks ? <Row icon="leaf" label={T.firstWeeks.label} line={T.firstWeeks.line} action={T.firstWeeks.action} onPress={() => router.push('/first-weeks')} /> : null}

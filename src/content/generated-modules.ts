@@ -85,6 +85,8 @@ export const push = {
   safety: pushRows('Safety pushes'),
   /** Day before Day 7: drink path, no-drink path. */
   dayBefore7: pushRows('Day before Day 7'),
+  /** 0.6e "Remind me to book": next day, 2 hours after wake-up time. */
+  health: pushRows('Health numbers'),
   coachCall: pushRows('Coach call reminder'),
   buddy: pushRows('Buddy'),
   missed: pushRows('Missed lesson nudge'),

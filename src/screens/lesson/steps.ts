@@ -4,9 +4,11 @@
  * Screen types that have no label of their own in the approved copy map to the
  * closest one (see docs/CONTENT.md, "Lesson list labels").
  */
+import { currentRegion } from '@/config/countries';
 import { featureOn } from '@/config/features';
 import { showsDay7DatePicker, type DoctorPlan } from '@/logic/day7';
 import { showsTaskCheck } from '@/logic/exercises';
+import { showsNormsCard } from '@/logic/norms';
 import type { ProgramDay } from '@/logic/program';
 import { showsMedicineHelps } from '@/logic/scale';
 import { skipsDiary, type PregnancyFlag, type Route } from '@/logic/safety';
@@ -66,18 +68,21 @@ export type StepKind =
   | 'normsCard'
   | 'pickDay7'
   | 'healthNumbers'
-  | 'confirmDay7';
+  | 'confirmDay7'
+  // Day 7 additions (engineer D): 7.1a Quick check and 7.3b Pour it away.
+  | 'quickCheck'
+  | 'pourAway';
 
 /**
  * Version 3 screens that other engineers build. Each stays out of the lesson until its
  * component is registered in lesson/index.tsx and its flag here is set to true.
  */
 export const HOOK_STEPS: Record<'auditResult' | 'normsCard' | 'pickDay7' | 'healthNumbers' | 'confirmDay7', boolean> = {
-  auditResult: false, // 0.2r Your result (B)
-  normsCard: false, // 0.6r Your week in numbers (B, behind feature.normsCard)
-  pickDay7: false, // 0.6d Pick your Day 7 (B/D)
-  healthNumbers: false, // 0.6e Two numbers worth knowing (B)
-  confirmDay7: false, // 6.5d Your Day 7 (D)
+  auditResult: true, // 0.2r Your result
+  normsCard: true, // 0.6r Your week in numbers (still hidden by feature.normsCard, default off)
+  pickDay7: true, // 0.6d Pick your Day 7
+  healthNumbers: true, // 0.6e Two numbers worth knowing
+  confirmDay7: true, // 6.5d Your Day 7
 };
 
 export type StepType =
@@ -185,10 +190,12 @@ export const DAYS: Record<ProgramDay, Step[]> = {
     { id: '7.0d', kind: 'diary', type: 'diary', minutes: 1 },
     { id: '7.0b', kind: 'taskCheck', type: 'quiz', minutes: 1 },
     { id: '7.0', kind: 'beforeStart', type: 'quiz', minutes: 2 },
+    { id: '7.1a', kind: 'quickCheck', type: 'quiz', minutes: 1 },
     { id: '7.1', kind: 'getReady', type: 'read', minutes: 1 },
     { id: '7.2', kind: 'reasons', type: 'read', minutes: 2 },
     { id: '7.2b', kind: 'day0Words', type: 'read', minutes: 1 },
     { id: '7.3', kind: 'video', type: 'video', minutes: 4, ref: 'lastSip' },
+    { id: '7.3b', kind: 'pourAway', type: 'checklist', minutes: 3 },
     { id: '7.4', kind: 'promise', type: 'writeIn', minutes: 3 },
     { id: '7.5', kind: 'video', type: 'video', minutes: 2, ref: 'yourScript' },
     { id: '7.6', kind: 'celebration', type: 'complete', minutes: 1 },
@@ -208,6 +215,11 @@ export interface StepContext {
   /** `already_stopped` 8 or more days ago (0.2r hidden). */
   oldStop?: boolean;
   doctorPlan?: DoctorPlan;
+  /**
+   * 0.6r only: the AUDIT-C score is 3 or more, the percentile is 67 or more and (in the UAE) a source exists.
+   * Missing = not checked (tests); `stepContext` sets it from the stored answers.
+   */
+  normsOk?: boolean;
   /** Hook overrides for tests; defaults to HOOK_STEPS. */
   hooks?: Partial<typeof HOOK_STEPS>;
   /** 6.3f shows for AUDIT-C 5 or more, route `withdrawal` or `medicine`, or a user who saw D.5. */
@@ -229,12 +241,15 @@ export function activeSteps(day: ProgramDay, ctx: StepContext | boolean = {}): S
     // 6.3e and 6.3f show once on Day 6 (a redo after a slip skips them; they stay in Tools). 6.3f is for higher-risk users.
     if (st.kind === 'firstWeeks') return !c.redo;
     if (st.kind === 'medicineHelps') return !c.redo && Boolean(c.medicineHelps);
+    if (st.kind === 'quickCheck') {
+      return showsDay7DatePicker({ route: c.route ?? 'safe', baby: c.pregnancy ?? 'none', alreadyStopped: c.alreadyStopped, redo: c.redo, doctorPlan: c.doctorPlan }, '7.1a');
+    }
     if (st.kind in HOOK_STEPS) {
       const built = { ...HOOK_STEPS, ...c.hooks }[st.kind as keyof typeof HOOK_STEPS];
       if (!built) return false;
       const d7 = { route: c.route ?? 'safe', baby: c.pregnancy ?? 'none', alreadyStopped: c.alreadyStopped, redo: c.redo, doctorPlan: c.doctorPlan } as const;
       if (st.kind === 'auditResult') return !c.oldStop;
-      if (st.kind === 'normsCard') return featureOn('normsCard') && !c.alreadyStopped;
+      if (st.kind === 'normsCard') return featureOn('normsCard') && !c.alreadyStopped && c.normsOk !== false;
       if (st.kind === 'pickDay7') return showsDay7DatePicker(d7, '0.6d');
       if (st.kind === 'confirmDay7') return showsDay7DatePicker(d7, '6.5d');
       return true;
@@ -253,6 +268,7 @@ export function stepContext(
     doctorPlan?: DoctorPlan;
     audit?: { score: number };
     diaryFlags?: { d5Shown?: boolean };
+    numbers?: { drinksPerWeek: number };
   },
   pregnancy?: PregnancyFlag,
   extra: { route?: Route; oldStop?: boolean } = {},
@@ -264,6 +280,7 @@ export function stepContext(
     alreadyStopped: s.alreadyStopped,
     oldStop: extra.oldStop,
     doctorPlan: s.doctorPlan,
+    normsOk: s.audit && s.numbers ? showsNormsCard({ flagOn: true, auditScore: s.audit.score, alreadyStopped: s.alreadyStopped, drinksPerWeek: s.numbers.drinksPerWeek, country: currentRegion().code }) : undefined,
     hasDay0Words: Boolean(s.readiness.importanceReason?.trim() || s.gains?.top?.trim()),
     medicineHelps: showsMedicineHelps({ auditScore: s.audit?.score, route: extra.route, d5Shown: s.diaryFlags?.d5Shown }),
   };

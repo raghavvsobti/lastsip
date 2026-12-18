@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { Pressable, useWindowDimensions, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { Pressable, TextInput, useWindowDimensions, View } from 'react-native';
 
 import { CelebrationMoment } from '@/components/celebration';
 import { Bullets, Paragraphs, SourceLinks } from '@/components/copy-text';
@@ -11,10 +11,13 @@ import { StepLayout } from '@/components/step-layout';
 import { ShareCard } from '@/components/share-card';
 import { SignaturePad } from '@/components/signature-pad';
 import { Title, Txt } from '@/components/text';
-import { day0, days } from '@/content';
+import { day0, days, personal } from '@/content';
+import { featureOn } from '@/config/features';
+import { dateStart } from '@/logic/day7';
+import { defaultPromiseLines, PROMISE_MAX, resolvePromise, SLIP_LINE } from '@/logic/promise';
 import { fill, sourcesOf, stripSources } from '@/logic/copy';
 import { practiceSentence } from '@/logic/identity';
-import { getState, setState, useApp } from '@/store';
+import { setState, useApp } from '@/store';
 import { actions } from '@/store/actions';
 import { derive, programState } from '@/store/derived';
 import { day7ForcedNoDrink } from '@/logic/program';
@@ -245,16 +248,53 @@ export function Reasons({ onNext }: StepProps) {
   );
 }
 
-/** 7.4 My promise: read it out loud, sign with a finger. Signing starts the counter. */
+/** One editable line of the promise (max 120 characters, grows with the text). */
+function PromiseLine({ value, onChange, onBlur, label }: { value: string; onChange: (v: string) => void; onBlur?: () => void; label: string }) {
+  const { radius, type } = useTypography();
+  const c = useColors();
+  const [focused, setFocused] = useState(false);
+  return (
+    <View style={{ borderRadius: radius.md, borderCurve: 'continuous', borderWidth: focused ? 2 : 1.5, borderColor: focused ? c.primary : c.border, backgroundColor: c.surface, paddingHorizontal: spacing.md }}>
+      <TextInput
+        value={value}
+        onChangeText={onChange}
+        onFocus={() => setFocused(true)}
+        onBlur={() => {
+          setFocused(false);
+          onBlur?.();
+        }}
+        multiline
+        maxLength={PROMISE_MAX}
+        accessibilityLabel={label}
+        placeholderTextColor={c.textMuted}
+        selectionColor={process.env.EXPO_OS === 'android' ? c.primaryTint : c.primary}
+        cursorColor={c.primary}
+        style={[type.body, { color: c.text, minHeight: 56, paddingVertical: spacing.sm, textAlignVertical: 'top', outlineStyle: 'none' } as object]}
+      />
+    </View>
+  );
+}
+
+/**
+ * 7.4 My promise: five pre-filled lines, each editable (120 characters), read out loud and signed with a finger.
+ * Signing starts the counter and saves the lines and the slip line (`promise.slipPlan`). With
+ * `feature.thirtyDayPromise` the link "I'm not sure about forever" opens 7.4a.
+ */
 export function PromiseStep({ onNext }: StepProps) {
   const p = days.day7.promise;
+  const X = personal.promiseExtras;
+  const T = personal.thirtyDay;
   const c = useColors();
   const { width, fontScale } = useWindowDimensions();
   const stack = width < 370 || fontScale > 1.3;
   const [own, setOwn] = useState('');
   const [sig, setSig] = useState('');
   const [padKey, setPadKey] = useState(0);
+  const [phase, setPhase] = useState<'promise' | 'thirty'>('promise');
+  const [length, setLength] = useState<'forever' | '30'>('forever');
+  const [slipRestored, setSlipRestored] = useState(false);
   const promise = useApp((s) => s.promise);
+  const identity = useApp((s) => s.identity);
   const doctorExtra = useDoctorExtra();
   const v = useApp((s) => ({
     reason: s.reasons[0],
@@ -263,45 +303,77 @@ export function PromiseStep({ onNext }: StepProps) {
     support: s.supportPerson?.name?.trim() || s.plan24?.supportName?.trim(),
     top: s.gains?.top?.trim(),
   }));
-  // Pre-filled from the user's answers with the 7.4 fallbacks. Editing each line (and
-  // saving `promise.slipPlan`) is engineer D's (docs/V3_HANDOFF.md).
   const F = p.fallbacks;
-  const lines = [
-    p.text[0],
-    v.reason ? fill(p.text[1], { 'reason 1': v.reason }) : F.reasonLine,
-    fill(p.text[2], { 'usual drinking time': v.time ?? '', 'my plan': v.plan || F.plan }),
-    fill(p.text[3], { 'support name': v.support || F.support }),
-    p.text[4],
-  ];
+  const defaults = useMemo(() => defaultPromiseLines(p.text, F, v, fill), [p.text, F, v]);
+  const [lines, setLines] = useState<string[]>(() => defaults);
+  const thirtyOn = featureOn('thirtyDayPromise');
   const signedAt = promise?.signedAt && Number.isFinite(new Date(promise.signedAt).getTime()) ? promise.signedAt : undefined;
   const fmt = (ts: number, opts: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(undefined, opts).format(ts);
+  const edit = (i: number, text: string) => {
+    if (i === SLIP_LINE) setSlipRestored(false);
+    setLines((prev) => prev.map((l, k) => (k === i ? text : l)));
+  };
+
+  if (phase === 'thirty' && !signedAt) {
+    return (
+      <StepLayout
+        footer={
+          <>
+            <Button
+              title={T.buttons.make}
+              onPress={() => {
+                setLength('30');
+                setLines((prev) => prev.map((l, i) => (i === 0 ? T.firstLine : l)));
+                setPhase('promise');
+              }}
+            />
+            <Button title={T.buttons.back} variant="secondary" onPress={() => setPhase('promise')} />
+          </>
+        }
+      >
+        <Title>{T.title}</Title>
+        <Paragraphs lines={[...T.body.slice(0, 3), featureOn('deVisserSecondSentence') ? `${T.body[3]} ${T.deVisser}` : T.body[3]]} />
+      </StepLayout>
+    );
+  }
+
+  const shown = signedAt ? (promise?.lines ?? defaults).filter(Boolean) : [];
+  const practice = practiceSentence(days.tryWords.practice, identity);
+  const reply = signedAt
+    ? promise?.length === '30'
+      ? fill(T.reply, { date: fmt(signedAt, { dateStyle: 'long' }), time: fmt(signedAt, { timeStyle: 'short' }), 'Day 30 date': promise.day30Date ? new Intl.DateTimeFormat(undefined, { dateStyle: 'long' }).format(new Date(dateStart(promise.day30Date))) : '' })
+      : [fill(p.reply, { date: fmt(signedAt, { dateStyle: 'long' }), time: fmt(signedAt, { timeStyle: 'short' }) }), practice].filter(Boolean).join(' ')
+    : null;
   return (
     <StepLayout
       footer={
         signedAt ? (
           <Button title={day0.auditC.button} onPress={onNext} />
         ) : (
-          <View style={{ flexDirection: stack ? 'column' : 'row', gap: spacing.sm }}>
-            <Button
-              title={p.buttons.clear}
-              variant="secondary"
-              style={stack ? undefined : { flex: 1 }}
-              onPress={() => {
-                setSig('');
-                setPadKey((k) => k + 1);
-              }}
-            />
-            <Button
-              title={p.buttons.sign}
-              style={stack ? undefined : { flex: 2 }}
-              disabled={sig.length < 12}
-              onPress={() => {
-                actions.signPromise(own, sig);
-                setState((st) => (st.promise ? { promise: { ...st.promise, slipPlan: lines[3], length: 'forever' } } : {}));
-                haptics.success();
-              }}
-            />
-          </View>
+          <>
+            <View style={{ flexDirection: stack ? 'column' : 'row', gap: spacing.sm }}>
+              <Button
+                title={p.buttons.clear}
+                variant="secondary"
+                style={stack ? undefined : { flex: 1 }}
+                onPress={() => {
+                  setSig('');
+                  setPadKey((k) => k + 1);
+                }}
+              />
+              <Button
+                title={p.buttons.sign}
+                style={stack ? undefined : { flex: 2 }}
+                disabled={sig.length < 12}
+                onPress={() => {
+                  const res = resolvePromise(lines, defaults);
+                  actions.signPromise(own, sig, { lines: res.lines, slipPlan: res.lines[SLIP_LINE], length });
+                  haptics.success();
+                }}
+              />
+            </View>
+            {thirtyOn && length === 'forever' ? <Button title={X.link} variant="ghost" onPress={() => setPhase('thirty')} /> : null}
+          </>
         )
       }
     >
@@ -310,16 +382,46 @@ export function PromiseStep({ onNext }: StepProps) {
         {p.intro}
       </Txt>
       {doctorExtra ? <Txt variant="bodyStrong">{p.doctorLine}</Txt> : null}
-      <Card tone="tint" style={{ gap: spacing.sm, padding: spacing.lg }}>
-        {lines.map((l, i) => (
-          <Txt key={i} variant="heading" style={{ color: c.onPrimaryTint }}>
-            {l}
-          </Txt>
-        ))}
-      </Card>
-      <Txt variant="callout" tone="soft">
-        {p.slipNote}
-      </Txt>
+      {signedAt ? (
+        <Card tone="tint" style={{ gap: spacing.sm, padding: spacing.lg }}>
+          {shown.map((l, i) => (
+            <Txt key={i} variant="heading" style={{ color: c.onPrimaryTint }}>
+              {l}
+            </Txt>
+          ))}
+        </Card>
+      ) : (
+        <Card tone="tint" style={{ gap: spacing.sm, padding: spacing.md }}>
+          {lines.map((l, i) => (
+            <View key={i} style={{ gap: spacing.xs }}>
+              <PromiseLine
+                value={l}
+                label={`${p.title} ${i + 1}`}
+                onChange={(t) => edit(i, t)}
+                onBlur={() => {
+                  // The slip line is required: an empty one gets the default back.
+                  if (i === SLIP_LINE && !lines[i].trim()) {
+                    setLines((prev) => prev.map((x, k) => (k === i ? defaults[i] : x)));
+                    setSlipRestored(true);
+                  }
+                }}
+              />
+              {i === SLIP_LINE ? (
+                <>
+                  <Txt variant="callout" tone="soft">
+                    {p.slipNote}
+                  </Txt>
+                  {slipRestored ? (
+                    <Txt variant="bodyStrong" style={{ color: c.onPrimaryTint }}>
+                      {X.emptySlip}
+                    </Txt>
+                  ) : null}
+                </>
+              ) : null}
+            </View>
+          ))}
+        </Card>
+      )}
       {signedAt ? (
         promise?.ownLine ? <Txt variant="bodyLarge">{promise.ownLine}</Txt> : null
       ) : (
@@ -329,12 +431,7 @@ export function PromiseStep({ onNext }: StepProps) {
           <SignaturePad key={padKey} onChange={setSig} />
         </>
       )}
-      {signedAt ? (
-        <Reply
-          tone="win"
-          text={[fill(p.reply, { date: fmt(signedAt, { dateStyle: 'long' }), time: fmt(signedAt, { timeStyle: 'short' }) }), practiceSentence(days.tryWords.practice, getState().identity)].filter(Boolean).join(' ')}
-        />
-      ) : null}
+      {reply ? <Reply tone="win" text={reply} /> : null}
     </StepLayout>
   );
 }

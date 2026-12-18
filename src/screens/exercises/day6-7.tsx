@@ -285,7 +285,7 @@ export function Plan24({ step, onNext }: StepProps) {
                 const ids = uncleared.filter((p) => cleared.includes(p.label)).map((p) => p.id);
                 const today = new Date().toISOString().slice(0, 10);
                 exercise.patch((st) => ({
-                  plan24: { supportName: name.trim(), addSupportToSos: toSos && Boolean(name.trim()), cleared: ids, body: body.map((b) => BODY_IDS[P.body4.indexOf(b as (typeof P.body4)[number])]), morningThing: morning.trim(), knowsUnwellButton: knows, savedAt: Date.now() },
+                  plan24: { supportName: name.trim(), addSupportToSos: toSos && Boolean(name.trim()), cleared: [...new Set([...(st.plan24?.cleared ?? []), ...ids])], body: body.map((b) => BODY_IDS[P.body4.indexOf(b as (typeof P.body4)[number])]), morningThing: morning.trim(), knowsUnwellButton: knows, savedAt: Date.now() },
                   homePlaces: st.homePlaces && { ...st.homePlaces, places: st.homePlaces.places.map((p) => (ids.includes(p.id) ? { ...p, cleared: true, clearedAt: today } : p)) },
                 }));
                 haptics.success();

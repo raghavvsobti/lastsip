@@ -1,5 +1,5 @@
 import { Redirect, router } from 'expo-router';
-import { useEffect, useState, type ComponentType } from 'react';
+import { useState, type ComponentType } from 'react';
 import { View } from 'react-native';
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -19,6 +19,7 @@ import { Breathing, Calculator, Cards, DayComplete, Facts, Goal, Myths, Record, 
 import { BeforeStart, Celebration, GetReady, PromiseStep, Reasons, StaySafe, Tonight } from './day7-steps';
 import { Diary } from './diary-step';
 import { FirstWeeks, GiveUp, MedicineHelps, ScaleDay2, TryWords, WhyAsk } from './v3-steps';
+import { AuditResult, ConfirmDay7, HealthNumbers, NormsCard, PickDay7, PourAway, QuickCheck } from './personal-steps';
 import { DiarySetup, Importance, ReadyCheck, TriggerMap } from '../exercises/day0-1';
 import { BeliefTest, BodyPeople } from '../exercises/day2-3';
 import { AlcoholFreeHome, IfThen } from '../exercises/day4-5';
@@ -29,12 +30,6 @@ import { StepTrack } from './step-track';
 import { lessonContext } from './context';
 import { activeSteps, resumeIndex, type StepKind } from './steps';
 import type { StepProps } from './types';
-
-/** Placeholder for a version 3 hook step that is not built yet. It never shows (HOOK_STEPS), and moves on if reached. */
-function HookStub({ onNext }: StepProps) {
-  useEffect(() => onNext(), [onNext]);
-  return null;
-}
 
 const STEP_COMPONENTS: Record<StepKind, ComponentType<StepProps>> = {
   welcome: Welcome,
@@ -85,12 +80,14 @@ const STEP_COMPONENTS: Record<StepKind, ComponentType<StepProps>> = {
   giveUp: GiveUp,
   firstWeeks: FirstWeeks,
   medicineHelps: MedicineHelps,
-  // Version 3 hooks (docs/V3_HANDOFF.md): hidden until HOOK_STEPS marks them built.
-  auditResult: HookStub,
-  normsCard: HookStub,
-  pickDay7: HookStub,
-  healthNumbers: HookStub,
-  confirmDay7: HookStub,
+  // Version 3 screens (docs/V3_HANDOFF.md). HOOK_STEPS marks which hook steps are built.
+  auditResult: AuditResult,
+  normsCard: NormsCard,
+  pickDay7: PickDay7,
+  healthNumbers: HealthNumbers,
+  confirmDay7: ConfirmDay7,
+  quickCheck: QuickCheck,
+  pourAway: PourAway,
 };
 
 /** Every lesson step component, for standalone use ("Skipped. Do it later."). */

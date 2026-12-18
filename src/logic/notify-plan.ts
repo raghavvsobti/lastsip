@@ -9,7 +9,7 @@
 import type { PushText } from '@/content/generated-modules';
 
 import { fill } from './copy';
-import { day7Lock, doctorReminderEveryDays } from './day7';
+import { addDays, dateStart, day7Lock, day7NoDrink, doctorReminderEveryDays, showsDay7DatePicker } from './day7';
 import { day7Context, dayStatus, type ProgramDay, type ProgramState } from './program';
 import { atClock, DAY, HOUR, MINUTE, parseClock } from './time';
 
@@ -35,6 +35,8 @@ export interface PlanInput {
   /** `recentStop` users: the end of the 7 days after `stopDate` (body-check push every morning until then). */
   recentStopUntil?: number;
   coachCallAt?: number;
+  /** 0.6e "Remind me to book": when the push goes out (next day, 2 hours after wake-up time). */
+  healthRemindAt?: number;
   /** Formats money saved by a given number of free days. */
   moneyFor: (freeDays: number) => string;
   usualDrinkingTimeLabel?: string;
@@ -50,6 +52,10 @@ export interface PlanInput {
     doctor: PushText[];
     coachCall: PushText[];
     missed: PushText[];
+    /** Day before Day 7: drink path, no-drink path. */
+    dayBefore7?: PushText[];
+    /** 0.6e "Remind me to book". */
+    health?: PushText[];
   };
   healthWinDays: number[];
   coachName: string;
@@ -112,6 +118,17 @@ export function planNotifications(input: PlanInput): PlannedNotification[] {
       if (at <= input.recentStopUntil) add(`safety-recent-${i}`, at, texts.safety[1], {}, '/check-in?body=1');
     }
   }
+
+  // Day before Day 7, at the usual drinking time (priority 3). Drink path and no-drink path. Users whose Day 7
+  // follows a doctor's plan (0.4b-plan options 1 to 3) have their own Day 7 push and no chosen date.
+  const day7Ctx = day7Context(p);
+  if (texts.dayBefore7 && p.day7Date && p.completedAt[7] === undefined && showsDay7DatePicker({ route: p.route ?? 'safe', baby: p.pregnancy ?? 'none', alreadyStopped: p.alreadyStopped, redo: p.redo, doctorPlan: p.doctorPlan }, '6.5d')) {
+    const t = texts.dayBefore7[day7NoDrink(day7Ctx) ? 1 : 0];
+    if (t) add('day-before-7', atClock(dateStart(addDays(p.day7Date, -1)), drink ?? 19 * 60), t, {}, '/');
+  }
+
+  // 0.6e "Remind me to book" (once).
+  if (input.healthRemindAt !== undefined && texts.health?.[0]) add('health-book', input.healthRemindAt, texts.health[0], {}, '/health-numbers');
 
   if (input.coachCallAt) {
     add('coach-call', input.coachCallAt - HOUR, texts.coachCall[0], { 'coach name': input.coachName }, '/coach');

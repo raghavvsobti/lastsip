@@ -9,6 +9,10 @@ import { Screen, TopBar } from '@/components/screen';
 import { ShareCard } from '@/components/share-card';
 import { Title, Txt } from '@/components/text';
 import { after } from '@/content';
+import { featureOn } from '@/config/features';
+import { showsYourThirtyDays } from '@/logic/promise';
+import { YourThirtyDays } from '@/screens/your-30-days';
+import { getState } from '@/store';
 import { actions } from '@/store/actions';
 import { spacing, useColors, useTypography } from '@/theme';
 
@@ -20,12 +24,16 @@ export default function Milestone() {
   const day = Number(raw);
   const m = after.milestones.find((x) => x.day === day);
   const [sharing, setSharing] = useState(false);
+  // Decided once on opening: "Make it my promise for good" changes the promise while the card is still showing its reply.
+  const [thirty, setThirty] = useState(() => showsYourThirtyDays(featureOn('thirtyDayPromise'), getState().promise, day));
   useEffect(() => {
     if (m) actions.markMilestoneSeen(m.day);
   }, [m]);
   if (!m) return <Redirect href="/" />;
   const x = after.milestoneExtras;
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
+  // 30-day promisers see "Your 30 days" in place of this screen (feature.thirtyDayPromise, owner decision).
+  if (thirty) return <YourThirtyDays onClose={close} onNormal={() => setThirty(false)} />;
 
   const primary = () => {
     switch (m.day) {

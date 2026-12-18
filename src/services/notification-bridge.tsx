@@ -17,7 +17,7 @@ import { reschedule } from './notifications';
 
 // Only local destinations emitted by planNotifications are valid tap targets.
 const routes = new Set([
-  '/', '/coach', '/doctor', '/timeline', '/check-in', '/one-hour', '/evening-plan',
+  '/', '/coach', '/doctor', '/timeline', '/check-in', '/one-hour', '/evening-plan', '/health-numbers',
   '/script?kind=morning', '/script?kind=night', '/script?kind=trigger',
   ...after.milestones.map(({ day }) => `/milestone?day=${day}`),
 ]);
@@ -44,6 +44,7 @@ export function NotificationBridge() {
     state.freeSince,
     state.settings,
     state.coach.booking,
+    state.health?.remindBookAt,
     state.bestStreakDays,
     state.beliefTest?.remindEvening,
     state.events,
