@@ -69,6 +69,7 @@ export default function Milestone() {
         </Card>
       ) : null}
       {sharing ? <ShareCard text={x.day7ShareText} badge={m.badge} /> : <Button title={m.button} onPress={primary} />}
+      {m.day === 30 && !sharing ? <Button title={x.day30Sam} variant="secondary" icon="play" onPress={() => router.push('/sam?from=day30')} /> : null}
     </Screen>
   );
 }

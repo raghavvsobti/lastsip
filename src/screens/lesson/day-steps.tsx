@@ -14,7 +14,7 @@ import { ScriptRecorder } from '@/components/recorder';
 import { ShareCard } from '@/components/share-card';
 import { Title, Txt } from '@/components/text';
 import { VideoExercise } from '@/components/video-exercise';
-import { day0, days, exercises } from '@/content';
+import { day0, days, exercises, generated } from '@/content';
 import type { MythAnswer } from '@/content/days';
 import type { VideoId } from '@/content/generated-modules';
 import { fill, sourcesOf, stripSources } from '@/logic/copy';
@@ -28,7 +28,7 @@ import { PickerField } from '@/components/picker-field';
 import { actions } from '@/store/actions';
 import { DangerList, replacementText, useKeepDrinking } from '../safety/common';
 import { getState, setState, useApp } from '@/store';
-import { money, programState, stopDaysAgo } from '@/store/derived';
+import { money, programState, stopDaysAgo, videoContextOf } from '@/store/derived';
 import { currentRegion } from '@/config/countries';
 import { haptics } from '@/lib/haptics';
 import { shadows, spacing, useColors, useTypography } from '@/theme';
@@ -46,10 +46,15 @@ export function VideoStep({ step, onNext }: StepProps) {
   const noDrink = useApp((s) => s.day7?.noDrink ?? false);
   const recordingUri = useApp((s) => (s.voice === 'mine' ? s.recordingUri : undefined));
   const id = (step.ref === 'lastSip' && noDrink ? 'lastSipNoDrink' : step.ref) as VideoId;
+  // The variant file is chosen once, when the step opens (V-2 rule, src/logic/videos.ts).
+  const [context] = useState(() => videoContextOf(getState()));
+  // 5.0 ends on its own button ("Pick my line"); the other videos keep the shared label for now.
+  const button = id === 'firstNo' ? generated.videoCopies.firstNo.button : days.VIDEO_DONE;
   return (
-    <StepLayout footer={<Button title={days.VIDEO_DONE} onPress={onNext} />}>
+    <StepLayout footer={<Button title={button} onPress={onNext} />}>
       <VideoExercise
         id={id}
+        context={context}
         vars={{ 'reason 1': reasons[0], 'reason 2': reasons[1], 'reason 3': reasons[2], 'my no line': noLine }}
         ownRecordingUri={id === 'yourScript' ? recordingUri : undefined}
         onDone={onNext}

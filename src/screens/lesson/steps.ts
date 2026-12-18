@@ -146,6 +146,7 @@ export const DAYS: Record<ProgramDay, Step[]> = {
   5: [
     { id: '5.0', kind: 'diary', type: 'diary', minutes: 1 },
     { id: '5.0b', kind: 'taskCheck', type: 'quiz', minutes: 1 },
+    { id: '5.0c', kind: 'video', type: 'video', minutes: 3, ref: 'firstNo' },
     { id: '5.1', kind: 'cards', type: 'read', minutes: 2, ref: 'push' },
     { id: '5.2', kind: 'sayNo', type: 'read', minutes: 3 },
     { id: '5.3', kind: 'situations', type: 'quiz', minutes: 3 },

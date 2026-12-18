@@ -78,3 +78,44 @@ it('starts from the poster and leaves the lesson action to the pinned footer', a
   expect(player.play).toHaveBeenCalledTimes(1);
   expect(screen.queryByRole('button', { name: copy.title })).toBeNull();
 });
+
+describe('variant files', () => {
+  const { emptyAnswers } = jest.requireActual('@/logic/safety') as typeof import('@/logic/safety');
+  const withdrawal = { input: { audit: [4, 3, 3] as [number, number, number], answers: emptyAnswers() } };
+  const pregnant = { input: { audit: [3, 1, 0] as [number, number, number], answers: { ...emptyAnswers(), s7: ['pregnant' as const] } } };
+
+  it('streams the withdrawal cut and falls back to the bundled default when it fails', async () => {
+    await render(<VideoExercise id="firstNo" context={withdrawal} vars={{}} onDone={jest.fn()} />);
+    expect(useVideoPlayer).toHaveBeenLastCalledWith('https://cdn.example.org/Day5_Your_first_no__withdrawal.mp4', expect.any(Function));
+    await act(() => listeners.get('statusChange')!({ status: 'error' }));
+    expect(useVideoPlayer).toHaveBeenLastCalledWith(VIDEO_FILES.firstNo.bundled, expect.any(Function));
+  });
+
+  it('shows the transcript and no player when a pregnant user has no safe bundled 1.1 and the stream fails', async () => {
+    await render(<VideoExercise id="trap" context={pregnant} vars={{}} onDone={jest.fn()} />);
+    expect(useVideoPlayer).toHaveBeenLastCalledWith('https://cdn.example.org/Day1_The_trap__nodrink.mp4', expect.any(Function));
+    await act(() => listeners.get('statusChange')!({ status: 'error' }));
+    expect(screen.getByText(pending.video.offlineTitle)).toBeTruthy();
+    expect(screen.getByText('0:00')).toBeTruthy();
+    expect(screen.queryByText(pending.video.retry)).toBeNull();
+  });
+
+  it('plays Sam\u2019s heavy-slip cut from the host and ends on the doctor card', async () => {
+    const copy = generated.videoCopies.samsSlipHeavy;
+    await render(<VideoExercise id="samsSlipHeavy" vars={{}} onDone={jest.fn()} />);
+    expect(useVideoPlayer).toHaveBeenLastCalledWith('https://cdn.example.org/Sams_slip__heavy.mp4', expect.any(Function));
+    expect(copy.button).toBe('Find a doctor');
+    expect(copy.scenes.map((s) => s.seconds).reduce((a, b) => a + b, 0)).toBe(122);
+    expect(generated.videoCopies.samsSlipDay30.scenes[9].onScreen).toBe('Tonight: check this thought');
+    expect(generated.videoCopies.samsSlip.button).toBe('Make my 24-hour plan');
+  });
+
+  it('draws no overlay over scenes whose text only adds data lines', async () => {
+    await render(<VideoExercise id="wave" vars={{ 'reason 1': 'Sleep' }} onDone={jest.fn()} />);
+    await act(() => listeners.get('playingChange')!({ isPlaying: true }));
+    await act(() => listeners.get('timeUpdate')!({ currentTime: 60 }));
+    expect(screen.queryByText('It passes.')).toBeNull();
+    await act(() => listeners.get('timeUpdate')!({ currentTime: 128 }));
+    expect(screen.getByText('Sleep')).toBeTruthy();
+  });
+});

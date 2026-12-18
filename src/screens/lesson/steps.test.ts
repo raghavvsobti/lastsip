@@ -35,6 +35,11 @@ describe('lesson steps', () => {
     expect(kinds(7).slice(4, 7)).toEqual(['reasons', 'day0Words', 'video']);
   });
 
+  it('opens Day 5 with the diary, the check-in and then the 5.0 video before 5.1', () => {
+    expect(DAYS[5].slice(0, 4).map((x) => x.kind)).toEqual(['diary', 'taskCheck', 'video', 'cards']);
+    expect(DAYS[5][2]).toMatchObject({ id: '5.0c', ref: 'firstNo' });
+  });
+
   it('skips the diary and task check-in on a redo, Day 3 check-in for pregnancy, and an empty 7.2b', () => {
     const kinds = (d: 3 | 6 | 7, ctx: Parameters<typeof activeSteps>[1]) => activeSteps(d, ctx).map((s) => s.kind);
     expect(kinds(6, { redo: true })).not.toContain('diary');

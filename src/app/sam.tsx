@@ -1,51 +1,42 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { View } from 'react-native';
+import { useState } from 'react';
 
 import { Button } from '@/components/button';
-import { Card } from '@/components/card';
 import { Screen, TopBar } from '@/components/screen';
-import { Title, Txt } from '@/components/text';
-import { later } from '@/content';
-import { pending } from '@/content/app-strings';
-import { stripPauses, stripSources } from '@/logic/copy';
-import { spacing } from '@/theme';
+import { VideoExercise } from '@/components/video-exercise';
+import { generated, later } from '@/content';
+import type { VideoId } from '@/content/generated-modules';
+import { getState } from '@/store';
+import { videoContextOf } from '@/store/derived';
+
+/** Slip 2 option index "A lot, on more than one day". */
+const SLIP_A_LOT = 2;
 
 /**
- * S.6 Sam's slip. The video file is not recorded yet, so the scenes are read as a transcript
- * (pending.video.notConfigured). The end button depends on the entry point: the slip flow
- * opens Slip 4b, Day 30 opens Thought check with its first chip selected.
+ * S.6 Sam's slip, from Slip 5 (`?from=slip`) and from the Day 30 card (`?from=day30`).
+ * - Slip flow: the full cut (button opens Slip 4b), or the heavy cut after "A lot, on more than one day"
+ *   (ends on the doctor card, button "Find a doctor").
+ * - Day 30: scene 10 is "Tonight: check this thought"; the button opens Thought check with its first chip selected.
+ * Files: src/logic/videos.ts. If a cut is not on the device and cannot be streamed, the transcript shows.
  */
 export default function Sam() {
   const { from } = useLocalSearchParams<{ from?: string }>();
   const S = later.sam;
-  const day30 = from === 'day30';
+  const [id] = useState<VideoId>(() => {
+    if (from === 'day30') return 'samsSlipDay30';
+    return getState().slips.at(-1)?.amount === SLIP_A_LOT ? 'samsSlipHeavy' : 'samsSlip';
+  });
+  const [context] = useState(() => videoContextOf(getState()));
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
+  const next = () => {
+    if (id === 'samsSlipDay30') router.replace('/ongoing/thought-check?item=first');
+    else if (id === 'samsSlipHeavy') router.replace('/doctor-summary');
+    else router.replace('/slip?step=plan');
+  };
+  const button = id === 'samsSlipDay30' ? S.day30Button : id === 'samsSlipHeavy' ? generated.videoCopies.samsSlipHeavy.button : S.slipButton;
   return (
-    <Screen
-      topBar={<TopBar mode="close" onLeave={close} />}
-      footer={
-        day30 ? (
-          <Button title={S.day30Button} onPress={() => router.replace('/ongoing/thought-check?item=first')} />
-        ) : (
-          <Button title={S.slipButton} onPress={() => router.replace('/slip?step=plan')} />
-        )
-      }
-    >
-      <Title>{S.title}</Title>
-      <Txt variant="callout" tone="soft">{S.timeLabel}</Txt>
-      <Txt variant="title">{S.hook}</Txt>
-      <Txt variant="callout" tone="soft">{pending.video.notConfigured}</Txt>
-      <Txt variant="label" tone="primary">{pending.video.transcript}</Txt>
-      <View style={{ gap: spacing.sm }}>
-        {S.scenes
-          // Scene 10 plays after a slip; the Day 30 variant is in the dev notes and is not shown here.
-          .map((sc) => (
-            <Card key={sc.scene} style={{ gap: spacing.xs }}>
-              <Txt variant="bodyStrong">{sc.onScreen}</Txt>
-              <Txt variant="body">{stripSources(stripPauses(sc.voice))}</Txt>
-            </Card>
-          ))}
-      </View>
+    <Screen topBar={<TopBar mode="close" onLeave={close} />} footer={<Button title={button} onPress={next} />}>
+      <VideoExercise id={id} context={context} vars={{}} onDone={next} hideDone />
     </Screen>
   );
 }

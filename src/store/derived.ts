@@ -4,6 +4,7 @@ import { after, days, generated } from '@/content';
 import { drinksNotTakenOnDrinkDays, formatMoney, moneySavedV3 } from '@/logic/money';
 import { devToolsEnabled } from '@/logic/dev-unlock';
 import { daysBetween } from '@/logic/day7';
+import { taperActive, type VideoContext } from '@/logic/videos';
 import { babyFlag, derivedFlags, emptyAnswers, routeFor, type SafetyInput } from '@/logic/safety';
 import { localDateKey } from '@/logic/time';
 import { currentDay, daysDone, programComplete, type ProgramState } from '@/logic/program';
@@ -28,6 +29,15 @@ export function safetyInputOf(s: AppState, now = Date.now()): SafetyInput | unde
     diaryEscalated: s.diaryEscalated,
     slipEscalated: s.slipEscalated,
     legacyDependence: s.safety.legacyDependence,
+  };
+}
+
+/** Facts that pick a video variant (src/logic/videos.ts). */
+export function videoContextOf(s: AppState, now = Date.now()): VideoContext {
+  return {
+    input: safetyInputOf(s, now),
+    redo: Boolean(s.slipRedo),
+    taper: taperActive(s.doctorPlan, localDateKey(now)),
   };
 }
 

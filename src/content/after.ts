@@ -89,6 +89,8 @@ export const milestones: MilestoneScreen[] = table('After Day 7 > Milestone scre
 
 export const milestoneExtras = {
   day7ShareText: 'One week. Feeling good.',
+  /** M30: second button under "Hear my new script" (S.6). */
+  day30Sam: "Watch Sam's story (2 min)",
   day30Card: { title: '30 days. A new start.', line: 'One month of clear mornings. Proud of myself.', button: 'Share' },
   story: {
     title: 'Share your story',
@@ -274,7 +276,7 @@ export const slip = {
       script: 'Play my slip script',
       trace: 'Trace what happened',
       thought: 'Check the "one would be fine" thought',
-      sam: "Watch Sam's story",
+      sam: "Watch Sam's story (2 min)",
       redo: 'Redo Day 6 and Day 7',
       doctor: 'Talk to a doctor first',
       coach: 'Message my coach',

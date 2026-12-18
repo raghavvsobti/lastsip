@@ -7,11 +7,12 @@ import { useVideoPlayer, VideoView, type VideoPlayer } from 'expo-video';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, AppState, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 
-import { VIDEO_FILES, videoSource } from '@/config/videos';
+import { VIDEO_FILES, videoPlan } from '@/config/videos';
 import { generated, days } from '@/content';
 import { pending } from '@/content/app-strings';
 import type { VideoId, VideoScene } from '@/content/generated-modules';
 import { fill, stripPauses, stripSources, type Vars } from '@/logic/copy';
+import type { VideoContext } from '@/logic/videos';
 import { shadows, spacing, useColors, useTypography } from '@/theme';
 
 import { Button } from './button';
@@ -20,6 +21,8 @@ import { Title, Txt } from './text';
 
 interface Props {
   id: VideoId;
+  /** Facts that choose the variant file (safety route, baby flag, redo, taper). Default file when missing. */
+  context?: VideoContext;
   vars: Vars;
   onDone: () => void;
   ownRecordingUri?: string;
@@ -36,7 +39,9 @@ function chapters(scenes: VideoScene[], vars: Vars) {
       .filter((line) => line !== '(none)' && [...line.matchAll(/\[([^\]]+)\]/g)].every(([, key]) => vars[key]))
       .map((line) => fill(line, vars));
     return {
-      start, end: elapsed, lines, personal: onScreen.includes('['),
+      // Only the reasons and the refusal line are drawn over the film. Lines with data
+      // ("When data exists, add: ...") stay in the transcript.
+      start, end: elapsed, lines, personal: /\[(reason \d|my no line)\]/.test(onScreen),
       isNoLine: onScreen.includes('[my no line]'),
       narration: stripSources(stripPauses(voice)),
       timestamp: `${Math.floor(start / 60)}:${String(start % 60).padStart(2, '0')}`,
@@ -76,7 +81,7 @@ function Recording({ uri, player, offset }: { uri: string; player: VideoPlayer; 
   return null;
 }
 
-type PlayerProps = Omit<Props, 'vars' | 'onDone'> & {
+type PlayerProps = Omit<Props, 'vars' | 'onDone' | 'context'> & {
   source: string | number;
   offline: boolean;
   timeline: Chapters;
@@ -233,22 +238,25 @@ function Transcript({ timeline, index, unavailable }: { timeline: Chapters; inde
 }
 
 // Keep a bundled session local even if connectivity returns mid-lesson.
-function LessonFilm({ id, vars, ownRecordingUri, onDone, hideDone }: Props) {
+function LessonFilm({ id, vars, context, ownRecordingUri, onDone, hideDone }: Props) {
   const { radius } = useTypography();
   const c = useColors();
   const copy = generated.videoCopies[id];
   const timeline = useMemo(() => chapters(copy.scenes, vars), [copy.scenes, vars]);
   const net = useNetworkState();
   const offline = net.isInternetReachable === false || net.isConnected === false;
-  const [mode, setMode] = useState<'remote' | 'local' | 'failed'>(() =>
-    !offline && typeof videoSource(id) === 'string' ? 'remote' : 'local',
+  // The file is chosen once per lesson visit. Only bundled files that are safe for this user may play offline.
+  const [plan] = useState(() => videoPlan(id, context));
+  const [mode, setMode] = useState<'remote' | 'local' | 'failed' | 'unavailable'>(() =>
+    plan.remote && !offline ? 'remote' : plan.bundled !== null ? 'local' : 'unavailable',
   );
-  const source = mode === 'remote' ? videoSource(id) : VIDEO_FILES[id].bundled;
+  const source = mode === 'remote' ? plan.remote : plan.bundled;
   const [index, setIndex] = useState(-1);
   const onFailure = useCallback(() => {
-    setMode(mode === 'remote' ? 'local' : 'failed');
+    setMode(mode === 'remote' ? (plan.bundled !== null ? 'local' : 'unavailable') : 'failed');
     setIndex(-1);
-  }, [mode]);
+  }, [mode, plan.bundled]);
+  const noVideo = mode === 'failed' || mode === 'unavailable';
 
   return (
     <View style={{ gap: spacing.md }}>
@@ -259,16 +267,24 @@ function LessonFilm({ id, vars, ownRecordingUri, onDone, hideDone }: Props) {
         </View>
         <Title>{copy.title}</Title>
       </View>
-      {mode !== 'failed' ? (
+      {!noVideo && source !== null ? (
         <Cinema key={mode} offline={mode === 'remote' && offline} source={source} id={id} ownRecordingUri={ownRecordingUri}
           timeline={timeline} onFailure={onFailure} onScene={setIndex} />
       ) : (
         <View style={{ backgroundColor: c.hero, borderRadius: radius.xl, padding: spacing.lg, gap: spacing.md, alignItems: 'center' }}>
           <Image source={VIDEO_FILES[id].poster} style={{ width: 90, aspectRatio: 9 / 16, borderRadius: radius.sm }} accessible={false} />
-          <Button title={pending.video.retry} variant="secondary" onPress={() => setMode('local')} />
+          {mode === 'unavailable' ? (
+            // This user's cut is not on the device and cannot be streamed, and no bundled cut is safe for them.
+            <>
+              <Txt variant="bodyStrong" tone="onHero" style={{ textAlign: 'center' }}>{plan.remote ? pending.video.offlineTitle : pending.video.notConfigured}</Txt>
+              {plan.remote ? <Txt tone="onHero" style={{ textAlign: 'center' }}>{pending.video.offlineBody}</Txt> : null}
+            </>
+          ) : plan.bundled !== null ? (
+            <Button title={pending.video.retry} variant="secondary" onPress={() => setMode('local')} />
+          ) : null}
         </View>
       )}
-      <Transcript timeline={timeline} index={index} unavailable={mode === 'failed'} />
+      <Transcript timeline={timeline} index={index} unavailable={noVideo} />
       {!hideDone ? <Button title={copy.button ?? days.VIDEO_DONE} onPress={onDone} /> : null}
     </View>
   );

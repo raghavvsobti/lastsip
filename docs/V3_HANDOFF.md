@@ -34,7 +34,7 @@ Read first: `docs/CONTENT.md` ("Safety model (version 3)"), `src/logic/safety.ts
 
 ## C: new lesson screens, Days 1 to 6
 
-Not built: 2.2a Your scale (`scale.day2`), 2.2d weights step (`gainsWeights`; 2.2d copy for title, body, placeholder, reply and weights is in `exercises.beliefTest.gains`), 3.4a / 4.4a / 5.4a / 6.5a Try the words (`identity[]`), 5.0 video, 5.2b When they ask why ("My lines" in Tools), 6.0 Am I giving something up? (`scale.day6`), 6.3e The first few weeks, 6.3f Medicine helps too. Add each as a step in `DAYS` in `steps.ts`.
+Not built: 2.2a Your scale (`scale.day2`), 2.2d weights step (`gainsWeights`; 2.2d copy for title, body, placeholder, reply and weights is in `exercises.beliefTest.gains`), 3.4a / 4.4a / 5.4a / 6.5a Try the words (`identity[]`), 5.2b When they ask why ("My lines" in Tools), 6.0 Am I giving something up? (`scale.day6`), 6.3e The first few weeks, 6.3f Medicine helps too. Add each as a step in `DAYS` in `steps.ts`.
 
 Done on existing screens: 1.3 card 2 no-drink body, 2.1 seven myths with Half true, 3.2 order, 3.3 What I want to protect (`protect.text`), 4.1 extras (`cost.extrasPerWeek`), 5.1, 5.2 (6 lines, tip), 5.3 (6 situations, pregnancy version of 5), all day-complete messages, 6.3 sleep messages.
 
@@ -57,7 +57,7 @@ Done: Slip 1, 2, 2b, 2c, 3 options, 4 (never "Days free: 0"), 5 lines and redo r
 
 ## Videos
 
-New videos 5.0 and S.6 are not wired. `videoVariant(input)` in `logic/safety.ts` gives the V-2 variant for every video.
+Videos are wired (`logic/videos.ts`, `config/videos.ts`, docs/VIDEOS.md): 5.0 is step `5.0c`, S.6 opens from Slip 5 and the Day 30 card at `/sams-story?from=slip|day30`. Open hooks: the slip button "Make my 24-hour plan" returns to Slip 5 until Slip 4b has a route; the Day 30 button opens the Thought check with the first chip selected (`?item=sam`).
 
 ## Known gaps in the foundation
 

@@ -197,12 +197,49 @@ const scenesOf = (key: string): VideoScene[] =>
     seconds: Number(r['Sec']),
   }));
 
+function fieldOf(key: string, label: string): string {
+  const hit = section(key).fields.find((x) => x.label === label);
+  if (!hit) throw new Error(`Missing field "${label}" in ${key}`);
+  return hit.value;
+}
+
 function videoCopy(key: string): VideoCopy {
   const f = Object.fromEntries(section(key).fields.map((x) => [x.label, x.value]));
   return { title: f['Title'], timeLabel: f['Time label'], button: f['Button'], scenes: scenesOf(key) };
 }
 
 const noDrinkKey = 'Day 7 > 7.3 Video: The last sip > 7.3 No-drink version';
+const samKey = "After Day 7 > S.6 Video: Sam's slip";
+
+/** Text of the bullet whose first words match `start` (S.6 variant lines). */
+function bulletStarting(key: string, start: string): string {
+  const hit = section(key).bullets.find((b) => b.text.startsWith(start));
+  if (!hit) throw new Error(`Missing bullet "${start}" in ${key}`);
+  return hit.text;
+}
+
+/** S.6 scene 10 played from Day 30 (M30): own on-screen text, voice-over and length. */
+function samDay30Scenes(): VideoScene[] {
+  const text = bulletStarting(samKey, 'Scene 10, played from M30');
+  const onScreen = /On-screen text: "([^"]+)"/.exec(text)?.[1];
+  const m = /Voice-over: "(.*)"\s+(\d+) seconds/.exec(text);
+  if (!onScreen || !m) throw new Error('Cannot read the S.6 Day 30 scene 10');
+  return [...scenesOf(samKey).slice(0, 9), { scene: 10, onScreen, voice: m[1], seconds: Number(m[2]) }];
+}
+
+/**
+ * S.6 played after "A lot, on more than one day" on Slip 2: scenes 1 to 8, scene 8 again,
+ * then the doctor line. The video ends there and the button reads "Find a doctor".
+ */
+function samHeavy(): { scenes: VideoScene[]; button: string } {
+  const text = bulletStarting(samKey, 'Scene 9, played from S.6 when the user chose');
+  const voice = /then: "([^"]+)"/.exec(text)?.[1];
+  const button = /button reads "([^"]+)"/.exec(text)?.[1];
+  if (!voice || !button) throw new Error('Cannot read the S.6 heavy-slip ending');
+  const eight = scenesOf(samKey)[7];
+  // The 2 min 2 s render ends 8 seconds after the repeated doctor card.
+  return { scenes: [...scenesOf(samKey).slice(0, 8), { ...eight, scene: 9 }, { scene: 10, onScreen: eight.onScreen, voice, seconds: 8 }], button };
+}
 
 export const videoCopies = {
   trap: videoCopy('Day 1 > 1.1 Video: The trap'),
@@ -217,6 +254,23 @@ export const videoCopies = {
     scenes: scenesOf(noDrinkKey),
   },
   yourScript: videoCopy('Day 7 > 7.5 Video: Your script'),
+  firstNo: videoCopy('Day 5 > 5.0 Video: Your first no'),
+  // S.6 Sam's slip. The slip-flow and Day 30 buttons differ, so the table's "Button" field is not used.
+  samsSlip: {
+    ...videoCopy(samKey),
+    button: fieldOf(samKey, 'Button (slip flow)').replace(/ \(opens .*\)$/, ''),
+  },
+  samsSlipDay30: {
+    ...videoCopy(samKey),
+    button: fieldOf(samKey, 'Button (Day 30)'),
+    timeLabel: '2 min',
+    scenes: samDay30Scenes(),
+  },
+  samsSlipHeavy: {
+    ...videoCopy(samKey),
+    button: samHeavy().button,
+    scenes: samHeavy().scenes,
+  },
 } satisfies Record<string, VideoCopy>;
 
 export type VideoId = keyof typeof videoCopies;
