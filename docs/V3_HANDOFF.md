@@ -57,7 +57,7 @@ Done: Slip 1, 2, 2b, 2c, 3 options, 4 (never "Days free: 0"), 5 lines and redo r
 
 ## Videos
 
-Videos are wired (`logic/videos.ts`, `config/videos.ts`, docs/VIDEOS.md): 5.0 is step `5.0c`, S.6 opens from Slip 5 and the Day 30 card at `/sams-story?from=slip|day30`. Open hooks: the slip button "Make my 24-hour plan" returns to Slip 5 until Slip 4b has a route; the Day 30 button opens the Thought check with the first chip selected (`?item=sam`).
+Videos are wired (`logic/videos.ts`, `config/videos.ts`, docs/VIDEOS.md): 5.0 is step `5.0c`, S.6 opens from Slip 5 and the Day 30 card at `/sam?from=slip|day30`. The end buttons open Slip 4b (`/slip?step=plan`), the Thought check (`?item=first`) or the doctor summary (heavy cut).
 
 ## Known gaps in the foundation
 
