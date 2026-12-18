@@ -3,7 +3,7 @@
  * file (content/full_scripts_v3.md) by section, never retyped, so the fidelity test
  * holds by construction. Hand-copied copy for the screens that existed before lives in ./after.ts.
  */
-import { body, bulletsOf, field, list, table, unquote } from './source';
+import { body, bulletsOf, field, labelled, list, table, unquote } from './source';
 
 const SLIP = 'After Day 7 > Slip flow >';
 const FLOW = 'After Day 7 > Slip flow';
@@ -104,3 +104,210 @@ export const checkinFrequency = {
   anyTime: 'Check in any time.',
   anyTimeButton: 'Check in now',
 } as const;
+
+/* ---------------------------------------------------------------- Home cards after Day 7 */
+
+const HT = 'App tabs and SOS > Home tab >';
+const HA = `${HT} Home, after Day 7`;
+const OTH = `${HT} Other Home cards after Day 7`;
+
+export const homeAfterE = {
+  /** "[total free days] free days · This run: Day [day X]" for 30 days after a slip. */
+  slipHeader: labelled(HA, 'Header, for 30 days after a slip'),
+} as const;
+
+const dayCard = (key: string) => ({
+  title: field(key, 'Card title'),
+  paragraphs: body(key),
+  buttons: list(field(key, 'Buttons')),
+});
+const d8 = dayCard(`${HT} Home card, Day 8: Your first full day`);
+const d9 = dayCard(`${HT} Home card, Day 9: Day two`);
+export const day8Card = { title: d8.title, lines: d8.paragraphs, play: d8.buttons[0], gotIt: d8.buttons[1] } as const;
+/** Day 9: the first paragraph shows only when the Day 8 check-in answered "Did you drink?" with No. */
+export const day9Card = { title: d9.title, yesterday: d9.paragraphs[0], lines: d9.paragraphs.slice(1, 3), play: d9.buttons[0], gotIt: d9.buttons[1] } as const;
+
+const FW = `${HT} Home card FW: Your first weekend free`;
+const fwBody = body(FW);
+export const firstWeekendCard = {
+  title: field(FW, 'Title'),
+  intro: fwBody[0],
+  planLabel: fwBody[1],
+  steps: bulletsOf(FW),
+  buttons: list(field(FW, 'Buttons')),
+  morning: {
+    question: field(FW, 'Morning-after screen, question'),
+    options: list(field(FW, 'Morning-after buttons')),
+    replyEasy: unquote(field(FW, 'Reply after "Easier than I thought"')),
+    replyHard: unquote(field(FW, 'Reply after "Hard, but I didn',0,true)),
+    sliderTitle: field(FW, 'After either of the first two replies, title'),
+    sliderBody: field(FW, 'Body', 1),
+    sliderEnds: list(field(FW, 'Slider')).map((x) => x),
+    sliderReply: unquote(field(FW, 'Reply', 0)),
+  },
+} as const;
+
+const W2 = `${HT} Home card W2: A big wave later is normal (Day 12 to Day 14)`;
+export const week2Card = {
+  title: field(W2, 'Title'),
+  lines: body(W2),
+  link: field(W2, 'Link under the body').replace(/\s*\(.*\)$/, ''),
+  buttons: list(field(W2, 'Buttons')),
+} as const;
+
+const W3 = `${HT} Home card W3: Dreamt about drinking? (Day 18, for 3 days)`;
+export const dreamCard = { title: field(W3, 'Title'), body: field(W3, 'Body'), buttons: list(field(W3, 'Buttons')) } as const;
+
+const split = (s: string) => ({ line: s.replace(/\s*Buttons?:.*$/, '').trim(), buttons: (/Buttons?: (.*)$/.exec(s)?.[1] ?? '').replace(/\s*\(.*\)$/, '').split(' / ') });
+const slipResume = split(labelled(OTH, 'Slip resume card (the day after a slip check stopped at the crisis card or Emergency screen)'));
+const missed = split(labelled(OTH, 'Missed check-ins card (two planned check-ins missed in a row, before Day 90, at most once a week)'));
+const noDate = split(labelled(OTH, 'Firsts with no date (first Monday of each month)'));
+const story = split(labelled(OTH, 'Story card (Day 30, for 3 days)'));
+export const otherCards = {
+  slipResume: { line: slipResume.line, button: slipResume.buttons[0] },
+  missed: { line: missed.line, buttons: missed.buttons },
+  firstsNoDate: { line: noDate.line, button: noDate.buttons[0] },
+  story: { line: story.line, buttons: story.buttons },
+  thought: {
+    title: labelled(OTH, 'Thought check re-offer (60 and 180 days after the last drink), title'),
+    body: labelled(OTH, 'Thought check re-offer body'),
+    buttons: labelled(OTH, 'Thought check re-offer buttons').split(' / '),
+  },
+} as const;
+
+/* ---------------------------------------------------------------- Monthly cards M4 to M12 */
+
+const MC = 'After Day 7 > Monthly cards (months 4 to 12) >';
+const MKEYS: { id: string; day: number; key: string }[] = [
+  { id: 'm4', day: 91, key: 'M4 (Day 91): The "one won\'t hurt" month' },
+  { id: 'm5', day: 121, key: 'M5 (Day 121): Dating and new people' },
+  { id: 'm6', day: 151, key: 'M6 (Day 151): Who am I now?' },
+  { id: 'm7', day: 181, key: 'M7 (Day 181): Drinking dreams' },
+  { id: 'm8', day: 211, key: 'M8 (Day 211): Big days and big feelings' },
+  { id: 'm9', day: 241, key: 'M9 (Day 241, or earlier): Holidays and trips' },
+  { id: 'm10', day: 271, key: 'M10 (Day 271): Helping someone else' },
+  { id: 'm11', day: 301, key: 'M11 (Day 301): Check your plan' },
+  { id: 'm12', day: 331, key: 'M12 (Day 331): Your first year is close' },
+];
+
+export type MonthlyId = 'm4' | 'm5' | 'm6' | 'm7' | 'm8' | 'm9' | 'm10' | 'm11' | 'm12';
+
+export interface MonthlyCardCopy {
+  id: MonthlyId;
+  /** Free days since the last drink on which the card first shows. */
+  day: number;
+  title: string;
+  paragraphs: string[];
+  numbered: string[];
+  buttons: string[];
+  examples: string[];
+  placeholder?: string;
+  fieldLabels: string[];
+  saveButton?: string;
+  reply?: string;
+  /** M11 only. */
+  buttonNoPlan?: string;
+}
+
+const optField = (key: string, label: string, prefix = false): string | undefined => {
+  try {
+    return field(key, label, 0, prefix);
+  } catch {
+    return undefined;
+  }
+};
+
+export const monthlyCards: MonthlyCardCopy[] = MKEYS.map(({ id, day, key }) => {
+  const k = `${MC} ${key}`;
+  const buttons = optField(k, 'Buttons');
+  const single = optField(k, 'Button');
+  const examples = optField(k, 'Examples (tap to use)');
+  const reply = optField(k, 'Reply');
+  return {
+    id: id as MonthlyId,
+    day,
+    title: field(k, 'Title'),
+    paragraphs: id === 'm11' ? [field(k, 'Body')] : body(k),
+    // M10's three numbered ways; the other cards' bullet lists are dev notes.
+    numbered: id === 'm10' ? bulletsOf(k) : [],
+    buttons: buttons ? list(buttons) : single ? [single.replace(/\s*\(.*\)$/, '')] : [],
+    examples: examples ? list(examples) : [],
+    placeholder: optField(k, 'Text box placeholder'),
+    fieldLabels: ['Field 1 label', 'Field 2 label', 'Field 3 label'].map((l) => optField(k, l)).filter(Boolean) as string[],
+    saveButton: id === 'm6' || id === 'm8' || id === 'm12' ? single : undefined,
+    reply: reply ? unquote(reply) : undefined,
+    buttonNoPlan: optField(k, 'Button when no plan exists'),
+  };
+});
+
+
+/* ---------------------------------------------------------------- Day 28 check and Your body numbers */
+
+const D28 = 'After Day 7 > Day 28 check >';
+const DI = `${D28} Day 28 intro`;
+const DM = `${D28} Day 28 mood questions`;
+const DD = `${D28} Day 28 drinking questions`;
+const DR = `${D28} Day 28 results card`;
+const DB = `${D28} Your body numbers`;
+const dr = (f: string, prefix = true) => unquote(field(DR, f, 0, prefix));
+
+export const day28 = {
+  intro: {
+    title28: field(DI, 'Title', 0),
+    title84: field(DI, 'Title (84 days)'),
+    body: field(DI, 'Body'),
+    button: field(DI, 'Button'),
+  },
+  mood: {
+    intro: field(DM, 'Intro text'),
+    questions: [1, 2, 3, 4].map((n) => field(DM, `Question ${n}`)),
+    options: list(field(DM, 'Answer options', 0, true)),
+    crisisLink: field(DM, 'Link under every question').replace(/\s*\(.*\)$/, ''),
+    more: {
+      title: field(DM, 'One more question', 0, true),
+      body: field(DM, 'Body'),
+      question: field(DM, 'Question', 0),
+      options: list(field(DM, 'Options')),
+      replyNo: unquote(field(DM, 'Reply if "No"')),
+      replyRather: unquote(field(DM, 'Reply if "I', 0, true)),
+      ratherButtons: list(field(DM, 'Buttons after "I', 0, true)),
+    },
+  },
+  drinking: {
+    intro: field(DD, 'Intro text'),
+    q5: { text: field(DD, 'Question 5'), options: list(field(DD, 'Options', 0)) },
+    q6: { text: field(DD, 'Question 6', 0, true), options: list(field(DD, 'Options', 1)) },
+    q7: { text: field(DD, 'Question 7', 0, true), options: list(field(DD, 'Options', 2)) },
+    button: field(DD, 'Button'),
+  },
+  results: {
+    title: field(DR, 'Title'),
+    rows: table(DR).map((r) => ({ label: r[''], day0: r['Day 0'], today: r['Today'] })),
+    line: field(DR, 'Line under the table'),
+    replyZero: dr('Reply (drinking score today is 0'),
+    replySome: dr('Reply (drinking score today is 1'),
+    someButtons: list(field(DR, 'Buttons after this reply')),
+    moodLine: dr('Mood line'),
+    moodButtons: list(field(DR, 'Buttons under the mood line')),
+    next: field(DR, 'Button'),
+    /** The "Day 0" cell for users who did Day 0 before the release. */
+    notAsked: 'Not asked',
+    /** The 84-day table adds a "Day 28" column. */
+    day28Column: 'Day 28',
+  },
+  body: {
+    title: field(DB, 'Title'),
+    body: field(DB, 'Body'),
+    rows: table(DB).map((r) => ({ label: r[''], before: r['Before'], now: r['Now'] })),
+    noBefore: field(DB, 'Line when there are no', 0, true),
+    button: field(DB, 'Button'),
+    replyLower: dr2('Reply when a new number is lower'),
+    replyOther: dr2('Reply in every other case'),
+    high: dr2('Extra line when the new blood pressure is 140/90'),
+    urgent: dr2('Extra line when the new blood pressure is 180/120'),
+  },
+} as const;
+
+function dr2(label: string): string {
+  return unquote(field(DB, label, 0, true));
+}

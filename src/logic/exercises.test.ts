@@ -27,7 +27,6 @@ import {
   sleepResult,
   sleepRuleOutcome,
   taskVariant,
-  thisWeekExercise,
   threeBadInRow,
   topByScore,
   topGain,
@@ -186,25 +185,16 @@ describe('ongoing exercises', () => {
   });
   it('opens exercises on their week and keeps them open', () => {
     const base = { day7DoneAt: day7, slipsAt: [], sleepResetStarted: false };
-    expect(unlockedOngoing({ ...base, now: at(8) })).toEqual(['urge-surf']);
-    expect(unlockedOngoing({ ...base, now: at(11) })).toEqual(['urge-surf', 'sleep-reset']);
-    expect(unlockedOngoing({ ...base, now: at(22) })).toEqual(['urge-surf', 'sleep-reset', 'thought-check', 'good-things', 'look-back']);
-    expect(unlockedOngoing({ ...base, now: at(60) })).toHaveLength(8);
+    expect(unlockedOngoing({ ...base, now: at(8) })).toEqual(['urge-surf', 'good-things', 'event-planner']);
+    expect(unlockedOngoing({ ...base, now: at(11) })).toEqual(['urge-surf', 'sleep-reset', 'good-things', 'event-planner', 'firsts']);
+    expect(unlockedOngoing({ ...base, now: at(60) })).toHaveLength(9);
+    expect(unlockedOngoing({ ...base, now: at(100) })).toHaveLength(11);
     expect(unlockedOngoing({ ...base, now: at(8), slipsAt: [at(8)] })).toContain('decision-chain');
     expect(unlockedOngoing({ ...base, now: at(8), sleepResetStarted: true })).toContain('sleep-reset');
     expect(unlockedOngoing({ ...base, day7DoneAt: undefined, now: at(8) })).toEqual([]);
     expect(unlockedOngoing({ ...base, day7DoneAt: undefined, now: at(8), sleepResetStarted: true })).toEqual(['sleep-reset']);
   });
-  it('picks this week: a recent slip first, then the look back, then the newest', () => {
-    const base = { day7DoneAt: day7, slipsAt: [] as number[], sleepResetStarted: false, lookBackWeeksDone: [] as number[] };
-    expect(thisWeekExercise({ ...base, now: at(8) })).toBe('urge-surf');
-    expect(thisWeekExercise({ ...base, now: at(15) })).toBe('thought-check');
-    expect(thisWeekExercise({ ...base, now: at(22) })).toBe('look-back');
-    expect(thisWeekExercise({ ...base, now: at(22), lookBackWeeksDone: [4] })).toBe('good-things');
-    expect(thisWeekExercise({ ...base, now: at(16), slipsAt: [at(14)] })).toBe('decision-chain');
-    expect(thisWeekExercise({ ...base, now: at(30), slipsAt: [at(14)] })).toBe('event-planner');
-    expect(thisWeekExercise({ ...base, now: at(100) })).toBeNull();
-    expect(thisWeekExercise({ ...base, day7DoneAt: undefined, now: at(8) })).toBeNull();
+  it('maps the look-back week', () => {
     expect(lookBackWeek(23)).toBe(4);
     expect(lookBackWeek(57)).toBe(8);
     expect(lookBackWeek(10)).toBe(4);

@@ -97,6 +97,8 @@ export interface EventRecord {
   outcome: 'plan' | 'hard' | 'drank' | null;
   helped: string;
   saved?: boolean;
+  /** O9: the first (`firsts[].id`) this dated event belongs to. */
+  firstId?: string;
 }
 
 export interface EveningPlanRecord {

@@ -58,7 +58,7 @@ export function bulletsOf(key: string): string[] {
 }
 
 /** Drops the `[advisor]` mark that the approved file keeps for the medical sign-off list. */
-export const cleanTags = (s: string) => s.replace(/\s*`\[advisor\]`/g, '').trim();
+export const cleanTags = (s: string) => s.replace(/\s*`\[advisor\]`/g, '').replace(/\*\*/g, '').trim();
 
 /** "A / B / C" to ["A", "B", "C"], without outer quotes or a trailing "(note)". */
 export function list(value: string): string[] {
@@ -72,4 +72,11 @@ export function list(value: string): string[] {
 export function unquote(s: string): string {
   const m = /^"([\s\S]*)"$/.exec(s.trim());
   return m && !m[1].includes('"') ? m[1] : s.trim();
+}
+
+/** A bullet written as "**Label:** value" (Home lists): the value after the label. */
+export function labelled(key: string, label: string): string {
+  const hit = section(key).bullets.map((b) => b.text.replace(/\*\*/g, '')).find((b) => b.startsWith(`${label}:`));
+  if (!hit) throw new Error(`Copy bullet "${label}" not found in "${key}"`);
+  return hit.slice(label.length + 1).trim();
 }

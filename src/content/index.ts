@@ -7,3 +7,4 @@ export * as support from './support';
 export * as exercises from './exercises';
 export * as later from './after-day7';
 export * as personal from './personal';
+export * as exercisesE from './exercises-e';

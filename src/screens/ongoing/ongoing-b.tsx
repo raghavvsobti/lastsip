@@ -12,7 +12,7 @@ import { Chips, Choice, Field, Reply, Slider, Tick } from '@/components/controls
 import { PickerField } from '@/components/picker-field';
 import { StepLayout } from '@/components/step-layout';
 import { Title, Txt } from '@/components/text';
-import { days, exercises } from '@/content';
+import { days, exercises, exercisesE } from '@/content';
 import { useNow } from '@/hooks/use-now';
 import { haptics } from '@/lib/haptics';
 import { fill } from '@/logic/copy';
@@ -55,6 +55,8 @@ export function GoodThings({ onDone }: OngoingProps) {
   const G = exercises.goodThings;
   const [phase, setPhase] = useState<'enjoy' | 'pick' | 'saved'>('enjoy');
   const [interests, setInterests] = useState<string[]>(getState().interests);
+  // First run (Day 8): the first body and helper.
+  const firstRun = getState().goodThings.length === 0;
   const [slots, setSlots] = useState(() => GOOD_TYPES.map(() => ({ title: '', date: new Date(Date.now() + 86_400_000), time: new Date(2000, 0, 1, 19, 0) })));
   if (phase === 'enjoy') {
     return (
@@ -70,7 +72,7 @@ export function GoodThings({ onDone }: OngoingProps) {
         }
       >
         <Title>{G.enjoy.title}</Title>
-        <Txt variant="bodyLarge">{G.enjoy.body}</Txt>
+        <Txt variant="bodyLarge">{firstRun ? exercisesE.changes.goodThingsFirstBody : G.enjoy.body}</Txt>
         <Chips options={G.enjoy.chips} selected={interests} onToggle={(o) => setInterests(toggle(interests, o))} />
       </StepLayout>
     );
@@ -102,7 +104,7 @@ export function GoodThings({ onDone }: OngoingProps) {
     >
       <Title>{G.pick.title}</Title>
       <Txt variant="callout" tone="soft">
-        {G.pick.helper}
+        {firstRun ? exercisesE.changes.goodThingsFirstHelper : G.pick.helper}
       </Txt>
       {slots.map((s, i) => (
         <Card key={GOOD_TYPES[i]} style={{ gap: spacing.sm }}>
@@ -167,9 +169,11 @@ export function GoodThingReview({ onDone, itemId }: OngoingProps) {
 export function EventPlanner({ onDone, itemId }: OngoingProps) {
   const E = exercises.eventPlanner;
   const s = getState();
-  const existing = s.events.find((e) => e.id === itemId);
+  // "?item=type:Brunch" (My firsts "Make a full plan", monthly cards) pre-selects the event chip.
+  const preset = itemId?.startsWith('type:') ? decodeURIComponent(itemId.slice(5)) : undefined;
+  const existing = preset ? undefined : s.events.find((e) => e.id === itemId);
   const [phase, setPhase] = useState<'event' | 'plan' | 'saved'>('event');
-  const [type, setType] = useState<string | null>(existing?.type ?? null);
+  const [type, setType] = useState<string | null>(existing?.type ?? preset ?? null);
   const [date, setDate] = useState<Date>(existing ? fromIso(existing.date) : new Date());
   const [risk, setRisk] = useState<number | null>(existing?.risk ?? null);
   const helped = s.events.map((e) => e.helped).filter(Boolean);
@@ -219,6 +223,11 @@ export function EventPlanner({ onDone, itemId }: OngoingProps) {
       <Txt variant="caption" tone="soft">
         {P.helperHome}
       </Txt>
+      {exercisesE.changes.eventHelpers[label] ? (
+        <Txt variant="caption" tone="soft">
+          {exercisesE.changes.eventHelpers[label]}
+        </Txt>
+      ) : null}
       {phase === 'saved' ? <Reply tone="win" text={fill(P.reply, { event: label })} /> : null}
     </StepLayout>
   );
@@ -565,6 +574,11 @@ export function LookBack({ onDone }: OngoingProps) {
       <Txt variant="callout" tone="soft">
         {fill(C.line, { 'day X': d.daysFree, 'money saved': d.savedText, 'waves ridden': wavesRidden([...s.urgeWait, ...s.urgeSurf, ...(s.evening?.testRun ? [{ before: s.evening.testRun.peak, after: s.evening.testRun.after }] : [])]) })}
       </Txt>
+      {week === 4 && s.firstWeekendMorning !== undefined ? (
+        <Txt variant="callout" tone="soft">
+          {fill(exercisesE.changes.firstWeekendLine, { score: s.firstWeekendMorning })}
+        </Txt>
+      ) : null}
       <Field label={C.fieldLabel} value={proud} onChangeText={setProud} maxLength={200} multiline />
       {phase === 'saved' ? <Reply tone={better ? 'win' : 'tint'} text={better ? fill(C.replyBetter, { 'day X': d.daysFree }) : C.replyWorse} /> : null}
       {phase === 'saved' && doctor ? (

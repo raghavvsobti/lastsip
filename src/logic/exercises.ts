@@ -238,19 +238,23 @@ export function sleepNight(startedAt: string, today: string): number {
 
 /* ---------- Ongoing exercises ---------- */
 
-export const ONGOING = ['urge-surf', 'sleep-reset', 'thought-check', 'good-things', 'event-planner', 'decision-chain', 'problem-solver', 'look-back'] as const;
+export const ONGOING = ['urge-surf', 'sleep-reset', 'thought-check', 'good-things', 'event-planner', 'decision-chain', 'problem-solver', 'look-back', 'firsts', 'values-check', 'relapse-plan'] as const;
 export type OngoingId = (typeof ONGOING)[number];
 
 /** The program day a given exercise first shows (Day 8 = the day after Day 7). Week n starts on Day 7(n-1)+1. */
 export const FIRST_DAY: Record<OngoingId, number> = {
+  // Open in Tools from this program day. The Home card follows the schedule in ./schedule.ts.
   'urge-surf': 8,
+  'good-things': 8,
+  'event-planner': 8,
+  firsts: 9,
   'sleep-reset': 11,
   'thought-check': 15,
-  'good-things': 22,
-  'look-back': 22,
-  'event-planner': 29,
-  'decision-chain': 36,
-  'problem-solver': 50,
+  'look-back': 35,
+  'values-check': 42,
+  'problem-solver': 49,
+  'decision-chain': 63,
+  'relapse-plan': 97,
 };
 
 const dateOnly = (t: number) => {
@@ -283,18 +287,6 @@ export function unlockedOngoing(input: OngoingInput): OngoingId[] {
 }
 
 export const LOOK_BACK_WEEKS = [4, 8, 12] as const;
-
-/** Home card "This week": a slip in the last 7 days gives the decision chain first; look back in weeks 4, 8 and 12. */
-export function thisWeekExercise(input: OngoingInput & { lookBackWeeksDone: readonly number[] }): OngoingId | null {
-  if (input.day7DoneAt === undefined) return null;
-  const day = programDayNumber(input.day7DoneAt, input.now);
-  const week = weekNumber(day);
-  if (week > 12) return null;
-  if (input.slipsAt.some((t) => t >= input.day7DoneAt! && input.now - t < 7 * DAY)) return 'decision-chain';
-  if ((LOOK_BACK_WEEKS as readonly number[]).includes(week) && !input.lookBackWeeksDone.includes(week)) return 'look-back';
-  const scheduled = ONGOING.filter((id) => id !== 'look-back' && FIRST_DAY[id] <= day);
-  return [...scheduled].sort((a, b) => FIRST_DAY[b] - FIRST_DAY[a])[0] ?? null;
-}
 
 /** The look-back week for today: 4, 8 or 12 once reached (the latest), else 4 as the first. */
 export function lookBackWeek(programDay: number): number {

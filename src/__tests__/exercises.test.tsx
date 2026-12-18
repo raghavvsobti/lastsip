@@ -75,9 +75,9 @@ describe.each(Object.keys(themes) as ThemeId[])('exercises in %s', (themeId) => 
   });
 
   it.each(Object.keys(ONGOING_SCREENS))('ongoing %s renders', async (id) => {
-    setState({ consentAt: T, themeId, program: { completedAt: doneThrough(7), stepReached: {} }, freeSince: T - 30 * DAY });
+    setState({ consentAt: T, themeId, program: { completedAt: doneThrough(7), stepReached: {} }, freeSince: T - 30 * DAY, firsts: [{ id: 'f1', label: 'First weekend', date: null, ifThen: '', outcome: '' }] });
     const Body = ONGOING_SCREENS[id];
-    await render(<Body onDone={jest.fn()} />);
+    await render(<Body onDone={jest.fn()} itemId="f1" />);
     expect(screen.toJSON()).toBeTruthy();
   });
 });
@@ -186,9 +186,9 @@ describe('Home cards', () => {
     expect(screen.getByText(X.tasks.count_tonight.title)).toBeTruthy();
   });
 
-  it('shows "This week" with urge surfing on Day 8', async () => {
+  it('shows the scheduled exercise card on Day 8 (Good things plan)', async () => {
     setState({ consentAt: T, program: { completedAt: { ...doneThrough(6), 7: T - DAY }, stepReached: {} }, freeSince: T - DAY });
     await render(<Home />);
-    expect(screen.getByText(`This week: ${X.urgeSurf.name} · ${X.urgeSurf.minutes} min`)).toBeTruthy();
+    expect(screen.getByText(/^This week: Good things plan/)).toBeTruthy();
   });
 });

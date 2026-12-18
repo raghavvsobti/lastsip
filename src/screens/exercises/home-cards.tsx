@@ -10,7 +10,7 @@ import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { Icon, type IconName } from '@/components/icon';
 import { Txt } from '@/components/text';
-import { after, exercises } from '@/content';
+import { after, exercises, later } from '@/content';
 import { fill } from '@/logic/copy';
 import {
   myPlanFromEvening,
@@ -20,10 +20,11 @@ import {
   showsPlan24Card,
   sleepNight,
   sleepResult,
-  thisWeekExercise,
   type TaskDay,
 } from '@/logic/exercises';
-import { localDateKey } from '@/logic/time';
+import { entryDueAt, idTime, SCHEDULE, scheduledExercise, type ScheduleEntry } from '@/logic/schedule';
+import { daysFree } from '@/logic/streak';
+import { DAY, localDateKey } from '@/logic/time';
 import { ONGOING_COPY } from '@/screens/ongoing';
 import { useApp } from '@/store';
 import { spacing, useColors } from '@/theme';
@@ -88,12 +89,36 @@ export function AfterExerciseCards({ now }: { now: number }) {
   const programDay = day7 !== undefined ? programDayNumber(day7, now) : 0;
   const nowMinutes = new Date(now).getHours() * 60 + new Date(now).getMinutes();
   const slot = s.evening ? nextSlot(s.evening.slots, nowMinutes) : undefined;
-  const week = thisWeekExercise({
-    day7DoneAt: day7,
-    now,
+  // The week-by-week schedule (content/exercises_v2.md): one exercise card a day, never two.
+  const anchor = s.alreadyStopped && s.stopDate ? new Date(`${s.stopDate}T00:00:00`).getTime() : (s.promise?.signedAt ?? day7);
+  const freeFirstRun = anchor !== undefined ? Math.max(0, Math.floor((now - anchor) / DAY)) : 0;
+  const freeCurrentRun = daysFree({ freeSince: s.freeSince }, now);
+  const ctx = { now, programDay: day7 !== undefined ? programDay : undefined, freeFromFirstRun: freeFirstRun, freeCurrentRun };
+  const finished = (e: ScheduleEntry): number[] => {
+    switch (e.id) {
+      case 'good-things': return s.goodThings.map((g) => idTime(g.id));
+      case 'firsts': return s.firsts.map((f) => idTime(f.id));
+      case 'urge-surf': return s.urgeSurf.map((u) => u.at);
+      case 'sleep-reset': return s.sleepReset ? [new Date(`${s.sleepReset.startedAt}T12:00:00`).getTime()] : [];
+      case 'thought-check': return s.thoughts.map((t) => t.at);
+      case 'event-planner': return s.events.filter((x) => !x.firstId).map((x) => idTime(x.id));
+      case 'values-check': return s.values.map((v) => v.at);
+      case 'problem-solver': return s.problems.map((p) => idTime(p.id));
+      case 'decision-chain': return s.chains.map((c) => c.at);
+      case 'look-back': return s.readinessHistory.map((r) => r.at);
+      case 'check-28': return s.checkDone?.d28 ? [s.checkDone.d28] : [];
+      case 'check-84': return s.checkDone?.d84 ? [s.checkDone.d84] : [];
+      case 'relapse-plan': return s.relapsePlan?.at ? [Number(s.relapsePlan.at)] : [];
+    }
+  };
+  const doneToday = (e: ScheduleEntry) => finished(e).some((t) => localDateKey(t) === today);
+  const scheduled = scheduledExercise({
+    ...ctx,
+    doneAt: finished,
+    dueAt: (e) => entryDueAt(e, ctx),
     slipsAt: s.slips.map((x) => x.at),
-    sleepResetStarted: s.sleepReset !== undefined,
-    lookBackWeeksDone: s.readinessHistory.map((r) => r.week),
+    chainsAt: s.chains.map((c) => c.at),
+    exerciseDoneToday: SCHEDULE.some(doneToday),
   });
   const reset = s.sleepReset;
   const night = reset ? sleepNight(reset.startedAt, today) : 0;
@@ -126,12 +151,18 @@ export function AfterExerciseCards({ now }: { now: number }) {
         <ActionCard icon="moon" tone="tint" title={E.tonightCard} line={fill(E.slotLine, { time: slot.time, activity: slot.activity })} button={OPEN} href="/evening-plan" />
       ) : null}
       {programDay === 8 && !s.tasks[7] ? <TaskCard day={7} compact /> : null}
-      {week ? (
+      {scheduled ? (
         <ActionCard
           icon="star"
-          title={fill(exercises.ongoingCommon.homeCard, { 'exercise name': ONGOING_COPY[week].name, minutes: ONGOING_COPY[week].minutes })}
+          title={
+            scheduled.id === 'check-28' || scheduled.id === 'check-84'
+              ? fill(exercises.ongoingCommon.homeCard, { 'exercise name': later.day28.intro[scheduled.id === 'check-28' ? 'title28' : 'title84'], minutes: scheduled.minutes })
+              : fill(exercises.ongoingCommon.homeCard, { 'exercise name': ONGOING_COPY[scheduled.id].name, minutes: scheduled.minutes })
+          }
           button={OPEN}
-          href={`/ongoing/${week}`}
+          href={
+            scheduled.id === 'check-28' ? '/day28-check' : scheduled.id === 'check-84' ? '/day28-check?kind=84' : (`/ongoing/${scheduled.id}${'preselect' in scheduled && scheduled.preselect ? '?item=first' : ''}` as Href)
+          }
         />
       ) : null}
       {showSleepLog ? <ActionCard icon="bed" title={exercises.sleepReset.log.title} button={OPEN} href="/ongoing/sleep-log" /> : null}
