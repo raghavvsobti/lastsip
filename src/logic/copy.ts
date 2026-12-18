@@ -12,7 +12,7 @@ export function fill(template: string, vars: Vars): string {
 }
 
 /** Source tags in the copy, e.g. "[NHS]" or "[WHO 2023]". They become source links, never spoken or shown inline. */
-export const SOURCE_TAG = /\s?\[(WHO(?: AUDIT| \d{4})?|NHS|NIAAA|NIH|CDC|IARC(?: \d{4})?)\]/g;
+export const SOURCE_TAG = /\s?\[((?:WHO|NHS|NIAAA|NIH|NIDA|NCI|CDC|IARC|NICE|ASAM|AASM|SAMHSA|ARG)\b[^\]]*|(?!Day )[A-Z][^\]]*\b(?:19|20)\d{2}\b[^\]]*)\]/g;
 
 export function stripSources(text: string): string {
   return text.replace(SOURCE_TAG, '');

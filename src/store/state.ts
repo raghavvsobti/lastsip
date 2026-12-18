@@ -2,9 +2,11 @@
  * The whole app state. Stored locally only (expo-sqlite key-value store).
  * Nothing here ever leaves the device.
  */
-import type { AuditAnswers, SafetyRoute } from '@/logic/audit';
+import type { AuditAnswers } from '@/logic/audit';
 import type { CheckInRecord } from '@/logic/checkin';
+import type { DoctorPlan } from '@/logic/day7';
 import type { ProgramDay } from '@/logic/program';
+import type { Baby, BodySign, CheckReason, Route, SafetyAnswers, SlipNow, SuicideAnswer } from '@/logic/safety';
 
 export type Voice = 'female' | 'male' | 'mine';
 
@@ -17,7 +19,14 @@ export interface ChatMessage {
 
 export interface Numbers {
   drinksPerWeek: number;
+  /** Worked out as weekly spend / drinks per week (0.6, version 3). */
   costPerDrink: number;
+  /** 0.6 field 1: days of the week (0 = Sunday) or "It changes from week to week". Missing for saves from before v3. */
+  drinkDays?: number[] | 'varies';
+  /** 0.6 field 2: servings per week by stepper id (halves allowed). */
+  servings?: Record<string, number>;
+  /** 0.6 field 3. */
+  weeklySpend?: number;
   /** "HH:MM" 24 h */
   drinkingTime: string;
   wakeTime: string;
@@ -166,25 +175,104 @@ export const initialExercises = (): ExerciseData => ({
   sleepRules: {},
 });
 
-export interface AppState extends ExerciseData {
+/** `safety` as stored (exercises_integration_v2.md 7.8). */
+export interface SafetyRecord {
+  answers: SafetyAnswers;
+  /** Cached result of routeOf() at the last change. Screens use the derived value. */
+  route: Route;
+  checkReasons: CheckReason[];
+  baby: Baby;
+  babyDependent: boolean;
+  /** Migrated from a version 2 save on the old `dependence` route. */
+  legacyDependence?: boolean;
+}
+
+export interface MoodRecord {
+  /** Option index 0 to 3 for Questions 1 to 4 (3 and 4 missing on saves from before v3). */
+  answers: number[];
+  phq2: number;
+  gad2: number;
+  /** PHQ-2 total, kept for older readers. */
+  score: number;
+  suicideAnswer: SuicideAnswer;
+  /** Days after the last drink for the Day 28 mood recheck. */
+  recheckFreeDay: number;
+  at: number;
+}
+
+export interface SlipRecord {
+  at: number;
+  /** Slip 2 option index: 0 one or two, 1 a few in one day, 2 a lot on more than one day. */
+  amount: number;
+  causes: string[];
+  other?: string;
+  /** Slip 2b. */
+  rightNow?: SlipNow;
+  /** Slip 2c. */
+  feeling?: 'okay' | 'low' | 'crisis';
+  /** Slip 2b moved the user to `withdrawal`. */
+  movedToWithdrawal?: boolean;
+}
+
+/** Fields other engineers fill (docs/V3_HANDOFF.md). Every one is optional so old saves load. */
+export interface V3Hooks {
+  health?: { bp1?: string; ggt1?: number; date1?: string; bp2?: string; ggt2?: number; date2?: string; remindBookAt?: number };
+  scale?: { day2?: 'takes' | 'even' | 'gives' | 'unsure'; day6?: 'takes' | 'even' | 'gives' | 'unsure' };
+  gainsWeights?: Record<string, 1 | 2 | 3>;
+  protect?: { text: string };
+  identity: { day: number; rating: number | null; at: number }[];
+  cost?: { extrasPerWeek?: number };
+  slipKindWords?: string;
+  slipOneThought?: boolean;
+  slipPlan24?: Plan24 & { slipId: string };
+  goodThingsDaily: { text: string; at: number }[];
+  checkinFrequency?: 'daily' | 'three' | 'weekly' | 'monthly';
+  firstWeekendMorning?: number;
+  recheck: { phq2: number; gad2: number; auditC: number; at: number; source: string }[];
+  firsts: { id: string; label: string; date: string | null; ifThen: string; outcome: string }[];
+  values: { value: string; action: string; notDrinkingHelps: boolean; at: number }[];
+  relapsePlan?: Record<string, string>;
+  identityLine?: string;
+  bigDayKit?: Record<string, unknown>;
+  guide?: { status: 'none' | 'training' | 'active' | 'paused' };
+}
+
+export interface AppState extends ExerciseData, V3Hooks {
   themeId?: import('@/theme/colors').ThemeId;
   version: 1;
   /** Age check passed and data consent given (0.0a, 0.0b). DOB itself is never stored. */
   consentAt?: number;
+  /** AUDIT-C. Missing for `already_stopped` users whose last drink was 8 or more days ago. */
   audit?: { answers: AuditAnswers; score: number };
-  safety?: boolean[];
-  /** PHQ-2 answers (option index 0 to 3) and total, screen 0.3b. The mood score never changes the route. */
-  mood?: { answers: [number, number]; score: number; at: number };
-  /** D.5 has shown: the route is dependence for good (never reversed automatically). */
+  /** 0.2n options 1 and 2. */
+  alreadyStopped?: boolean;
+  /** 0.2n "When was your last drink?" (YYYY-MM-DD). */
+  stopDate?: string;
+  safety?: SafetyRecord;
+  /** 0.3b, four questions. Mood and worry scores never change the route. */
+  mood?: MoodRecord;
+  /** S3 option 2: the 6.3 card shows first on Day 6. */
+  sleep?: { hardWithout?: boolean };
+  /** D.5 has shown: the route is `withdrawal` for good (never reversed automatically). */
   diaryEscalated?: boolean;
+  /** Slip 2b moved the user to `withdrawal` (never reversed automatically). */
+  slipEscalated?: boolean;
   /** The drink diary, one entry per D.1 to D.4 run. Stored on the device only. */
   diary: DiaryRecord[];
-  diaryFlags?: { d5Shown?: boolean; d6Shown?: boolean; d7LastShownAt?: number };
+  diaryFlags?: { d5Shown?: boolean; d5bLastShownAt?: number; d6Shown?: boolean; d6ShownAt?: number; d7LastShownAt?: number };
   /** True during a redo of Day 6 and Day 7 after a slip. */
   slipRedo?: boolean;
   crisisOpenedAt?: number[];
-  route?: SafetyRoute;
-  doctor: { seenAt?: number; planConfirmedAt?: number; remindLaterAt?: number };
+  /** 0.4b "Remind me later" taps (the second opens 0.4b-help). */
+  doctor: { remindLaterAt?: number; remindLaterCount?: number };
+  /** 0.4b-plan "What did your doctor say?". */
+  doctorPlan: DoctorPlan;
+  /** Day 7 date and lesson time. */
+  plan: { day7Date?: string | null; day7Moved?: boolean; eventPlanFlag?: boolean; lessonTime?: string };
+  /** 7.0 answers on the current Day 7 run (Question 1 "No" feeds the 7.7 low-risk lead). */
+  day7Answers?: { q1?: boolean; q2?: boolean; q3?: boolean };
+  /** Question 0 (Days 8 to 10 and recent stoppers): last answers by date. */
+  bodyChecks: { date: string; signs: BodySign[] }[];
   reasons: string[];
   numbers?: Numbers;
   contact?: { name: string; phone: string };
@@ -205,11 +293,13 @@ export interface AppState extends ExerciseData {
   recordingUri?: string;
   voice: Voice;
   day7?: { noDrink: boolean };
-  promise?: { signedAt: number; ownLine?: string; signature?: string };
+  promise?: { signedAt: number; ownLine?: string; signature?: string; slipPlan?: string; length?: 'forever' | '30'; day30Date?: string };
   freeSince?: number;
   bankedFreeDays: number;
   bestStreakDays: number;
-  slips: { at: number; amount: number; causes: string[]; other?: string }[];
+  slips: SlipRecord[];
+  /** Slip 2c "Low" answers (two in 14 days show the doctor card). */
+  slipLowAt: number[];
   checkIns: CheckInRecord[];
   milestonesSeen: number[];
   firstName?: string;
@@ -229,6 +319,15 @@ export const initialState = (): AppState => ({
   ...initialExercises(),
   version: 1,
   doctor: {},
+  doctorPlan: {},
+  plan: {},
+  bodyChecks: [],
+  slipLowAt: [],
+  identity: [],
+  goodThingsDaily: [],
+  recheck: [],
+  firsts: [],
+  values: [],
   reasons: [],
   diary: [],
   program: { completedAt: {}, stepReached: {} },

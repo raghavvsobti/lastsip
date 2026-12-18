@@ -7,7 +7,8 @@ import { router } from 'expo-router';
 
 import CheckIn from '@/app/check-in';
 import DoctorCardScreen from '@/app/doctor-card';
-import { exercises } from '@/content';
+import { day0, exercises } from '@/content';
+import { PREGNANT, SAFE, WITHDRAWAL } from '@/store/test-helpers';
 import { DAY_GAP_MS, type ProgramDay } from '@/logic/program';
 import { DAY } from '@/logic/time';
 import { TaskCard } from '@/screens/exercises/common';
@@ -33,16 +34,13 @@ const T = Date.now();
 const X = exercises;
 const doneThrough = (last: number) =>
   Object.fromEntries(Array.from({ length: last + 1 }, (_, d) => [d, T - 20 * DAY + d * DAY_GAP_MS]));
-const NO = Array.from({ length: 9 }, () => false);
-const PREGNANT = NO.map((_, i) => i === 6);
 
 function atStep(day: ProgramDay, kind: string, extra: Partial<ReturnType<typeof getState>> = {}) {
   const index = activeSteps(day, {}).findIndex((s) => s.kind === kind);
   setState({
     consentAt: T,
     audit: { answers: [2, 2, 1], score: 5 },
-    safety: NO,
-    route: 'safe',
+    safety: SAFE(),
     numbers: { drinksPerWeek: 14, costPerDrink: 5, drinkingTime: '19:00', wakeTime: '07:00', bedTime: '23:00' },
     triggers: ['After work', 'With friends'],
     ...extra,
@@ -98,7 +96,7 @@ describe("Yesterday's task", () => {
   });
 
   it('uses the pregnancy reply for "Count tonight"', async () => {
-    atStep(1, 'taskCheck', { safety: PREGNANT });
+    atStep(1, 'taskCheck', { safety: PREGNANT() });
     await render(<LessonRunner day={1} />);
     await fireEvent.press(screen.getByText(X.taskCheck.options.notYet));
     expect(screen.getByText(X.tasks.count_tonight.replies.notYetPregnant)).toBeTruthy();
@@ -117,16 +115,16 @@ describe("Yesterday's task", () => {
 
 describe('task cards', () => {
   it('Day 1: pregnancy text and line replace the usual text', async () => {
-    setState({ consentAt: T, audit: { answers: [1, 0, 0], score: 1 }, safety: PREGNANT, route: 'doctor' });
+    setState({ consentAt: T, audit: { answers: [1, 0, 0], score: 1 }, safety: PREGNANT() });
     await render(<TaskCard day={1} />);
     expect(screen.getByText(X.tasks.wait_10.textPregnant)).toBeTruthy();
-    expect(screen.getByText(X.pregnancyLines.pregnant_stop_now)).toBeTruthy();
+    expect(screen.getByText(day0.babyFlags.replacement.pregnant_stop_now)).toBeTruthy();
     expect(screen.queryByText(X.tasks.wait_10.text)).toBeNull();
     expect(screen.queryByText(X.tasks.wait_10.extra04b)).toBeNull();
   });
 
   it('Day 1: the 0.4b line for users sent to a doctor', async () => {
-    setState({ consentAt: T, audit: { answers: [4, 4, 4], score: 12 }, safety: NO.map((_, i) => i === 0), route: 'doctor' });
+    setState({ consentAt: T, audit: { answers: [4, 4, 4], score: 12 }, safety: WITHDRAWAL() });
     await render(<TaskCard day={1} />);
     expect(screen.getByText(X.tasks.wait_10.text)).toBeTruthy();
     expect(screen.getByText(X.tasks.wait_10.extra04b)).toBeTruthy();
@@ -135,21 +133,21 @@ describe('task cards', () => {
   });
 
   it('Day 6: hides "One drink only bought for Day 7" for the pregnancy flags', async () => {
-    setState({ consentAt: T, audit: { answers: [1, 0, 0], score: 1 }, safety: PREGNANT, route: 'doctor' });
+    setState({ consentAt: T, audit: { answers: [1, 0, 0], score: 1 }, safety: PREGNANT() });
     await render(<TaskCard day={6} />);
     expect(screen.queryByText(X.tasks.set_up_tomorrow.checklist[3])).toBeNull();
     expect(screen.getByText(X.tasks.set_up_tomorrow.checklist[0])).toBeTruthy();
   });
 
   it('Day 6: shows it otherwise, and saves ticks', async () => {
-    setState({ consentAt: T, audit: { answers: [1, 0, 0], score: 1 }, safety: NO, route: 'safe' });
+    setState({ consentAt: T, audit: { answers: [1, 0, 0], score: 1 }, safety: SAFE() });
     await render(<TaskCard day={6} />);
     await fireEvent.press(screen.getByText(X.tasks.set_up_tomorrow.checklist[3]));
     expect(getState().evening?.setUp).toEqual([X.tasks.set_up_tomorrow.checklist[3]]);
   });
 
   it('Day 2: no next-morning test for the pregnancy flags', async () => {
-    setState({ consentAt: T, audit: { answers: [1, 0, 0], score: 1 }, safety: PREGNANT, route: 'doctor' });
+    setState({ consentAt: T, audit: { answers: [1, 0, 0], score: 1 }, safety: PREGNANT() });
     await render(<TaskCard day={2} />);
     expect(screen.queryByText(X.tasks.morning_test.title)).toBeNull();
   });

@@ -9,7 +9,8 @@
 import type { PushText } from '@/content/generated-modules';
 
 import { fill } from './copy';
-import { dayStatus, type ProgramDay, type ProgramState } from './program';
+import { day7Lock, doctorReminderEveryDays } from './day7';
+import { day7Context, dayStatus, type ProgramDay, type ProgramState } from './program';
 import { atClock, DAY, HOUR, MINUTE, parseClock } from './time';
 
 export interface PlannedNotification {
@@ -31,12 +32,15 @@ export interface PlanInput {
   freeSince?: number;
   bestStreakDays: number;
   doctorRemindLaterAt?: number;
+  /** `recentStop` users: the end of the 7 days after `stopDate` (body-check push every morning until then). */
+  recentStopUntil?: number;
   coachCallAt?: number;
   /** Formats money saved by a given number of free days. */
   moneyFor: (freeDays: number) => string;
   usualDrinkingTimeLabel?: string;
   texts: {
-    lesson: Record<number | 'evening', PushText>;
+    lesson: Record<number | 'evening' | 'redo7', PushText>;
+    safety: PushText[];
     morning: PushText[];
     trigger: PushText[];
     night: PushText[];
@@ -72,7 +76,8 @@ export function planNotifications(input: PlanInput): PlannedNotification[] {
     if (p.completedAt[d] !== undefined) continue;
     const st = dayStatus(d, p, now);
     if (st.kind === 'waiting') {
-      const t = d === 7 && p.route === 'doctor' ? texts.lesson[7.5] : texts.lesson[d];
+      const doctorPlanUser = (p.route === 'withdrawal' || p.route === 'medicine' || (p.pregnancy ?? 'none').endsWith('_dependent')) && p.doctorPlan?.outcome !== undefined;
+      const t = d === 7 && p.redo ? texts.lesson.redo7 : d === 7 && doctorPlanUser ? texts.lesson[7.5] : texts.lesson[d];
       add(`lesson-${d}`, st.opensAt, t, {}, '/');
     }
     if (st.kind === 'waiting' || st.kind === 'open') {
@@ -84,11 +89,28 @@ export function planNotifications(input: PlanInput): PlannedNotification[] {
     break;
   }
 
-  // Doctor reminder: 3 days after "Remind me later", then every 3 days until they update.
-  if (p.route === 'doctor' && !p.doctorPlanConfirmed && input.doctorRemindLaterAt !== undefined) {
-    let at = input.doctorRemindLaterAt + 3 * DAY;
-    while (at <= now) at += 3 * DAY;
-    for (let i = 0; i < 3; i++) add(`doctor-${i}`, at + i * 3 * DAY, texts.doctor[0], {}, '/doctor');
+  // Doctor reminder (safety): after "Remind me later", every 3 days (daily for pregnant_dependent and
+  // bf_dependent), until a 0.4b-plan outcome opens Day 7 or names a day.
+  const every = doctorReminderEveryDays(p.route ?? 'safe', p.pregnancy ?? 'none');
+  const lock = day7Lock(day7Context(p));
+  if (every !== null && (lock === 'doctorPlan' || lock === 'setStopDay') && input.doctorRemindLaterAt !== undefined) {
+    let at = input.doctorRemindLaterAt + every * DAY;
+    while (at <= now) at += every * DAY;
+    for (let i = 0; i < 3; i++) add(`doctor-${i}`, at + i * every * DAY, texts.doctor[0], {}, '/doctor');
+  }
+
+  // 0.4c users, Day 3 (safety): when Day 3 opens.
+  if (p.route === 'check' && p.completedAt[3] === undefined) {
+    const st = dayStatus(3, p, now);
+    if (st.kind === 'waiting') add('safety-check-day3', st.opensAt, texts.safety[0], {}, '/doctor-summary');
+  }
+
+  // Recent stoppers (safety): body check every morning until 7 days after the stop date.
+  if (input.recentStopUntil !== undefined && wake !== null) {
+    for (let i = 0; i < HORIZON_DAYS; i++) {
+      const at = atClock(now, wake, i);
+      if (at <= input.recentStopUntil) add(`safety-recent-${i}`, at, texts.safety[1], {}, '/check-in?body=1');
+    }
   }
 
   if (input.coachCallAt) {
@@ -100,6 +122,14 @@ export function planNotifications(input: PlanInput): PlannedNotification[] {
 
   // First night as a non-drinker.
   if (bed !== null) add('day7-evening', atClock(free, bed - 30), texts.lesson.evening, {}, '/script?kind=night');
+
+  // Body check (safety): the later of 12 hours after Day 7 and wake-up time (replaces the Day 8
+  // wake-up push), then Days 9 and 10 at wake-up time.
+  const day7Done = p.completedAt[7]!;
+  if (wake !== null) {
+    add('safety-body-12h', Math.max(day7Done + 12 * HOUR, atClock(day7Done, wake, 1)), texts.safety[2], {}, '/check-in?body=1');
+    for (const k of [2, 3]) add(`safety-body-day${7 + k}`, atClock(day7Done, wake, k), texts.safety[3], {}, '/check-in?body=1');
+  }
 
   // Daily scripts and check-in from Day 8 (the first full day after the promise).
   for (let i = 0; i < HORIZON_DAYS; i++) {

@@ -66,9 +66,10 @@ export const push = {
     5: lessonRow('5'),
     6: lessonRow('6'),
     7: lessonRow('7'),
-    7.5: lessonRow('7 (users sent to 0.4b)'),
+    7.5: lessonRow('7 (doctor-plan users)'),
+    redo7: lessonRow('7 (redo after a slip)'),
     evening: lessonRow('7 (evening)'),
-  } as Record<number | 'evening', PushText>,
+  } as Record<number | 'evening' | 'redo7', PushText>,
   morning: pushRows('Morning'),
   trigger: pushRows('Before trigger time'),
   night: pushRows('Night'),
@@ -80,6 +81,10 @@ export const push = {
   })),
   healthWin: pushRows('Health wins'),
   doctor: pushRows('Doctor reminder'),
+  /** Safety pushes, in table order: 0.4c Day 3, recentStop mornings, 12-hour body check, Days 8 to 10. */
+  safety: pushRows('Safety pushes'),
+  /** Day before Day 7: drink path, no-drink path. */
+  dayBefore7: pushRows('Day before Day 7'),
   coachCall: pushRows('Coach call reminder'),
   buddy: pushRows('Buddy'),
   missed: pushRows('Missed lesson nudge'),

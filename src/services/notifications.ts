@@ -6,6 +6,7 @@ import { env } from '@/config/env';
 import { after, exercises, generated } from '@/content';
 import { planExerciseNotifications } from '@/logic/exercise-notify';
 import { planNotifications, type PlanInput } from '@/logic/notify-plan';
+import { addDays, dateStart } from '@/logic/day7';
 import { programState } from '@/store/derived';
 import type { AppState } from '@/store/state';
 import { formatMoney, moneySaved } from '@/logic/money';
@@ -50,7 +51,8 @@ export function planFor(s: AppState, now = Date.now()) {
     times: s.numbers,
     freeSince: s.freeSince,
     bestStreakDays: s.bestStreakDays,
-    doctorRemindLaterAt: s.doctor.planConfirmedAt ? undefined : s.doctor.remindLaterAt,
+    doctorRemindLaterAt: s.doctor.remindLaterAt,
+    recentStopUntil: s.alreadyStopped && s.stopDate ? dateStart(addDays(s.stopDate, 8)) - 1 : undefined,
     coachCallAt: s.coach.booking?.at,
     moneyFor: (d) => formatMoney(moneySaved(dpw, cost, s.bankedFreeDays + d), region.currency, region.locale),
     usualDrinkingTimeLabel: s.numbers?.drinkingTime,

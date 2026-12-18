@@ -15,18 +15,27 @@ import { ShareCard } from '@/components/share-card';
 import { Title, Txt } from '@/components/text';
 import { VideoExercise } from '@/components/video-exercise';
 import { day0, days, exercises } from '@/content';
+import type { MythAnswer } from '@/content/days';
 import type { VideoId } from '@/content/generated-modules';
 import { fill, sourcesOf, stripSources } from '@/logic/copy';
-import { daysPerYear, exampleTotal, hoursPerYear, moneyInTenYears, moneyPerYear } from '@/logic/money';
+import { daysPerYear, hoursPerYear, moneyPerYear, WEEKS_PER_YEAR } from '@/logic/money';
+import { dateStart } from '@/logic/day7';
+import { day7ForcedNoDrink } from '@/logic/program';
+import { atClock, formatClock, HOUR, localDateKey, parseClock } from '@/logic/time';
+import { pending } from '@/content/app-strings';
+import { useNow } from '@/hooks/use-now';
+import { PickerField } from '@/components/picker-field';
+import { actions } from '@/store/actions';
+import { DangerList, replacementText, useKeepDrinking } from '../safety/common';
 import { getState, setState, useApp } from '@/store';
-import { money } from '@/store/derived';
+import { money, programState, stopDaysAgo } from '@/store/derived';
 import { currentRegion } from '@/config/countries';
 import { haptics } from '@/lib/haptics';
 import { shadows, spacing, useColors, useTypography } from '@/theme';
 
 import { diaryDrinks, showsDiaryLine } from '@/logic/exercises';
 
-import { TaskCard } from '../exercises/common';
+import { TaskCard, usePregnancy } from '../exercises/common';
 import { QuestionCount } from './day0-steps';
 
 import type { StepProps } from './types';
@@ -65,6 +74,10 @@ export function Cards({ step, onNext }: StepProps) {
   const [page, setPage] = useState(0);
   const last = page === set.cards.length - 1;
   const card = set.cards[page];
+  const keep = useKeepDrinking();
+  const replacement = replacementText(keep);
+  // 1.3 card 2: the six baby flags and `already_stopped` get the no-drink body, first line = their replacement line.
+  const body: readonly string[] = replacement && 'bodyNoDrink' in card ? [replacement, ...card.bodyNoDrink] : card.body;
   return (
     <StepLayout
       key={page}
@@ -77,7 +90,7 @@ export function Cards({ step, onNext }: StepProps) {
         ))}
       </View>
       <Title>{card.title}</Title>
-      <Paragraphs lines={card.body} numbered={'numbered' in card && card.numbered} />
+      <Paragraphs lines={body} numbered={'numbered' in card && card.numbered} />
       {'tags' in card && card.tags ? <SourceLinks tags={card.tags} /> : null}
     </StepLayout>
   );
@@ -122,12 +135,13 @@ export function Triggers({ onNext }: StepProps) {
   );
 }
 
-/** 2.1 True or false? One myth per screen. */
+/** 2.1 True, Half true or False? One myth per screen (7 myths). */
 export function Myths({ onNext }: StepProps) {
   const m = days.day2.myths;
   const c = useColors();
+  const { noDrink } = usePregnancy();
   const [i, setI] = useState(0);
-  const [pick, setPick] = useState<'true' | 'false' | null>(null);
+  const [pick, setPick] = useState<MythAnswer | null>(null);
   const [closing, setClosing] = useState(false);
   if (closing) {
     return (
@@ -137,7 +151,16 @@ export function Myths({ onNext }: StepProps) {
     );
   }
   const item = m.items[i];
-  const reply = pick === 'true' ? item.replyTrue : pick === 'false' ? item.replyFalse : null;
+  let reply: string | null = null;
+  if (pick) {
+    if ('replies' in item) {
+      reply = item.replies[pick];
+      // Baby flags and `already_stopped`: Myth 1 and 2 drop "Check it with your next-morning test."
+      if (noDrink && i < 2) reply = reply.replace(m.testSentence, '');
+    } else {
+      reply = noDrink ? item.replyNoDrink : item.reply;
+    }
+  }
   return (
     <StepLayout
       key={i}
@@ -166,6 +189,7 @@ export function Myths({ onNext }: StepProps) {
       <Segmented
         options={[
           { id: 'true', label: m.options.true },
+          { id: 'half', label: m.options.half },
           { id: 'false', label: m.options.false },
         ]}
         value={pick}
@@ -194,11 +218,11 @@ export function Facts({ onNext }: StepProps) {
       {f.cards.map((card, i) => (
         <View key={card.big} style={{ flexDirection: 'row', gap: spacing.md }}>
           <View style={{ alignItems: 'center' }}>
-            <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: i < 4 ? c.primary : c.win, marginTop: 6 }} />
+            <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: i > 0 ? c.primary : c.win, marginTop: 6 }} />
             {i < f.cards.length - 1 ? <View style={{ flex: 1, width: 2, backgroundColor: c.border, marginTop: 4 }} /> : null}
           </View>
           <View style={{ flex: 1, gap: 4, paddingBottom: spacing.md }}>
-            <Txt variant="heading" style={{ color: i < 4 ? c.primary : c.winIcon }}>
+            <Txt variant="heading" style={{ color: i > 0 ? c.primary : c.winIcon }}>
               {card.big}
             </Txt>
             <Txt variant="body">{card.line}</Txt>
@@ -210,11 +234,13 @@ export function Facts({ onNext }: StepProps) {
   );
 }
 
-/** 3.3 What worries me most. */
+/** 3.3 What I want to protect (saved as `protect.text`). */
 export function Worry({ onNext }: StepProps) {
   const w = days.day3.worry;
-  const [text, setText] = useState(getState().worry ?? '');
+  const [text, setText] = useState(getState().protect?.text ?? '');
   const [done, setDone] = useState(false);
+  const t = text.trim();
+  const shown = t.length > 80 ? `${t.slice(0, 80)}...` : t;
   return (
     <StepLayout
       footer={
@@ -223,9 +249,8 @@ export function Worry({ onNext }: StepProps) {
         ) : (
           <Button
             title={w.button}
-            disabled={!text.trim()}
             onPress={() => {
-              setState({ worry: text.trim() });
+              setState({ protect: { text: t } });
               haptics.success();
               setDone(true);
             }}
@@ -239,7 +264,12 @@ export function Worry({ onNext }: StepProps) {
         {w.helper}
       </Txt>
       <Field multiline placeholder={w.placeholder} value={text} onChangeText={(value) => { setDone(false); setText(value); }} maxLength={500} />
-      {done ? <Reply text={w.reply} tone="win" /> : null}
+      {done ? (
+        <>
+          <Reply text={t ? fill(w.reply, { 'protect text': shown }) : w.replyEmpty.join(' ')} tone="win" />
+          <Button title={w.link} variant="ghost" onPress={() => router.push('/clinics')} />
+        </>
+      ) : null}
     </StepLayout>
   );
 }
@@ -258,41 +288,73 @@ function Big({ value, label, tone = 'default' }: { value: string; label: string;
   );
 }
 
-/** 4.1 What alcohol costs you. */
+/** 4.1 What alcohol costs you (drinks plus weekly extras). */
 export function Calculator({ onNext }: StepProps) {
   const k = days.day4.calculator;
   const numbers = useApp((s) => s.numbers);
   const hangover = useApp((s) => s.hangoverAnswer);
+  const savedExtras = useApp((s) => s.cost?.extrasPerWeek);
+  const { route, pregnancy = 'none', alreadyStopped } = useApp(programState);
   const region = currentRegion();
+  const [extrasText, setExtrasText] = useState(savedExtras ? String(savedExtras) : '');
+  const [answered, setAnswered] = useState(savedExtras !== undefined);
   const dpw = numbers?.drinksPerWeek ?? 0;
   const cost = numbers?.costPerDrink ?? 0;
+  const extras = savedExtras ?? 0;
   const hours = Math.round(hoursPerYear(dpw, hangover));
   const diary = useApp((s) => s.diary);
+  const drinksYear = moneyPerYear(dpw, cost);
+  const perYear = drinksYear + extras * WEEKS_PER_YEAR;
+  const reply = alreadyStopped ? k.replyStopped : route === 'withdrawal' || route === 'medicine' || pregnancy !== 'none' ? k.replyDoctor : k.reply;
+  const saveExtras = (v: number) => {
+    setState((s) => ({ cost: { ...s.cost, extrasPerWeek: v } }));
+    setAnswered(true);
+  };
   return (
     <StepLayout illustration="money" footer={<Button title={k.button} onPress={onNext} />}>
       <Title>{k.title}</Title>
       <Txt variant="callout" tone="soft">
         {k.intro}
       </Txt>
-      <Big tone="win" value={money(moneyPerYear(dpw, cost))} label={k.perYearLabel} />
+      {dpw > 0 ? (
+        <Txt variant="caption" tone="soft">
+          {fill(k.yourNumbers, { 'drinks per week': dpw, 'cost per drink': money(cost), 'drinks money per year': money(drinksYear) })}
+        </Txt>
+      ) : null}
+      {!answered ? (
+        <Card style={{ gap: spacing.sm }}>
+          <Txt variant="label">{k.extrasQuestion}</Txt>
+          <Field
+            value={extrasText}
+            onChangeText={setExtrasText}
+            keyboardType="decimal-pad"
+            prefix={region.currency}
+            placeholder={fill(k.extrasPlaceholder, { 'example extras': money(region.examplePrice) })}
+          />
+          <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+            <Button size="md" style={{ flex: 1 }} title={k.extrasButtons.add} onPress={() => {
+              const v = Number(extrasText.replace(',', '.'));
+              saveExtras(Number.isFinite(v) && v > 0 ? v : 0);
+            }} />
+            <Button size="md" style={{ flex: 1 }} title={k.extrasButtons.skip} variant="secondary" onPress={() => saveExtras(0)} />
+          </View>
+        </Card>
+      ) : null}
+      <Big tone="win" value={money(perYear)} label={extras > 0 ? k.perYearLabelExtras : k.perYearLabel} />
       {showsDiaryLine(diary) ? (
         <Txt variant="callout" tone="soft">
           {fill(exercises.home.diaryLine, { 'diary drinks': diaryDrinks(diary), 'drinks per week': dpw })}
         </Txt>
       ) : null}
-      <Big value={money(moneyInTenYears(dpw, cost))} label={k.tenYearsLabel} />
+      <Big value={money(perYear * 10)} label={extras > 0 ? k.tenYearsLabelExtras : k.tenYearsLabel} />
       <Txt variant="label">{k.hangoverQuestion}</Txt>
       <Chips
         options={k.hangoverOptions}
         selected={hangover === undefined ? [] : [k.hangoverOptions[hangover]]}
         onToggle={(o) => setState({ hangoverAnswer: (k.hangoverOptions as readonly string[]).indexOf(o) })}
       />
-      {/* "Show 'about' before the number": the label says "about [days per year] full days". */}
-      <Big value={`${hours}`} label={fill(k.hoursLabel, { 'days per year': daysPerYear(hours) })} />
-      <Txt variant="caption" tone="soft">
-        {fill(k.example, { 'example price': money(region.examplePrice), 'example total': money(exampleTotal(region.examplePrice)) })}
-      </Txt>
-      <Reply text={k.reply} tone="win" />
+      <Big value={fill(k.hoursValue, { 'hours per year': hours })} label={fill(k.hoursLabel, { 'days per year': daysPerYear(hours) })} />
+      <Reply text={reply} tone="win" />
     </StepLayout>
   );
 }
@@ -355,8 +417,9 @@ export function SayNo({ onNext }: StepProps) {
       }
     >
       <Txt variant="callout" tone="soft">
-        {s.intro}
+        {stripSources(s.intro)}
       </Txt>
+      <SourceLinks tags={sourcesOf(s.intro)} />
       <ScrollView
         horizontal
         snapToInterval={cardWidth + spacing.sm}
@@ -398,6 +461,9 @@ export function SayNo({ onNext }: StepProps) {
         })}
       </ScrollView>
       {picked && !said ? <Reply text={s.afterPick} /> : null}
+      <Txt variant="callout" tone="soft">
+        {s.tip}
+      </Txt>
       {said ? <Reply text={s.reply} tone="win" /> : null}
     </StepLayout>
   );
@@ -406,6 +472,7 @@ export function SayNo({ onNext }: StepProps) {
 /** 5.3 What would you do? One situation per screen. */
 export function Situations({ onNext }: StepProps) {
   const q = days.day5.situations;
+  const pregnant = usePregnancy().pregnancy.startsWith('pregnant');
   const [i, setI] = useState(0);
   const [pick, setPick] = useState<number | null>(null);
   const [closing, setClosing] = useState(false);
@@ -416,19 +483,22 @@ export function Situations({ onNext }: StepProps) {
       </StepLayout>
     );
   }
-  const item = q.items[i];
+  // Situation 5 has its own version for pregnant_stop_now and pregnant_dependent.
+  const item = i === 4 && pregnant ? q.pregnantFive : q.items[i];
+  const next = () => {
+    setPick(null);
+    if (i < q.items.length - 1) setI(i + 1);
+    else setClosing(true);
+  };
+  const emergencyNumber = currentRegion().emergency;
   return (
     <StepLayout
       key={i}
       footer={
         <Button
-          title={day0.auditC.button}
-          disabled={pick === null}
-          onPress={() => {
-            setPick(null);
-            if (i < q.items.length - 1) setI(i + 1);
-            else setClosing(true);
-          }}
+          title={pick === null && 'skip' in item ? item.skip : day0.auditC.button}
+          disabled={pick === null && !('skip' in item)}
+          onPress={next}
         />
       }
     >
@@ -446,7 +516,13 @@ export function Situations({ onNext }: StepProps) {
       </View>
       {pick !== null ? (
         <Animated.View entering={FadeInDown.duration(220)}>
-          <Reply text={item.replies[pick]} tone={pick === item.best ? 'win' : 'tint'} />
+          <Reply text={stripSources(item.replies[pick])} tone={pick === item.best ? 'win' : 'tint'} />
+          <SourceLinks tags={sourcesOf(item.replies[pick])} />
+          {'note' in item ? (
+            <Txt variant="callout" tone="soft">
+              {fill(item.note, { 'local emergency number': emergencyNumber })}
+            </Txt>
+          ) : null}
         </Animated.View>
       ) : null}
     </StepLayout>
@@ -521,42 +597,89 @@ function DoctorChipLink() {
   return <Button title={exercises.diary.d5.buttons.clinic} variant="ghost" icon="shield" onPress={() => router.push('/clinics')} />;
 }
 
+const dayLabel = (key: string, opts: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(undefined, opts).format(new Date(dateStart(key)));
+
+/** 0.7 third paragraph, by flag and route (first match wins). */
+function day0Third(p: ReturnType<typeof programState>): string {
+  const T = day0.day0Complete.third;
+  const flag = p.pregnancy ?? 'none';
+  if (flag !== 'none') return T[flag];
+  if (p.route === 'withdrawal' || p.route === 'medicine') return T.doctor;
+  if (p.alreadyStopped) return T.stopped;
+  return T.everyone;
+}
+
+function Day0Complete({ onExit }: { onExit: () => void }) {
+  const D = day0.day0Complete;
+  const now = useNow(60_000);
+  const s = useApp((x) => x);
+  const p = programState(s);
+  const opensAt = (s.program.completedAt[0] ?? now) + 12 * HOUR;
+  const sameDay = localDateKey(opensAt) === localDateKey(now);
+  const clock = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(opensAt);
+  const openLabel = `${clock} ${sameDay ? pending.today : pending.tomorrow}`;
+  const lessonMin = parseClock(s.plan.lessonTime) ?? (parseClock(s.numbers?.drinkingTime) ?? 19 * 60) - 60;
+  const lessonLabel = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(atClock(now, lessonMin));
+  const recent = s.alreadyStopped && (stopDaysAgo(s) ?? 99) <= 7 && p.route !== 'withdrawal';
+  return (
+    <StepLayout footer={<Button title={D.button} onPress={onExit} />}>
+      <CelebrationMoment />
+      <TaskCard day={0} />
+      <Txt variant="title" style={{ textAlign: 'center' }}>
+        {D.title}
+      </Txt>
+      {s.reasons[0] ? <Txt variant="bodyStrong" style={{ textAlign: 'center' }}>{fill(D.why, { 'reason 1': s.reasons[0] })}</Txt> : null}
+      {s.plan.day7Date ? (
+        <Txt variant="bodyStrong" style={{ textAlign: 'center' }}>
+          {fill(D.day7, { 'Day 7 weekday': dayLabel(s.plan.day7Date, { weekday: 'long' }), 'Day 7 date': dayLabel(s.plan.day7Date, { day: 'numeric', month: 'long' }) })}
+        </Txt>
+      ) : null}
+      <Paragraphs lines={[fill(D.message[0], { 'Day 1 open time': openLabel }), D.message[1], day0Third(p)]} />
+      {recent ? <DangerList lead={fill(days.day7.staySafe.body[2], { 'local emergency number': currentRegion().emergency })} /> : null}
+      <Card tone="tint" style={{ gap: spacing.sm }}>
+        <Txt variant="callout">{fill(D.tip, { 'lesson reminder time': lessonLabel })}</Txt>
+        <PickerField
+          label={D.tipButton}
+          mode="time"
+          value={new Date(atClock(now, lessonMin))}
+          display={lessonLabel}
+          onChange={(d) => actions.setLessonTime(formatClock(d.getHours() * 60 + d.getMinutes()))}
+          icon="clock"
+        />
+      </Card>
+      <DoctorChipLink />
+    </StepLayout>
+  );
+}
+
+function day6Message(s: ReturnType<typeof getState>): { text: string; share: string } {
+  const C = days.day6.complete;
+  const p = programState(s);
+  if (s.slipRedo) return { text: C.messageRedo, share: C.shareText };
+  if (p.route === 'withdrawal' || p.route === 'medicine') return { text: C.messageDoctor, share: C.shareTextDoctor };
+  const date = s.plan.day7Date;
+  const weekday = date ? dayLabel(date, { weekday: 'long' }) : undefined;
+  if (day7ForcedNoDrink(p)) return { text: date ? fill(C.messageNoDrink, { 'Day 7 weekday': weekday }) : C.messageNoDrinkNoDate, share: C.shareText };
+  // Drink path without a date: name the weekday Day 7 opens (12 hours after Day 6).
+  const fallback = weekday ?? new Intl.DateTimeFormat(undefined, { weekday: 'long' }).format(Date.now() + 12 * HOUR);
+  return { text: fill(C.message, { 'Day 7 weekday': fallback }), share: C.shareText };
+}
+
 export function DayComplete({ day, onExit }: StepProps) {
-  const route = useApp((s) => s.route);
   const lowWorry = useApp((s) => s.worries.includes(exercises.beliefTest.worries.chips[6]));
+  const s6 = useApp((s) => (day === 6 ? day6Message(s) : null));
   const c = useColors();
   useEffect(() => {
     haptics.success();
   }, []);
-  if (day === 0) {
-    return (
-      <StepLayout footer={<Button title={day0.day0Complete.button} onPress={onExit} />}>
-        <CelebrationMoment />
-        <TaskCard day={0} />
-        <Txt variant="title" style={{ textAlign: 'center' }}>
-          {day0.day0Complete.message.split('. ')[0] + '.'}
-        </Txt>
-        <Txt variant="bodyLarge" tone="soft" style={{ textAlign: 'center' }}>
-          {day0.day0Complete.message.split('. ').slice(1).join('. ')}
-        </Txt>
-        <DoctorChipLink />
-      </StepLayout>
-    );
-  }
+  if (day === 0) return <Day0Complete onExit={onExit} />;
   const d = COMPLETE[day as keyof typeof COMPLETE];
   return (
     <StepLayout footer={<Button title={day0.day0Complete.button} variant="secondary" onPress={() => router.replace('/')} />}>
       <CelebrationMoment label={d.badge} />
       <Txt variant="bodyLarge" style={{ textAlign: 'center' }}>
-        {d.message}
+        {s6 ? s6.text : d.message}
       </Txt>
-      {day === 6 && route === 'doctor' ? (
-        <Card tone="win">
-          <Txt variant="bodyStrong" style={{ color: c.onWinSoft }}>
-            {days.day6.complete.doctorLine}
-          </Txt>
-        </Card>
-      ) : null}
       <TaskCard day={day as 1 | 2 | 3 | 4 | 5 | 6} />
       {day === 2 && lowWorry ? (
         <Card tone="tint">
@@ -566,7 +689,7 @@ export function DayComplete({ day, onExit }: StepProps) {
         </Card>
       ) : null}
       <DoctorChipLink />
-      <ShareCard text={d.shareText} badge={d.badge} />
+      <ShareCard text={s6 ? s6.share : d.shareText} badge={d.badge} />
     </StepLayout>
   );
 }

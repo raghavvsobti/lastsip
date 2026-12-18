@@ -4,7 +4,10 @@
  */
 import { useSyncExternalStore } from 'react';
 
+import { emptyAnswers } from '@/logic/safety';
+
 import { resetAgeCheck } from './age-gate';
+import { migrateDoctorPlan, migrateMood, migrateSafety } from './migrate';
 import { initialExercises, initialState, type AppState, type ExerciseData } from './state';
 import { storage } from './storage';
 
@@ -32,9 +35,27 @@ function hydrate(): AppState {
     if (!parsed || !Number.isFinite(parsed.consentAt) || (parsed.consentAt ?? 0) <= 0) return base;
     // Older installations or partially restored data may lack collections.
     const list = <T>(value?: T[]): T[] => Array.isArray(value) ? value.filter((v) => v != null) : [];
+    const legacy = parsed as Partial<AppState> & { route?: unknown; safety?: unknown; doctor?: { seenAt?: number; planConfirmedAt?: number; remindLaterAt?: number; remindLaterCount?: number } };
+    const audit = parsed.audit?.answers;
+    const { safety, sleepHardWithout } = migrateSafety(legacy.safety, audit, parsed.diaryEscalated);
+    const { route: _oldRoute, ...rest } = legacy;
+    void _oldRoute;
+    const oldDoctor = legacy.doctor;
     return {
       ...base,
-      ...parsed,
+      ...rest,
+      safety,
+      mood: migrateMood(parsed.mood),
+      sleep: sleepHardWithout ? { ...parsed.sleep, hardWithout: true } : parsed.sleep,
+      doctorPlan: migrateDoctorPlan(parsed.doctorPlan, oldDoctor),
+      plan: parsed.plan && typeof parsed.plan === 'object' ? parsed.plan : {},
+      bodyChecks: list(parsed.bodyChecks),
+      slipLowAt: list(parsed.slipLowAt),
+      identity: list(parsed.identity),
+      goodThingsDaily: list(parsed.goodThingsDaily),
+      recheck: list(parsed.recheck),
+      firsts: list(parsed.firsts),
+      values: list(parsed.values),
       freeSince: Number.isFinite(parsed.freeSince) ? parsed.freeSince : undefined,
       scriptPlays: Number.isSafeInteger(parsed.scriptPlays) ? parsed.scriptPlays! : 0,
       reasons: list(parsed.reasons).filter((v) => typeof v === 'string'),
@@ -58,7 +79,7 @@ function hydrate(): AppState {
         reminders: { ...base.settings.reminders, ...parsed.settings?.reminders },
       },
       coach: { ...parsed.coach, messages: list(parsed.coach?.messages), ratings: list(parsed.coach?.ratings) },
-      doctor: { ...base.doctor, ...parsed.doctor },
+      doctor: { remindLaterAt: oldDoctor?.remindLaterAt, remindLaterCount: oldDoctor?.remindLaterCount ?? (oldDoctor?.remindLaterAt !== undefined ? 1 : undefined) },
       ...hydrateExercises(parsed),
     };
   } catch {
@@ -119,9 +140,8 @@ function smokeSeed(): AppState | undefined {
     ...base,
     consentAt: now - 2 * 86_400_000,
     audit: { answers: [2, 2, 1], score: 5 },
-    safety: Array.from({ length: 9 }, () => false),
-    mood: { answers: [0, 0], score: 0, at: now - 2 * 86_400_000 },
-    route: 'safe',
+    safety: { answers: emptyAnswers(), route: 'safe', checkReasons: [], baby: 'none', babyDependent: false },
+    mood: { answers: [0, 0, 0, 0], phq2: 0, gad2: 0, score: 0, suicideAnswer: 'not_asked', recheckFreeDay: 28, at: now - 2 * 86_400_000 },
     reasons: ['health'],
     program: { ...base.program, completedAt: { 0: now - 2 * 86_400_000 }, devOpened: [1, 2, 3, 4, 5, 6, 7] },
   };

@@ -13,10 +13,11 @@ import { Checklist } from '@/components/exercise-controls';
 import { Reply } from '@/components/controls';
 import { Txt } from '@/components/text';
 import { currentRegion } from '@/config/countries';
-import { exercises } from '@/content';
+import { day0, exercises } from '@/content';
 import { fill } from '@/logic/copy';
 import { taskVariant, TASK_BY_DAY, type TaskDay } from '@/logic/exercises';
-import { hidesDrinkOption, type PregnancyFlag } from '@/logic/safety';
+import { day7ForcedNoDrink } from '@/logic/program';
+import { type PregnancyFlag } from '@/logic/safety';
 import { getState, useApp, type AppState } from '@/store';
 import { exercise } from '@/store/actions';
 import { programState } from '@/store/derived';
@@ -43,9 +44,16 @@ export function exerciseVars(s: AppState) {
   };
 }
 
-export function usePregnancy(): { pregnancy: PregnancyFlag; doctorRoute: boolean } {
+/**
+ * The baby flag, `already_stopped`, and whether the 0.4b extra lines show (`withdrawal`
+ * only, never `already_stopped`). `noDrink` = a baby flag or `already_stopped`: the group
+ * that gets the "pregnancy" variants in version 3.
+ */
+export function usePregnancy(): { pregnancy: PregnancyFlag; stopped: boolean; doctorRoute: boolean; noDrink: boolean } {
   const p = useApp(programState);
-  return { pregnancy: p.pregnancy ?? 'none', doctorRoute: p.route === 'doctor' };
+  const pregnancy = p.pregnancy ?? 'none';
+  const stopped = Boolean(p.alreadyStopped);
+  return { pregnancy, stopped, doctorRoute: p.route === 'withdrawal' && !stopped && pregnancy === 'none', noDrink: pregnancy !== 'none' || stopped };
 }
 
 /** "Skip" on an exercise: the lesson list shows "Skipped. Do it later." until Day 7 ends. */
@@ -72,7 +80,7 @@ export function finish(stepId: string, onNext: () => void) {
 export function SafetyLine({ line, extra }: { line: ReturnType<typeof taskVariant>['line']; extra?: string }) {
   const c = useColors();
   if (!line) return null;
-  const text = line === 'extra04b' ? extra : X.pregnancyLines[line];
+  const text = line === 'extra04b' ? extra : line === 'stopped' ? day0.babyFlags.stoppedLine : day0.babyFlags.replacement[line];
   if (!text) return null;
   return (
     <Card tone="win">
@@ -98,18 +106,18 @@ export function SectionLabel({ children }: { children: ReactNode }) {
 export function TaskCard({ day, compact }: { day: TaskDay; compact?: boolean }) {
   const c = useColors();
   const s = useApp((x) => x);
-  const { pregnancy, doctorRoute } = usePregnancy();
+  const { pregnancy, stopped, doctorRoute, noDrink } = usePregnancy();
   const vars = exerciseVars(s);
   const [unsafeOpen, setUnsafeOpen] = useState(false);
   const id = TASK_BY_DAY[day];
   const T = X.tasks;
   // The next-morning test is not shown with the pregnancy flag (they log "Mood tomorrow morning").
-  if (id === 'morning_test' && pregnancy !== 'none') return null;
+  if (id === 'morning_test' && noDrink) return null;
 
   const card = T[id];
   const hasPregnantText = 'textPregnant' in card;
   const hasExtra = 'extra04b' in card;
-  const v = taskVariant({ pregnancy, doctorRoute, hasPregnantText, hasExtra });
+  const v = taskVariant({ pregnancy, stopped, doctorRoute, hasPregnantText, hasExtra });
   const line = v.line;
   let text: string = v.pregnantText && 'textPregnant' in card ? card.textPregnant : card.text;
   if (id === 'clear_one' && !vars.place) text = '';
@@ -117,7 +125,7 @@ export function TaskCard({ day, compact }: { day: TaskDay; compact?: boolean }) 
   text = fill(text, vars);
 
   const setUp = s.evening?.setUp ?? [];
-  const items = id === 'set_up_tomorrow' ? T.set_up_tomorrow.checklist.filter((_, i) => i < 3 || !hidesDrinkOption({ flag: pregnancy, redo: s.slipRedo })) : [];
+  const items = id === 'set_up_tomorrow' ? T.set_up_tomorrow.checklist.filter((_, i) => i < 3 || !(noDrink || s.slipRedo || day7ForcedNoDrink(programState(s)))) : [];
 
   return (
     <Card tone="tint" style={{ gap: spacing.sm, padding: spacing.lg }}>

@@ -53,19 +53,19 @@ it('plays locally offline and reveals a timestamped transcript on demand', async
   expect(screen.queryByText('0:00')).toBeNull();
   await fireEvent.press(screen.getByText(pending.video.transcript));
   expect(screen.getByText('0:00')).toBeTruthy();
-  expect(screen.getByText('0:21')).toBeTruthy();
+  expect(screen.getByText('0:08')).toBeTruthy();
   expect(screen.queryByText(/\(pause|\[NHS\]/)).toBeNull();
 });
 
 it('shows only the current personal reason and switches to the chosen refusal line on seek', async () => {
   const vars = { 'reason 1': 'Rest [and sleep]', 'reason 2': 'Time', 'my no line': 'No thanks' };
   await render(<VideoExercise id="yourScript" vars={vars} onDone={jest.fn()} />);
-  await act(() => listeners.get('timeUpdate')!({ currentTime: 54 }));
+  await act(() => listeners.get('timeUpdate')!({ currentTime: 59 }));
   expect(screen.getByText(vars['reason 1'])).toBeTruthy();
   expect(screen.queryByText(vars['reason 2'])).toBeNull();
-  await act(() => listeners.get('timeUpdate')!({ currentTime: 60 }));
+  await act(() => listeners.get('timeUpdate')!({ currentTime: 65 }));
   expect(screen.getByText(vars['reason 2'])).toBeTruthy();
-  await act(() => listeners.get('timeUpdate')!({ currentTime: 74 }));
+  await act(() => listeners.get('timeUpdate')!({ currentTime: 80 }));
   expect(screen.getByText('My line: No thanks')).toBeTruthy();
   expect(screen.queryByText(vars['reason 2'])).toBeNull();
 });

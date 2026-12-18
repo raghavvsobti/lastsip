@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Parses content/full_scripts_v2.md (the approved, word-for-word copy) into
+ * Parses content/full_scripts_v3.md (the approved, word-for-word copy) into
  * src/content/generated/scripts.json. Only structural parsing happens here:
  * headings, tables, "**Label:** value" fields, bullets and paragraphs.
  * No text is rewritten. Run: node scripts/build-content.mjs
@@ -10,7 +10,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const src = readFileSync(resolve(root, 'content/full_scripts_v2.md'), 'utf8');
+const src = readFileSync(resolve(root, 'content/full_scripts_v3.md'), 'utf8');
 const lines = src.split(/\r?\n/);
 
 const sections = {};
@@ -70,7 +70,7 @@ for (let i = 0; i < lines.length; i++) {
   current.paragraphs.push(line.trim());
 }
 
-const out = { source: 'content/full_scripts_v2.md', order, sections };
+const out = { source: 'content/full_scripts_v3.md', order, sections };
 const outPath = resolve(root, 'src/content/generated/scripts.json');
 mkdirSync(dirname(outPath), { recursive: true });
 writeFileSync(outPath, JSON.stringify(out, null, 1) + '\n');

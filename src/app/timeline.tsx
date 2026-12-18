@@ -10,7 +10,7 @@ import { useNow } from '@/hooks/use-now';
 import { fill } from '@/logic/copy';
 import { groupWins, winState } from '@/logic/timeline';
 import { useApp } from '@/store';
-import { derive } from '@/store/derived';
+import { derive, programState } from '@/store/derived';
 import { shadows, spacing, useColors, useTypography } from '@/theme';
 
 /** Body healing timeline: wins grouped by time, earliest first, with countdowns. */
@@ -70,7 +70,7 @@ export default function Timeline() {
                   <Txt variant="body" style={{ color: st.reached ? c.text : c.textSoft }}>
                     {text}
                   </Txt>
-                  {w.days === 1 && s.route === 'doctor' ? <Txt variant="callout">{t.doctorDay1Line}</Txt> : null}
+                  {w.days === 1 && programState(s).route === 'withdrawal' ? <Txt variant="callout">{t.doctorDay1Line}</Txt> : null}
                   <SourceLinks tags={w.tags} />
                 </View>
               </View>

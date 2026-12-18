@@ -78,6 +78,9 @@ export default function RootLayout() {
           <Stack.Screen name="day/[day]" />
           <Stack.Screen name="dev" />
           <Stack.Screen name="doctor" />
+          <Stack.Screen name="doctor-help" />
+          <Stack.Screen name="doctor-summary" />
+          <Stack.Screen name="help-someone" />
           <Stack.Screen name="evening-plan" />
           <Stack.Screen name="goal" />
           <Stack.Screen name="groups/join" />

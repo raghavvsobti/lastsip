@@ -4,9 +4,11 @@
  * Screen types that have no label of their own in the approved copy map to the
  * closest one (see docs/CONTENT.md, "Lesson list labels").
  */
+import { featureOn } from '@/config/features';
+import { showsDay7DatePicker, type DoctorPlan } from '@/logic/day7';
 import { showsTaskCheck } from '@/logic/exercises';
 import type { ProgramDay } from '@/logic/program';
-import { skipsDiary, type PregnancyFlag } from '@/logic/safety';
+import { skipsDiary, type PregnancyFlag, type Route } from '@/logic/safety';
 
 export type StepKind =
   | 'welcome'
@@ -50,7 +52,25 @@ export type StepKind =
   | 'firstEvening'
   | 'day0Words'
   | 'plan24'
-  | 'doctorCard';
+  | 'doctorCard'
+  // Version 3 hooks: built by other engineers (docs/V3_HANDOFF.md). Hidden until HOOK_STEPS marks them built.
+  | 'auditResult'
+  | 'normsCard'
+  | 'pickDay7'
+  | 'healthNumbers'
+  | 'confirmDay7';
+
+/**
+ * Version 3 screens that other engineers build. Each stays out of the lesson until its
+ * component is registered in lesson/index.tsx and its flag here is set to true.
+ */
+export const HOOK_STEPS: Record<'auditResult' | 'normsCard' | 'pickDay7' | 'healthNumbers' | 'confirmDay7', boolean> = {
+  auditResult: false, // 0.2r Your result (B)
+  normsCard: false, // 0.6r Your week in numbers (B, behind feature.normsCard)
+  pickDay7: false, // 0.6d Pick your Day 7 (B/D)
+  healthNumbers: false, // 0.6e Two numbers worth knowing (B)
+  confirmDay7: false, // 6.5d Your Day 7 (D)
+};
 
 export type StepType =
   | 'video' | 'read' | 'quiz' | 'writeIn' | 'facts' | 'complete' | 'diary'
@@ -73,12 +93,16 @@ export const DAYS: Record<ProgramDay, Step[]> = {
   0: [
     { id: '0.1', kind: 'welcome', type: 'read', minutes: 1 },
     { id: '0.2', kind: 'audit', type: 'quiz', minutes: 2 },
+    { id: '0.2r', kind: 'auditResult', type: 'read', minutes: 1 },
     { id: '0.3', kind: 'safety', type: 'quiz', minutes: 3 },
     { id: '0.3b', kind: 'mood', type: 'quiz', minutes: 1 },
     { id: '0.4', kind: 'result', type: 'read', minutes: 2 },
     { id: '0.5', kind: 'why', type: 'writeIn', minutes: 3 },
     { id: '0.5b', kind: 'importance', type: 'slider', minutes: 1 },
     { id: '0.6', kind: 'numbers', type: 'writeIn', minutes: 3 },
+    { id: '0.6r', kind: 'normsCard', type: 'read', minutes: 1 },
+    { id: '0.6d', kind: 'pickDay7', type: 'writeIn', minutes: 1 },
+    { id: '0.6e', kind: 'healthNumbers', type: 'writeIn', minutes: 1 },
     { id: '0.6b', kind: 'contact', type: 'writeIn', minutes: 2 },
     { id: '0.6c', kind: 'diarySetup', type: 'read', minutes: 1 },
     { id: '0.7', kind: 'complete', type: 'complete', minutes: 1 },
@@ -136,6 +160,7 @@ export const DAYS: Record<ProgramDay, Step[]> = {
     { id: '6.3', kind: 'cards', type: 'read', minutes: 2, ref: 'sleep' },
     { id: '6.3b', kind: 'firstEvening', type: 'planner', minutes: 7 },
     { id: '6.4', kind: 'record', type: 'writeIn', minutes: 4 },
+    { id: '6.5d', kind: 'confirmDay7', type: 'writeIn', minutes: 1 },
     { id: '6.5', kind: 'complete', type: 'complete', minutes: 1 },
   ],
   7: [
@@ -160,6 +185,13 @@ export const DAYS: Record<ProgramDay, Step[]> = {
 export interface StepContext {
   redo?: boolean;
   pregnancy?: PregnancyFlag;
+  route?: Route;
+  alreadyStopped?: boolean;
+  /** `already_stopped` 8 or more days ago (0.2r hidden). */
+  oldStop?: boolean;
+  doctorPlan?: DoctorPlan;
+  /** Hook overrides for tests; defaults to HOOK_STEPS. */
+  hooks?: Partial<typeof HOOK_STEPS>;
   /** 7.2b hides when both the importance reason and the top gain are empty. */
   hasDay0Words?: boolean;
 }
@@ -172,15 +204,37 @@ export function activeSteps(day: ProgramDay, ctx: StepContext | boolean = {}): S
   const c: StepContext = typeof ctx === 'boolean' ? { redo: ctx } : ctx;
   return DAYS[day].filter((st) => {
     if (st.kind === 'diary') return !skipsDiary(day, c.redo);
-    if (st.kind === 'taskCheck') return showsTaskCheck(day, { redo: c.redo, pregnancy: c.pregnancy });
+    if (st.kind === 'taskCheck') return showsTaskCheck(day, { redo: c.redo, pregnancy: c.pregnancy, stopped: c.alreadyStopped });
     if (st.kind === 'day0Words') return Boolean(c.hasDay0Words);
+    if (st.kind in HOOK_STEPS) {
+      const built = { ...HOOK_STEPS, ...c.hooks }[st.kind as keyof typeof HOOK_STEPS];
+      if (!built) return false;
+      const d7 = { route: c.route ?? 'safe', baby: c.pregnancy ?? 'none', alreadyStopped: c.alreadyStopped, redo: c.redo, doctorPlan: c.doctorPlan } as const;
+      if (st.kind === 'auditResult') return !c.oldStop;
+      if (st.kind === 'normsCard') return featureOn('normsCard') && !c.alreadyStopped;
+      if (st.kind === 'pickDay7') return showsDay7DatePicker(d7, '0.6d');
+      if (st.kind === 'confirmDay7') return showsDay7DatePicker(d7, '6.5d');
+      return true;
+    }
     return true;
   });
 }
 
 /** The step context from the stored state. */
-export function stepContext(s: { slipRedo?: boolean; readiness: { importanceReason?: string }; gains?: { top: string } }, pregnancy?: PregnancyFlag): StepContext {
-  return { redo: s.slipRedo, pregnancy, hasDay0Words: Boolean(s.readiness.importanceReason?.trim() || s.gains?.top?.trim()) };
+export function stepContext(
+  s: { slipRedo?: boolean; readiness: { importanceReason?: string }; gains?: { top: string }; alreadyStopped?: boolean; doctorPlan?: DoctorPlan },
+  pregnancy?: PregnancyFlag,
+  extra: { route?: Route; oldStop?: boolean } = {},
+): StepContext {
+  return {
+    redo: s.slipRedo,
+    pregnancy,
+    route: extra.route,
+    alreadyStopped: s.alreadyStopped,
+    oldStop: extra.oldStop,
+    doctorPlan: s.doctorPlan,
+    hasDay0Words: Boolean(s.readiness.importanceReason?.trim() || s.gains?.top?.trim()),
+  };
 }
 
 export const dayMinutes = (day: ProgramDay) => DAYS[day].reduce((s, x) => s + x.minutes, 0);

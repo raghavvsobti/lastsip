@@ -34,10 +34,10 @@ export function yesterdaysTask(day: number): { day: TaskDay; id: TaskId } | null
  * The lesson's "Yesterday's task" step shows on Days 1 to 7, never on a redo of Day 6
  * or 7, and the Day 3 check-in (the next-morning test) is hidden for the pregnancy flags.
  */
-export function showsTaskCheck(day: number, opts: { redo?: boolean; pregnancy?: PregnancyFlag }): boolean {
+export function showsTaskCheck(day: number, opts: { redo?: boolean; pregnancy?: PregnancyFlag; stopped?: boolean }): boolean {
   if (day < 1 || day > 7) return false;
   if (skipsDiary(day, opts.redo)) return false;
-  if (day === 3 && opts.pregnancy && opts.pregnancy !== 'none') return false;
+  if (day === 3 && ((opts.pregnancy && opts.pregnancy !== 'none') || opts.stopped)) return false;
   return true;
 }
 
@@ -45,11 +45,13 @@ export function showsTaskCheck(day: number, opts: { redo?: boolean; pregnancy?: 
  * Task card text for a day: the pregnancy version replaces the text, and the pregnancy
  * line replaces the 0.4b extra line. `line` is 'extra04b', a pregnancy flag, or null.
  */
-export function taskVariant(opts: { pregnancy: PregnancyFlag; doctorRoute: boolean; hasPregnantText: boolean; hasExtra: boolean }): {
+export function taskVariant(opts: { pregnancy: PregnancyFlag; stopped?: boolean; doctorRoute: boolean; hasPregnantText: boolean; hasExtra: boolean }): {
   pregnantText: boolean;
-  line: 'extra04b' | 'pregnant_stop_now' | 'pregnant_dependent' | null;
+  line: 'extra04b' | Exclude<PregnancyFlag, 'none'> | 'stopped' | null;
 } {
+  // Version 3: "Line for users with the pregnancy flag" covers all six baby flags and `already_stopped`.
   if (opts.pregnancy !== 'none') return { pregnantText: opts.hasPregnantText, line: opts.pregnancy };
+  if (opts.stopped) return { pregnantText: opts.hasPregnantText, line: 'stopped' };
   return { pregnantText: false, line: opts.doctorRoute && opts.hasExtra ? 'extra04b' : null };
 }
 

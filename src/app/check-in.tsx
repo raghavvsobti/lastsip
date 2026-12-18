@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -7,16 +7,19 @@ import { Choice, Reply } from '@/components/controls';
 import { Icon } from '@/components/icon';
 import { Screen, TopBar } from '@/components/screen';
 import { Title, Txt } from '@/components/text';
-import { after, days, exercises } from '@/content';
+import { after, days } from '@/content';
 import { nightsByDate, sleepFromRested, sleepRuleOutcome } from '@/logic/exercises';
 import { TaskCheckBody } from '@/screens/exercises/task-check';
 import { useNow } from '@/hooks/use-now';
 import { checkInOutcome, showsUnwellLink, type CheckInAnswers, type Cravings, type Mood, type Sleep } from '@/logic/checkin';
-import { fill } from '@/logic/copy';
+import { fill, stripSources } from '@/logic/copy';
+import { daysBetween } from '@/logic/day7';
+import { BODY_SIGNS, bodyTriage, showsBodyQuestion, type BodySign } from '@/logic/safety';
+import { callHelpline } from '@/screens/safety/common';
 import { localDateKey } from '@/logic/time';
 import { getState, useApp } from '@/store';
 import { actions, exercise } from '@/store/actions';
-import { derive } from '@/store/derived';
+import { derive, stopDaysAgo } from '@/store/derived';
 import { spacing, useColors, useTypography } from '@/theme';
 
 const QUESTION_ICONS = ['smile', 'moon', 'wind', 'glass'] as const;
@@ -31,6 +34,22 @@ export default function CheckIn() {
   const c = useColors();
   const now = useNow();
   const daysFree = useApp((s) => derive(s, now).daysFree);
+  const params = useLocalSearchParams<{ body?: string }>();
+  const bodyOnly = params.body === '1';
+  // Question 0 "First, your body": program Days 8 to 10 (all routes; clinic stays count from
+  // "I'm home"), and recent stoppers until 7 days after the stop date. Once a day.
+  const [bodyStep, setBodyStep] = useState<'ask' | 'several' | 'one' | 'done'>(() => {
+    const s = getState();
+    const today = localDateKey(Date.now());
+    const from = s.doctorPlan.outcome === 'clinic' && s.doctorPlan.homeAt ? Math.max(s.doctorPlan.homeAt, s.program.completedAt[7] ?? 0) : s.program.completedAt[7];
+    const programDay = from !== undefined ? daysBetween(localDateKey(from), today) + 7 : undefined;
+    const recent = s.alreadyStopped ? stopDaysAgo(s) : undefined;
+    const answered = s.bodyChecks.some((b) => b.date === today);
+    return !answered && (bodyOnly || showsBodyQuestion({ programDay, recentStopDaysAgo: recent })) ? 'ask' : 'done';
+  });
+  const [signs, setSigns] = useState<BodySign[]>([]);
+  const [noneTicked, setNoneTicked] = useState(false);
+  const B = after.bodyCheck;
   // Day 8: "Yesterday's task" (the 24-hour plan) comes before Question 1 of the first check-in.
   const [taskFirst, setTaskFirst] = useState(() => {
     const s = getState();
@@ -41,7 +60,8 @@ export default function CheckIn() {
   const skipSleep = loggedRested !== undefined;
   const [q, setQ] = useState(0);
   const [a, setA] = useState<number[]>([]);
-  const [outcome, setOutcome] = useState<ReturnType<typeof checkInOutcome> | 'poorSleep' | null>(null);
+  const [outcome, setOutcome] = useState<ReturnType<typeof checkInOutcome> | 'sosSigns' | null>(null);
+  const [rotate] = useState(() => Math.floor(Math.random() * 3));
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
   // Program day = days free + 7 (Day 8 is the first full day after Day 7).
   const unwellLink = showsUnwellLink(daysFree + 7);
@@ -61,7 +81,7 @@ export default function CheckIn() {
       router.replace('/slip');
       return;
     }
-    if (result === 'sos') return setOutcome(result);
+    if (result === 'sos') return setOutcome(signs.length ? 'sosSigns' : result);
     // Sleep rules: a rested score of 3 or lower, or "Badly", counts as a bad night.
     const nights = nightsByDate([...s.checkIns, { date: today, sleep: value.sleep }], s.sleepLog);
     const rule = sleepRuleOutcome(nights, today, { now, doctorAt: s.sleepRules.doctorAt });
@@ -77,6 +97,63 @@ export default function CheckIn() {
     setOutcome(result === 'badNights' ? 'default' : result);
   };
 
+  if (bodyStep !== 'done') {
+    const afterBody = () => (bodyOnly ? close() : setBodyStep('done'));
+    return (
+      <Screen
+        topBar={<TopBar mode="close" onLeave={close} label={C.title} />}
+        footer={
+          bodyStep === 'ask' ? (
+            <Button
+              title={B.next}
+              disabled={!signs.length && !noneTicked}
+              onPress={() => {
+                actions.saveBodyCheck(signs);
+                const t = bodyTriage(signs);
+                if (t === 'emergency') router.replace('/emergency');
+                else if (t === 'several') setBodyStep('several');
+                else if (t === 'one') setBodyStep('one');
+                else afterBody();
+              }}
+            />
+          ) : bodyStep === 'several' ? (
+            <>
+              <Button title={B.severalButtons.helpline} icon="phone" variant="secondary" onPress={callHelpline} />
+              <Button title={B.severalButtons.doctor} variant="secondary" onPress={() => router.push('/clinics')} />
+              <Button title={B.severalButtons.next} onPress={afterBody} />
+            </>
+          ) : (
+            <Button title={B.next} onPress={afterBody} />
+          )
+        }
+      >
+        <Title>{B.title}</Title>
+        {bodyStep === 'ask' ? (
+          <>
+            <Txt variant="bodyLarge">{B.question}</Txt>
+            <View style={{ gap: spacing.sm }}>
+              {B.options.map((o, i) => (
+                <Choice
+                  key={o}
+                  multi
+                  label={o}
+                  selected={signs.includes(BODY_SIGNS[i])}
+                  onPress={() => {
+                    setNoneTicked(false);
+                    setSigns((p) => (p.includes(BODY_SIGNS[i]) ? p.filter((x) => x !== BODY_SIGNS[i]) : [...p, BODY_SIGNS[i]]));
+                  }}
+                />
+              ))}
+              <Choice multi label={B.none} selected={noneTicked} onPress={() => { setSigns([]); setNoneTicked(!noneTicked); }} />
+            </View>
+          </>
+        ) : (
+          <Reply tone={bodyStep === 'several' ? 'sos' : 'tint'} text={bodyStep === 'several' ? B.replySeveral : B.replyOne} />
+        )}
+      </Screen>
+    );
+  }
+
   if (taskFirst) {
     return (
       <Screen stepLayout topBar={<TopBar mode="close" onLeave={close} label={C.title} />}>
@@ -89,21 +166,27 @@ export default function CheckIn() {
     return (
       <Screen topBar={<TopBar mode="close" onLeave={close} />}>
         <Title>{C.title}</Title>
-        {outcome === 'sos' ? (
+        {outcome === 'sosSigns' ? (
+          <>
+            <Reply tone="sos" text={B.replyHardWithSigns} />
+            <Button title={B.hardButtons.helpline} icon="phone" onPress={callHelpline} />
+            <Button title={B.hardButtons.script} variant="secondary" icon="play" onPress={() => router.replace('/sos')} />
+          </>
+        ) : outcome === 'sos' ? (
           <>
             <Reply text={C.replies.hard} />
             <Button title={after.tools.rows.sos.action} icon="play" onPress={() => router.replace('/sos')} />
           </>
         ) : outcome === 'badNights' ? (
           <>
-            <Reply text={days.day6.sleep.badNights} />
-            <Button title={exercises.sleepReset.setup.button} icon="bed" onPress={() => router.replace('/ongoing/sleep-reset')} />
-            <Button title={days.day6.sleep.badNightsButtons.doctor} variant="secondary" onPress={() => router.replace('/clinics')} />
+            <Reply text={stripSources(days.day6.sleep.badNights)} />
+            {daysFree <= 7 ? <Reply tone="sos" text={days.day6.sleep.badNightsFirstWeek} /> : null}
+            <Button title={days.day6.sleep.badNightsButtons.reset} icon="bed" onPress={() => router.replace('/ongoing/sleep-reset')} />
             <Button title={days.day6.sleep.badNightsButtons.notNow} variant="secondary" onPress={close} />
           </>
         ) : (
           <>
-            <Reply tone="win" text={outcome === 'fewCravings' ? C.replies.aFew : fill(C.replies.default, { 'day X': daysFree })} />
+            <Reply tone="win" text={outcome === 'fewCravings' ? C.replies.aFew : fill(C.replies.rotate[rotate], { 'day X': daysFree })} />
             <Button title={C.button} onPress={close} />
           </>
         )}

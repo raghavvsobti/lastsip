@@ -66,3 +66,32 @@ export function formatMoney(amount: number, currency: string, locale?: string): 
     return `${Math.round(amount).toLocaleString(locale)} ${currency}`;
   }
 }
+
+/**
+ * 0.6 field 2 stepper values (standard 10 g drinks per serving), in the order of the copy:
+ * small beer 330 ml, pint, strong beer 500 ml 8%, wine 175 ml, wine 250 ml, wine bottle,
+ * spirits shot, spirits bottle, other. `[advisor]` per launch country.
+ */
+export const SERVING_IDS = ['beerSmall', 'pint', 'strongBeer', 'wineGlass', 'wineLarge', 'wineBottle', 'shot', 'spiritsBottle', 'other'] as const;
+export type ServingId = (typeof SERVING_IDS)[number];
+export const SERVING_DRINKS: Readonly<Record<ServingId, number>> = {
+  beerSmall: 1.3,
+  pint: 2,
+  strongBeer: 3,
+  wineGlass: 1.8,
+  wineLarge: 2.5,
+  wineBottle: 7.5,
+  shot: 1,
+  spiritsBottle: 22,
+  other: 1,
+};
+
+/** `drinks per week` = sum of servings x values, rounded. */
+export function drinksPerWeekOf(servings: Partial<Record<string, number>>): number {
+  return Math.round(SERVING_IDS.reduce((sum, id) => sum + (servings[id] ?? 0) * SERVING_DRINKS[id], 0));
+}
+
+/** `cost per drink` = weekly spend / drinks per week (0 when there are no drinks: money lines hide). */
+export function costPerDrinkOf(weeklySpend: number, drinksPerWeek: number): number {
+  return drinksPerWeek > 0 && Number.isFinite(weeklySpend) ? weeklySpend / drinksPerWeek : 0;
+}

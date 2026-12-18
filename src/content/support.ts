@@ -1,6 +1,6 @@
 /**
  * Life coach, WhatsApp groups and Emergency copy, word for word from
- * content/full_scripts_v2.md.
+ * content/full_scripts_v3.md.
  */
 
 export const coach = {
@@ -43,13 +43,12 @@ export const coach = {
       "Hi [first name], I'm [coach name], your coach for the next few months. I'm here to help you plan for the hard moments, and to cheer you on. You don't have to change anything yet. Do Day 1 when it opens. Want to tell me a bit about why you're here? Reply any time.",
     day3: "Hi [first name], you're halfway through the lessons. How is it going? Has anything surprised you so far? I'd love to hear.",
     day7: '[first name], today was a big day. Well done. How are you feeling tonight? The first days after stopping are often when cravings are strongest. Your SOS script is ready. And I\'m here.',
-    day14:
-      "Two weeks, [first name]. How have the evenings been? Let's look at your hardest time of day and make a plan for it. Want to book a short call?",
+    day14: "Two weeks, [first name]. How have the evenings been? Here's a heads-up. Somewhere in the next few weeks, a big craving might hit out of nowhere. It's normal, and it passes. Some people also feel flat around now. If the flat feeling hasn't lifted in 2 more weeks, tell me. Want to book a short call to plan your hardest time of day?",
     day30:
       "One month free, [first name]. That's a real achievement. What has changed for you? Sleep, money, mood? Tell me one thing you've noticed.",
     day90:
       "Three months, [first name]. Let's plan for what's coming: holidays, big events, stressful weeks. What's on your calendar that worries you?",
-    slip: "Hi [first name], I saw you logged a drink. Thank you for being honest. A slip is not a failure. It shows us where the trap still has a hook. Want to talk through what happened? No judgement. I'm here.",
+    slip: "Hi [first name], I saw you logged a drink. Thank you for being honest. You still have [total free days] free days behind you. The next 24 hours matter most. Want to plan them with me, or talk through what happened? No judgement. I'm here.",
   },
 } as const;
 
@@ -103,12 +102,32 @@ export const crisis = {
     'Try not to drink any more right now. Alcohol makes these thoughts stronger and makes acting on them more likely.',
   ],
   footer: 'LastSip does not replace a doctor.',
+  /** Bottom button by entry point: Day 0 (back to the mood card), Slip 2c, the Day 28 check. */
+  back: { setup: 'Back to setup', home: 'Back to Home', check: 'Back to my check' },
+} as const;
+
+/**
+ * The master danger list (7.7, word for word). It is shared by 0.4d, 7.7, the 0.7
+ * recent-stop box and Slip 4b, and is never hidden or shortened for any route.
+ */
+export const dangerList = {
+  signs: [
+    'have a fit (seizure)',
+    'shake badly',
+    'see or hear things no one else does',
+    'feel confused about where you are',
+    'walk unsteadily, see double, or your eyes move in a strange way',
+    "are sick again and again, and water won't stay down",
+    'have chest pain',
+    'have a high temperature, with a racing heart or heavy sweating',
+  ],
+  timing: 'Danger signs most often start in the first 3 days after your last drink. Some start within hours. Keep watching for a full week [NICE CG100] [ASAM 2020].',
 } as const;
 
 export const emergency = {
   entry: {
     label: 'I feel unwell',
-    question: 'Are you shaking, sweating a lot, confused, or seeing or hearing things?',
+    question: 'Are you shaking a lot, sweating a lot, confused, seeing or hearing things, walking unsteadily, seeing double, or being sick again and again?',
     yes: 'Yes',
     no: 'No, I have a craving',
     crisis: "I'm having thoughts of hurting myself",
@@ -117,10 +136,13 @@ export const emergency = {
   lead: 'If you have any of these signs, call [local emergency number] now.',
   signs: [
     'A fit (seizure): shaking you have no control over, or passing out.',
-    'Seeing, hearing or feeling things that are not there.',
+    'Seeing, hearing or feeling things no one else does.',
     'Severe shaking of your hands or body.',
     'Confusion: not knowing where you are, what day it is, or who people are.',
-    'Chest pain, or a racing or pounding heart.',
+    'Walking unsteadily, seeing double, or eyes moving strangely.',
+    "Being sick again and again, so water won't stay down.",
+    'Chest pain.',
+    'A high temperature, with a racing heart or heavy sweating.',
   ],
   call: 'Call [local emergency number] now',
   callContact: 'Call my emergency contact ([contact name])',
@@ -141,10 +163,10 @@ export const emergency = {
     'When the shaking stops, gently roll them onto their side.',
     'Stay with them until help arrives. [NHS]',
   ],
-  why: 'If you drank a lot and stop all at once, your body reacts. These danger signs are most common in the first few days after the last drink [NHS]. They need a doctor straight away. Getting help fast keeps you safe.',
+  why: 'If you drank a lot and stop all at once, your body reacts. These signs most often start in the first 3 days after the last drink. Some start within hours [NICE CG100] [ASAM 2020]. They need a doctor straight away. Getting help fast keeps you safe.',
   notEmergency: {
     heading: 'Feeling unwell, but none of the signs above?',
-    text: 'Mild shakes, sweating, feeling sick, feeling anxious or poor sleep are common after stopping [NHS]. Call your doctor or a helpline today. Tell them you stopped drinking.',
+    text: "Mild shakes, sweating, feeling sick, feeling anxious or poor sleep are common after stopping [NHS]. Call your doctor or a helpline today. Tell them you stopped drinking. If you're sick more than twice, or a sign above starts, call [local emergency number].",
     helpline: 'Call a helpline',
     doctor: 'Find a doctor',
   },

@@ -19,8 +19,7 @@ export const diary = {
     title: 'What did you drink?',
     chips: ['Beer', 'Wine', 'Spirits', 'Cider', 'Cocktails or mixed drinks', 'Other'],
     stepperLabel: 'How many drinks in all?',
-    helper: 'Count each small beer, small glass of wine or single shot as one. Tap the picture to check.',
-    picture: 'One drink is a small glass of beer (250 ml). Or a small glass of wine (100 ml). Or one shot of spirits (30 ml).',
+    helper: 'Count in drinks, not glasses. A pint is about 2. Tap the picture to check.',
     more: 'More than 30',
     next: 'Next',
   },
@@ -47,15 +46,26 @@ export const diary = {
   d5: {
     title: "Let's check you're safe",
     body: [
-      'Thank you for logging this. Shaky hands in the morning, a morning drink, or 10 or more drinks in a day are signs. They tell us your body has got used to alcohol.',
+      'Thank you for logging this. Shaky hands, a morning drink, or 10 or more drinks in a day when you drink most days are signs. They tell us your body has got used to alcohol.',
       "For you, stopping all at once without a doctor is not safe. Don't stop or cut down sharply on your own. Please see a doctor in the next few days.",
-      "If the shaking is bad, or you feel confused or see things, tap SOS, then 'I feel unwell'.",
+      'Danger signs: bad shaking, confusion, seeing things, walking unsteadily, or being sick again and again. If any come, tap SOS, then "I feel unwell".',
     ],
-    bodyPregnant:
-      "You're pregnant, so please call your doctor or midwife today. Don't wait. If you are still drinking, don't stop on your own. Ask them how to stop safely. If you have already stopped and have shaking, sweating, confusion or see things, tap SOS, then 'I feel unwell' now.",
-    buttons: { clinic: 'Find a clinic near me', seen: 'I have seen a doctor', later: 'Remind me tomorrow', laterPregnant: 'Remind me in 3 hours' },
+    /** Baby flags: replaces the second and third paragraphs. */
+    bodyBaby:
+      'Please call your doctor or midwife today. Don\'t wait. If you are still drinking, don\'t stop on your own. Ask them how to stop safely. If you have already stopped and have shaking, sweating, confusion or see things, tap SOS, then "I feel unwell" now.',
+    buttons: { summary: 'Show my doctor summary', clinic: 'Find a clinic near me', talked: "I've talked to a doctor", later: 'Remind me tomorrow', laterBaby: 'Remind me in 3 hours' },
+    link: 'Hard to get a doctor?',
     replyLater: "Okay. We'll ask again tomorrow. Days 1 to 6 stay open for you.",
-    replyLaterPregnant: "Okay. We'll ask again in 3 hours. Please don't wait for us.",
+    replyLaterBaby: "Okay. We'll ask again in 3 hours. Please don't wait for us.",
+  },
+  d5b: {
+    title: 'A big night',
+    body: [
+      'Thanks for logging this. 10 or more drinks in one go is a lot for one body. It raises the risk of accidents, blackouts and alcohol poisoning [CDC].',
+      'Drink water, eat, and rest today. Shaking, sweating or confused? Tap SOS, then "I feel unwell".',
+      'Big nights before a quit day are common. They feel like a last chance. They make Day 7 no easier.',
+    ],
+    button: 'Got it',
   },
   d6: {
     title: 'A quick word about this week',
@@ -65,6 +75,8 @@ export const diary = {
       "Please go back to your normal amount, slowly, over the next days. Don't stop sharply.",
       "If you've had 10 or more drinks a day for several days, please see a doctor before Day 7.",
     ],
+    /** Third paragraph for `safe` and `check` users who have not seen D.5. */
+    keepNormal: 'Keep to your normal amount until Day 7. A last big week adds nothing.',
     pregnantStopNow:
       "You're pregnant, so please don't drink. If you find it hard, tell your doctor or midwife. If you're pregnant now, please tell them how much you are drinking this week.",
     pregnantDependent:
@@ -235,7 +247,10 @@ export const beliefTest = {
   moodTomorrow: { title: 'Mood tomorrow morning', ends: ['0 = awful', '10 = great'] },
   gains: {
     title: 'What stopping gives you',
-    body: 'The video showed what alcohol takes. Now, what does stopping give you back? Tick all that matter to you.',
+    body: 'Now add your own things to the scale. What would stopping give you back? Tick every one you care about.',
+    weightTitle: 'How much does each one matter?',
+    weightBody: 'Give each one a weight.',
+    weights: ['A little', 'A lot', 'More than anything'],
     chips: [
       'Clear mornings',
       'Better sleep',
@@ -250,9 +265,9 @@ export const beliefTest = {
     ],
     otherPlaceholder: 'Write your own',
     fieldLabel: 'Which one matters most, and why?',
-    placeholder: 'The one that matters most is...',
+    placeholder: 'The one I care about most is...',
     button: 'Save',
-    reply: "Saved. That's your side of the scale. It's heavier than three feathers.",
+    reply: 'Saved. This is your side of the scale, in your own words. You see it again on Day 6.',
   },
   worries: {
     title: 'What worries you about stopping?',
@@ -401,7 +416,7 @@ export const plans = {
   events: {
     title: "What's coming up?",
     body: 'Which of these are in the next 2 weeks?',
-    chips: ['A party', 'A wedding', 'A work event', 'A birthday', 'A holiday or trip', 'A sports night', 'A family visit', 'Payday', 'A hard date (an anniversary)', 'Nothing planned'],
+    chips: ['A party', 'A wedding', 'A brunch', 'A client or work dinner', 'A work trip', 'A work event', 'A birthday', 'A holiday or trip', 'A match night', 'A family visit', 'Payday', 'A hard date (an anniversary)', 'Nothing planned'],
     dateLabel: 'When?',
     button: 'Save',
     reply: 'Saved. LastSip reminds you the day before each one, with your plan ready.',
@@ -502,7 +517,7 @@ export const plan24 = {
   morningPlaceholder: 'A walk, breakfast with my family, a swim...',
   unwellLabel: 'If I feel unwell',
   unwellLine:
-    'Shaking badly, seeing or hearing things, feeling confused, a fit, or chest pain: call [local emergency number] now. Mild shakes or bad sleep: call my doctor or a helpline tomorrow.',
+    'Shaking badly, seeing or hearing things, feeling confused, a fit, walking unsteadily or seeing double, being sick again and again, chest pain, or a high temperature with a racing heart: call [local emergency number] now. Mild shakes or bad sleep: call my doctor or a helpline today.',
   knowsButton: 'I know where the "I feel unwell" button is (SOS, then "I feel unwell")',
   button: 'Save my plan',
   reply: "Saved. Your 24-hour plan is on Home until tomorrow night. You've planned the hardest day. Now live it.",
@@ -772,7 +787,7 @@ export const eventPlanner = {
   minutes: '6',
   event: {
     title: 'Plan an event',
-    chips: ['Party', 'Wedding', 'Work event', 'Dinner out', 'Holiday', 'Sports night', 'Family visit', 'Other'],
+    chips: ['Party', 'Wedding', 'Brunch', 'Client or work dinner', 'Work trip', 'Work event', 'Dinner out', 'Holiday', 'Match night', 'Family visit', 'Other'],
     dateLabel: 'When?',
     sliderLabel: 'How risky does it feel?',
     ends: ['0 = easy', '10 = the hardest'],

@@ -1,5 +1,5 @@
 import { Redirect, router } from 'expo-router';
-import { useState, type ComponentType } from 'react';
+import { useEffect, useState, type ComponentType } from 'react';
 import { View } from 'react-native';
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -25,8 +25,15 @@ import { Day0Words, DoctorCardStep, FirstEvening, Plan24 } from '../exercises/da
 import { TaskCheck } from '../exercises/task-check';
 import { Day7Closed } from './day7-closed';
 import { StepTrack } from './step-track';
-import { activeSteps, resumeIndex, stepContext, type StepKind } from './steps';
+import { lessonContext } from './context';
+import { activeSteps, resumeIndex, type StepKind } from './steps';
 import type { StepProps } from './types';
+
+/** Placeholder for a version 3 hook step that is not built yet. It never shows (HOOK_STEPS), and moves on if reached. */
+function HookStub({ onNext }: StepProps) {
+  useEffect(() => onNext(), [onNext]);
+  return null;
+}
 
 const STEP_COMPONENTS: Record<StepKind, ComponentType<StepProps>> = {
   welcome: Welcome,
@@ -71,6 +78,12 @@ const STEP_COMPONENTS: Record<StepKind, ComponentType<StepProps>> = {
   day0Words: Day0Words,
   plan24: Plan24,
   doctorCard: DoctorCardStep,
+  // Version 3 hooks (docs/V3_HANDOFF.md): hidden until HOOK_STEPS marks them built.
+  auditResult: HookStub,
+  normsCard: HookStub,
+  pickDay7: HookStub,
+  healthNumbers: HookStub,
+  confirmDay7: HookStub,
 };
 
 /** Every lesson step component, for standalone use ("Skipped. Do it later."). */
@@ -88,17 +101,21 @@ export function LessonRunner({ day }: { day: ProgramDay }) {
   const status = useApp((s) => dayStatus(day, programState(s), now));
   const [index, setIndex] = useState(() => {
     const state = getState();
-    const saved = resumeIndex(day, state.program.stepReached[day], stepContext(state, programState(state).pregnancy));
+    const saved = resumeIndex(day, state.program.stepReached[day], lessonContext(state));
     // A partial restore may contain a valid step number without the preceding answers.
-    if (day === 0 && saved >= 2) {
+    // Never resume past the audit or the safety check without their answers.
+    if (day === 0) {
+      const list = activeSteps(0, lessonContext(state));
+      const auditAt = list.findIndex((st) => st.kind === 'audit');
+      const safetyAt = list.findIndex((st) => st.kind === 'safety');
       const answers = state.audit?.answers;
-      if (!Array.isArray(answers) || answers.length !== 3 ||
-          !answers.every((a) => Number.isInteger(a) && a >= 0 && a <= 4)) return 1;
-      if (saved >= 3 && state.route !== 'safe' && state.route !== 'doctor') return 2;
+      const auditOk = (Array.isArray(answers) && answers.length === 3 && answers.every((a) => Number.isInteger(a) && a >= 0 && a <= 4)) || (state.alreadyStopped && state.stopDate);
+      if (saved > auditAt && !auditOk) return auditAt;
+      if (saved > safetyAt && !state.safety) return safetyAt;
     }
     return saved;
   });
-  const ctx = useApp((s) => stepContext(s, programState(s).pregnancy));
+  const ctx = useApp((s) => lessonContext(s));
   const steps = activeSteps(day, ctx);
   const step = steps[index];
 

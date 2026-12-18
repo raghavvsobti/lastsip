@@ -11,6 +11,7 @@ import { DAY } from '@/logic/time';
 import { LessonRunner } from '@/screens/lesson';
 import { Home } from '@/screens/home';
 import { resetState, setState } from '@/store';
+import { SAFE, WITHDRAWAL } from '@/store/test-helpers';
 import { themes, type ThemeId, typography } from '@/theme';
 
 jest.mock('expo-router', () => {
@@ -28,7 +29,7 @@ const T = Date.now();
 function finishedProgram(route: 'safe' | 'doctor' = 'safe') {
   setState({
     consentAt: T - 10 * DAY,
-    route,
+    safety: route === 'doctor' ? WITHDRAWAL() : SAFE(),
     reasons: ['my kids', 'my sleep'],
     numbers: { drinksPerWeek: 21, costPerDrink: 30, drinkingTime: '19:00', wakeTime: '07:00', bedTime: '23:00' },
     program: {
@@ -90,21 +91,21 @@ describe('Lessons', () => {
     expect(screen.getByText(day0.welcome.button)).toBeTruthy();
   });
 
-  it('shows 7.0a instead of Day 7 for 0.4b users without a plan', async () => {
+  it('shows 7.0a instead of Day 7 for withdrawal users without a plan', async () => {
     setState({
       consentAt: T,
-      route: 'doctor',
+      safety: WITHDRAWAL(),
       program: { completedAt: Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((d) => [d, T - 10 * DAY + d * DAY_GAP_MS])), stepReached: {} },
     });
     await render(<LessonRunner day={7} />);
     expect(screen.getByText(days.day7.closed.title)).toBeTruthy();
   });
 
-  it('opens Day 7 at "Before you start" once the doctor plan is confirmed', async () => {
+  it('opens Day 7 at "Before you start" after "It\'s safe for me to stop on my own"', async () => {
     setState({
       consentAt: T,
-      route: 'doctor',
-      doctor: { seenAt: T, planConfirmedAt: T },
+      safety: WITHDRAWAL(),
+      doctorPlan: { outcome: 'safeAlone', talkedAt: T },
       program: { completedAt: Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((d) => [d, T - 10 * DAY + d * DAY_GAP_MS])), stepReached: { 7: 2 } },
     });
     await render(<LessonRunner day={7} />);
@@ -125,10 +126,9 @@ describe('Lessons', () => {
     setState({
       consentAt: T,
       slipRedo: true,
-      route: 'doctor',
       audit: { answers: [1, 0, 0], score: 1 },
-      safety: [true, false, false, false, false, false, false, false, false],
-      doctor: { seenAt: T, planConfirmedAt: T },
+      safety: WITHDRAWAL(),
+      doctorPlan: { outcome: 'safeAlone', talkedAt: T },
       program: { completedAt: Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((d) => [d, T - 10 * DAY + d * DAY_GAP_MS])), stepReached: {} },
     });
     await render(<LessonRunner day={7} />);
@@ -163,7 +163,7 @@ describe('Tabs and safety screens', () => {
     await render(<Profile />);
     expect(screen.getByText(app.profile.rows.privateNotifications.label)).toBeTruthy();
     expect(screen.getByLabelText(app.profile.rows.privateNotifications.label).props.value).toBe(true);
-    expect(screen.getByText(/of 13 earned$/)).toBeTruthy();
+    expect(screen.getByText(/of 22 earned$/)).toBeTruthy();
   });
 
   it('Emergency screen calls the local number (998 by default)', async () => {

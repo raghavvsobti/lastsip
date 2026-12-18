@@ -12,7 +12,7 @@ import * as content from './index';
 
 const read = (f: string) => readFileSync(join(__dirname, '../../content', f), 'utf8').replace(/\*\*/g, '');
 // The main copy, plus the daily exercises file (both approved).
-const md = `${read('full_scripts_v2.md')}\n${read('exercises.md')}`;
+const md = `${read('full_scripts_v3.md')}\n${read('exercises_v2.md')}\n${read('exercises_integration_v2.md')}`;
 
 /** Keys that hold identifiers or file names, not copy. */
 const META_KEYS = new Set(['id', 'key', 'file', 'poster', 'icon', 'kind', 'type', 'route', 'tag', 'tags', 'unlockDay', 'days', 'url']);
@@ -24,7 +24,7 @@ function collect(value: unknown, path: string, out: { path: string; text: string
     value.forEach((v, i) => collect(v, `${path}[${i}]`, out));
   } else if (value && typeof value === 'object') {
     for (const [k, v] of Object.entries(value)) {
-      if (META_KEYS.has(k)) continue;
+      if (META_KEYS.has(k) && path !== 'content') continue;
       collect(v, `${path}.${k}`, out);
     }
   }

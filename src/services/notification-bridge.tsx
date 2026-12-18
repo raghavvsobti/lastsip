@@ -33,8 +33,13 @@ export function NotificationBridge() {
   // Reschedule (debounced) when anything that affects the plan changes.
   const key = JSON.stringify([
     state.program,
-    state.route,
+    state.safety,
     state.doctor,
+    state.doctorPlan,
+    state.plan,
+    state.stopDate,
+    state.diaryEscalated,
+    state.slipEscalated,
     state.numbers,
     state.freeSince,
     state.settings,

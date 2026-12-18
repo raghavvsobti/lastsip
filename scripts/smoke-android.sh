@@ -4,6 +4,7 @@
 # link. Fails on a crash, on the "Something went wrong" screen, or on a JS error.
 # Saves a screenshot per screen and the logcat to smoke/.
 set -u
+set -f  # routes contain "?"; never glob them
 APK="$1"
 PKG=app.lastsip.mobile
 mkdir -p smoke/screens
@@ -13,7 +14,7 @@ fail=0
 
 check() {
   local name="$1" file
-  file="smoke/screens/$(echo "$name" | tr '/[]' '___').png"
+  file="smoke/screens/$(echo "$name" | tr '/[]?=' '_____').png"
   adb exec-out screencap -p > "$file"
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
   adb pull /sdcard/ui.xml smoke/ui.xml >/dev/null 2>&1
@@ -32,15 +33,17 @@ adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 sleep 25
 check "launch"
 
-ROUTES="/ /progress /community /tools /profile badges breathing clinics coach coach/book coach/rate contact crisis dev doctor emergency evening-plan goal groups/join groups/rules mentor milestone no-line numbers reasons record script sleep slip sos story timeline unwell check-in"
+ROUTES="/ /progress /community /tools /profile badges breathing clinics coach coach/book coach/rate contact crisis dev doctor doctor-help doctor-summary help-someone emergency evening-plan goal groups/join groups/rules mentor milestone no-line numbers reasons record script sleep slip sos story timeline unwell check-in"
 for d in 0 1 2 3 4 5 6 7; do ROUTES="$ROUTES day/$d lesson/$d"; done
+# Version 3 safety routes with their query variants.
+ROUTES="$ROUTES doctor?date=1 crisis?from=setup crisis?from=slip check-in?body=1 clinics?from=doctor"
 # Daily and ongoing exercises (content/exercises.md).
 ROUTES="$ROUTES diary wait-timer one-hour shopping-list doctor-card"
 for x in 0.5d 1.3b 2.2b 3.3b 4.3b 5.3b 6.3b 7.7b; do ROUTES="$ROUTES exercise/$x"; done
 for x in urge-surf sleep-reset sleep-log sleep-result thought-check good-things good-thing event-planner event-after decision-chain problem-solver problem-review look-back; do ROUTES="$ROUTES ongoing/$x"; done
 for r in $ROUTES; do
   path="${r#/}"
-  adb shell am start -W -a android.intent.action.VIEW -d "lastsip://$path" $PKG >/dev/null 2>&1
+  adb shell "am start -W -a android.intent.action.VIEW -d 'lastsip://$path' $PKG" >/dev/null 2>&1
   sleep 5
   check "$r"
   # Leave modals and lessons so the next link starts clean.

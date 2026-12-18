@@ -8,6 +8,7 @@ import { env } from '@/config/env';
 import { currentRegion } from '@/config/countries';
 import { support } from '@/content';
 import { fill } from '@/logic/copy';
+import { totalFreeDays } from '@/logic/streak';
 import { getState, setState } from '@/store';
 import type { ChatMessage } from '@/store/state';
 
@@ -50,7 +51,7 @@ export const coachService: CoachService = stubCoachService;
 export function dueCoachMessages(now: number): ChatMessage[] {
   const s = getState();
   const m = support.coach.messages;
-  const vars = { 'first name': s.firstName ?? 'there', 'coach name': env.coachName };
+  const vars = { 'first name': s.firstName ?? 'there', 'coach name': env.coachName, 'total free days': totalFreeDays(s, now) };
   const out: ChatMessage[] = [];
   const add = (key: keyof typeof m, at: number | undefined) => {
     if (at !== undefined && at <= now) out.push({ id: `coach-${key}`, from: 'coach', text: fill(m[key], vars), at });

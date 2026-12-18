@@ -1,6 +1,6 @@
 /**
  * Tabs, SOS, Community, Profile and clinic list copy, word for word from
- * content/full_scripts_v2.md, section "App tabs and SOS".
+ * content/full_scripts_v3.md, section "App tabs and SOS".
  */
 import { table } from './source';
 
@@ -29,7 +29,7 @@ export const homeProgram = {
 /** Day titles and lines for the Today card ("Home, Days 0 to 7" table). */
 export const dayCards = table('App tabs and SOS > Home tab > Home, Days 0 to 7').map((r) => {
   // A cell can carry a variant note: 'Line. (On a redo after a slip, or with the pregnancy flag: "Other line.")'
-  const m = /^(.*?)\s*\(On a redo after a slip, or with the pregnancy flag: "([^"]+)"\)\s*$/.exec(r['Day line']);
+  const m = /^(.*?)\s*\(On a redo after a slip, or with (?:the pregnancy flag|a baby flag or `already_stopped`): "([^"]+)"\)\s*$/.exec(r['Day line']);
   return {
     day: Number(r['Day']),
     title: r['Day title'],
@@ -58,7 +58,7 @@ export const homeAfter = {
   checkIn: 'Daily check-in. 30 seconds.',
   checkInButton: 'Start',
   checkInDone: 'Checked in today. See you tomorrow.',
-  evening: 'Evening is coming. Got an alcohol-free drink you like ready in the fridge? Your script is one tap away.',
+  evening: 'Evening is coming. Got something good to drink ready? Tea, juice, sparkling water. Your script is one tap away.',
   health: 'Next health win in [N] days.',
   healthButton: 'See all',
   sos: 'SOS',
@@ -94,15 +94,16 @@ export const community = {
   stories: {
     heading: 'Stories from people who stopped',
     line: 'Our team checks every story before it goes up.',
-    meta: '[first name or initial] · [days] days free',
+    meta: '[first name or initial] · [stage label]',
     helped: 'This helped me ([count])',
     report: 'Report this story',
     reportReply: 'Thanks. Our team will look at it today.',
-    empty: 'No stories yet. Check back soon.',
+    empty: 'No stories at this stage yet. Here are stories from the stages around it.',
+    failed: "We couldn't load stories right now. Pull down to try again. Your SOS button works without the internet.",
   },
   buddy: {
     title: 'Find a buddy',
-    body: 'A buddy is someone at the same stage as you. You chat in LastSip. Nobody sees your phone number.',
+    body: 'A buddy is someone at the same stage as you. You face the same days together. You chat in LastSip. Nobody sees your phone number.',
     button: 'Find me a buddy',
     searching: "Looking for someone at your stage. We'll let you know.",
     matched: "Meet [buddy name]. They're on Day [buddy day]. Say hi.",
@@ -149,7 +150,7 @@ export const profile = {
       action: 'Choose',
     },
     contact: { label: 'Emergency contact', empty: 'Add an emergency contact', action: 'Edit' },
-    badges: { label: 'Badges', line: '[earned] of 13 earned', action: 'Open' },
+    badges: { label: 'Badges', line: '[earned] of 22 earned', action: 'Open' },
     clinic: { label: 'Find a clinic near me', line: 'Help to stop safely', action: 'Open' },
     unwell: { label: 'I feel unwell', line: 'Shaking, sweating or confused? Tap here.', action: 'Open' },
     privacy: { label: 'Privacy policy', line: 'Read how we keep your data safe.', action: 'Open' },

@@ -16,7 +16,9 @@ import { fill, sourcesOf, stripSources } from '@/logic/copy';
 import { setState, useApp } from '@/store';
 import { actions } from '@/store/actions';
 import { derive, programState } from '@/store/derived';
-import { noDrinkDay7 } from '@/logic/safety';
+import { day7ForcedNoDrink } from '@/logic/program';
+import { lowRiskLead } from '@/logic/safety';
+import { DangerList } from '../safety/common';
 import { useNow } from '@/hooks/use-now';
 import { currentRegion } from '@/config/countries';
 import { Art } from '@/illustrations';
@@ -39,15 +41,17 @@ type Phase =
 export function BeforeStart({ onNext, onExit }: StepProps) {
   const b = days.day7.beforeStart;
   const c = useColors();
-  const route = useApp((s) => s.route);
-  const { pregnancy = 'none' } = useApp(programState);
+  const p = useApp(programState);
+  const { pregnancy = 'none' } = p;
   const redo = useApp((s) => Boolean(s.slipRedo));
-  // Pregnancy flags and a redo after a slip always use the no-drink Day 7. Pregnant users see
-  // question 2 only; a redo has no planned drink, so it skips the drink questions (2 and 3).
-  const forcedNoDrink = noDrinkDay7({ flag: pregnancy, redo });
-  const questions: (1 | 2 | 3)[] = pregnancy !== 'none' ? [2] : redo ? [1] : [1, 2, 3];
+  const onDoctorPlan = p.doctorPlan?.outcome !== undefined && (p.route === 'withdrawal' || p.route === 'medicine' || pregnancy.endsWith('_dependent'));
+  // Version 3: the no-drink Day 7 is forced for baby flags, `already_stopped`, `medicine`, the
+  // liver flag, 0.4b-plan options 1 to 3 and a slip redo (logic/day7.ts). Baby flags and
+  // `already_stopped` see question 2 only; a redo has no planned drink, so it skips 2 and 3.
+  const forcedNoDrink = day7ForcedNoDrink(p);
+  const questions: (1 | 2 | 3)[] = pregnancy !== 'none' || p.alreadyStopped ? [2] : redo ? [1] : [1, 2, 3];
   const first = questions[0];
-  const choosesDrink = route === 'doctor' && !forcedNoDrink;
+  const choosesDrink = !forcedNoDrink;
   const [phase, setPhase] = useState<Phase>(choosesDrink ? { kind: 'doctorChoice' } : { kind: 'question', q: first });
   // A fresh start of Day 7 begins with the drink version unless it is forced off; answers below can switch it off.
   useEffect(() => setNoDrink(forcedNoDrink), [forcedNoDrink]);
@@ -55,7 +59,7 @@ export function BeforeStart({ onNext, onExit }: StepProps) {
   const header = (
     <>
       <Title>{b.title}</Title>
-      {route === 'doctor' ? (
+      {onDoctorPlan ? (
         <Card tone="win">
           <Txt variant="bodyStrong" style={{ color: c.onWinSoft }}>
             {b.doctorLine}
@@ -79,6 +83,7 @@ export function BeforeStart({ onNext, onExit }: StepProps) {
         }
       >
         {header}
+        <Txt variant="callout">{b.sedativeLine}</Txt>
       </StepLayout>
     );
   }
@@ -100,6 +105,7 @@ export function BeforeStart({ onNext, onExit }: StepProps) {
   const answerWith = (yes: boolean) => {
     // Medicine from a doctor to stop drinking: no drink today (no-drink 7.1 and 7.3).
     if (phase.q === 2 && yes) setNoDrink(true);
+    actions.setDay7Answer(`q${phase.q}`, yes);
     setPhase({ ...phase, answer: yes, goOn: false });
   };
 
@@ -161,11 +167,12 @@ export function BeforeStart({ onNext, onExit }: StepProps) {
 export function GetReady({ onNext }: StepProps) {
   const g = days.day7.getReady;
   const noDrink = useApp((s) => s.day7?.noDrink ?? false);
+  const doctorExtra = useDoctorExtra();
   if (noDrink) {
     return (
       <StepLayout illustration="lastSipNoDrink" footer={<Button title={g.buttons.ready} onPress={onNext} />}>
         <Title>{g.title}</Title>
-        <Paragraphs lines={g.noDrinkBody} />
+        <Paragraphs lines={doctorExtra ? g.noDrinkBody.map((l, i) => (i === 2 ? g.noDrinkDoctorLine : l)) : g.noDrinkBody} />
       </StepLayout>
     );
   }
@@ -247,6 +254,24 @@ export function PromiseStep({ onNext }: StepProps) {
   const [sig, setSig] = useState('');
   const [padKey, setPadKey] = useState(0);
   const promise = useApp((s) => s.promise);
+  const doctorExtra = useDoctorExtra();
+  const v = useApp((s) => ({
+    reason: s.reasons[0],
+    time: s.numbers?.drinkingTime,
+    plan: s.eveningPlan?.trim(),
+    support: s.supportPerson?.name?.trim() || s.plan24?.supportName?.trim(),
+    top: s.gains?.top?.trim(),
+  }));
+  // Pre-filled from the user's answers with the 7.4 fallbacks. Editing each line (and
+  // saving `promise.slipPlan`) is engineer D's (docs/V3_HANDOFF.md).
+  const F = p.fallbacks;
+  const lines = [
+    p.text[0],
+    v.reason ? fill(p.text[1], { 'reason 1': v.reason }) : F.reasonLine,
+    fill(p.text[2], { 'usual drinking time': v.time ?? '', 'my plan': v.plan || F.plan }),
+    fill(p.text[3], { 'support name': v.support || F.support }),
+    p.text[4],
+  ];
   const signedAt = promise?.signedAt && Number.isFinite(new Date(promise.signedAt).getTime()) ? promise.signedAt : undefined;
   const fmt = (ts: number, opts: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(undefined, opts).format(ts);
   return (
@@ -271,6 +296,7 @@ export function PromiseStep({ onNext }: StepProps) {
               disabled={sig.length < 12}
               onPress={() => {
                 actions.signPromise(own, sig);
+                setState((st) => (st.promise ? { promise: { ...st.promise, slipPlan: lines[3], length: 'forever' } } : {}));
                 haptics.success();
               }}
             />
@@ -282,18 +308,22 @@ export function PromiseStep({ onNext }: StepProps) {
       <Txt variant="callout" tone="soft">
         {p.intro}
       </Txt>
+      {doctorExtra ? <Txt variant="bodyStrong">{p.doctorLine}</Txt> : null}
       <Card tone="tint" style={{ gap: spacing.sm, padding: spacing.lg }}>
-        {p.text.map((l) => (
-          <Txt key={l} variant="heading" style={{ color: c.onPrimaryTint }}>
+        {lines.map((l, i) => (
+          <Txt key={i} variant="heading" style={{ color: c.onPrimaryTint }}>
             {l}
           </Txt>
         ))}
       </Card>
+      <Txt variant="callout" tone="soft">
+        {p.slipNote}
+      </Txt>
       {signedAt ? (
         promise?.ownLine ? <Txt variant="bodyLarge">{promise.ownLine}</Txt> : null
       ) : (
         <>
-          <Field label={p.ownLineLabel} placeholder={p.ownLinePlaceholder} value={own} onChangeText={setOwn} maxLength={120} />
+          <Field label={p.ownLineLabel} placeholder={fill(p.ownLinePlaceholder, { 'top gain': v.top || F.topGain })} value={own} onChangeText={setOwn} maxLength={120} />
           <Txt variant="label">{p.signLabel}</Txt>
           <SignaturePad key={padKey} onChange={setSig} />
         </>
@@ -319,9 +349,11 @@ export function Celebration({ onNext }: StepProps) {
       <Txt variant="display" style={{ textAlign: 'center' }} accessibilityRole="header">
         {k.title}
       </Txt>
-      <Txt variant="bodyLarge" style={{ textAlign: 'center' }}>
-        {k.message}
-      </Txt>
+      {k.message.map((line) => (
+        <Txt key={line} variant="bodyLarge" style={{ textAlign: 'center' }}>
+          {line}
+        </Txt>
+      ))}
       <Txt variant="heading" tone="primary" style={{ textAlign: 'center', fontVariant: ['tabular-nums'] }}>
         {fill(k.counter, { hours })}
       </Txt>
@@ -330,12 +362,31 @@ export function Celebration({ onNext }: StepProps) {
   );
 }
 
-/** 7.7 Your first week: stay safe (must be read before Home opens). */
+/** Doctor-plan extra lines on 7.1, 7.4, 7.7 and 7.8: `withdrawal`, `medicine` and all `_dependent` flags. */
+function useDoctorExtra(): boolean {
+  return useApp((st) => {
+    const p = programState(st);
+    return p.route === 'withdrawal' || p.route === 'medicine' || (p.pregnancy ?? 'none').endsWith('_dependent');
+  });
+}
+
+/** 7.7 Your first week: stay safe (must be read before Home opens). The danger list is never shortened. */
 export function StaySafe({ onNext }: StepProps) {
   const s = days.day7.staySafe;
-  const route = useApp((st) => st.route);
+  const doctorExtra = useDoctorExtra();
+  const lowRisk = useApp((st) =>
+    lowRiskLead({
+      route: programState(st).route ?? 'safe',
+      a1: st.audit?.answers[0],
+      d5Fired: Boolean(st.diaryEscalated || st.diaryFlags?.d5Shown),
+      d6ShownAt: st.diaryFlags?.d6ShownAt,
+      day7Q1: st.day7Answers?.q1,
+      now: Date.now(),
+    }),
+  );
   const c = useColors();
   const emergency = currentRegion().emergency;
+  const lead = lowRisk ? s.leadLowRisk : s.body;
   return (
     <StepLayout
       footer={
@@ -346,13 +397,9 @@ export function StaySafe({ onNext }: StepProps) {
       }
     >
       <Title>{s.title}</Title>
-      <Paragraphs lines={s.body.map((l) => fill(l, { 'local emergency number': emergency }))} />
-      <Card tone="sos">
-        <Bullets items={s.signs} variant="bodyLarge" />
-      </Card>
-      <Txt variant="body">{stripSources(s.after)}</Txt>
-      <SourceLinks tags={sourcesOf(s.after)} />
-      {route === 'doctor' ? (
+      <Paragraphs lines={lead.slice(0, -1)} />
+      <DangerList lead={fill(lead[lead.length - 1], { 'local emergency number': emergency })} />
+      {doctorExtra ? (
         <Card tone="win">
           <Txt variant="bodyStrong" style={{ color: c.onWinSoft }}>
             {s.doctorLine}
@@ -366,6 +413,18 @@ export function StaySafe({ onNext }: StepProps) {
 /** 7.8 Tonight. Finishing it completes Day 7. */
 export function Tonight({ onExit }: StepProps) {
   const t = days.day7.tonight;
+  const doctorExtra = useDoctorExtra();
+  const vars = useApp((st) => ({
+    drinking: st.numbers?.drinkingTime,
+    plan: st.eveningPlan?.trim() || st.plans.find((x) => x.kind === 'trigger')?.thenText?.trim(),
+    morning: st.plan24?.morningThing?.trim(),
+  }));
+  // [my plan] falls back to the 7.4 default; [morning thing] empty hides "Your one thing".
+  const body = t.body.map((l) =>
+    fill(l, { 'usual drinking time': vars.drinking ?? '', 'my plan': vars.plan || days.day7.promise.fallbacks.plan, 'morning thing': vars.morning ?? '' }),
+  );
+  if (!vars.morning) body[4] = t.morningNoThing;
+  const lines = doctorExtra ? [...body.slice(0, 2), t.medicineLine, ...body.slice(2)] : body;
   return (
     <StepLayout
       illustration="myth"
@@ -380,7 +439,7 @@ export function Tonight({ onExit }: StepProps) {
       }
     >
       <Title>{t.title}</Title>
-      <Paragraphs lines={t.body} />
+      <Paragraphs lines={lines} />
       <TaskCard day={7} />
     </StepLayout>
   );

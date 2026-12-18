@@ -16,7 +16,9 @@ export default function Mentor() {
   return (
     <Screen topBar={<TopBar mode="close" />}>
       <Title>{M.title}</Title>
-      <Txt variant="bodyLarge">{M.body}</Txt>
+      {M.body.map((line) => (
+        <Txt key={line} variant="bodyLarge">{line}</Txt>
+      ))}
       {yes ? (
         <Reply tone="win" text={M.reply} />
       ) : (

@@ -1,21 +1,22 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { Button } from '@/components/button';
-import { Card } from '@/components/card';
 import { Paragraphs } from '@/components/copy-text';
 import { Chips, Reply, Segmented, Slider, Stepper } from '@/components/controls';
 import { PickerField } from '@/components/picker-field';
 import { StepLayout } from '@/components/step-layout';
 import { Title, Txt } from '@/components/text';
-import { exercises } from '@/content';
+import { day0, exercises } from '@/content';
 import { haptics } from '@/lib/haptics';
 import { fill } from '@/logic/copy';
-import { diaryNext, type DiaryNext } from '@/logic/safety';
+import { d6Paragraph, diaryNext, type BabyFlag, type DiaryNext } from '@/logic/safety';
 import { getState, useApp } from '@/store';
 import { actions, exercise } from '@/store/actions';
-import { programState } from '@/store/derived';
+import { safetyInputOf } from '@/store/derived';
+import { usePregnancy } from '../exercises/common';
+import { DrinkPicture } from './day0-steps';
 import { DAY, localDateKey } from '@/logic/time';
 import { mostCommon } from '@/logic/exercises';
 import { spacing, useColors } from '@/theme';
@@ -42,9 +43,13 @@ function saveActualMorning(day: number, drank: boolean, morning?: number) {
  * D.7 (low mood twice in a row). Rules and routing live in logic/safety.ts.
  */
 export function Diary({ day, onNext, standalone }: StepProps & { standalone?: boolean }) {
-  const { pregnancy = 'none', routeKind } = useApp(programState);
-  // Pregnancy flags: "Mood tomorrow morning" sits at the top of the Day 3 diary instead of the next-morning test.
-  const askMood = day === 3 && pregnancy !== 'none' && getState().beliefTest !== undefined && getState().beliefTest?.moodTomorrow === undefined;
+  const { pregnancy, doctorRoute, noDrink } = usePregnancy();
+  const d6Para = useApp((s) => {
+    const input = safetyInputOf(s);
+    return input ? d6Paragraph(input) : 'keepNormal';
+  });
+  // Baby flags and `already_stopped`: "Mood tomorrow morning" sits at the top of the Day 3 diary instead of the next-morning test.
+  const askMood = day === 3 && noDrink && getState().beliefTest !== undefined && getState().beliefTest?.moodTomorrow === undefined;
   const [phase, setPhase] = useState<Phase>(askMood ? 'moodTomorrow' : 'd1');
   const [moodTomorrow, setMoodTomorrow] = useState<number | null>(null);
   // Logged today already (from the Home card): the lesson moves straight on.
@@ -109,7 +114,7 @@ export function Diary({ day, onNext, standalone }: StepProps & { standalone?: bo
       {drank === false ? (
         <>
           <Reply text={pregnancy === 'pregnant_stop_now' ? D.d1.replyNoPregnantStopNow : pregnancy === 'pregnant_dependent' ? D.d1.replyNoPregnantDependent : D.d1.replyNo} />
-          {routeKind && routeKind !== 'safe' && pregnancy === 'none' ? <Reply tone="sos" text={D.d1.extraLine04b} /> : null}
+          {doctorRoute ? <Reply tone="sos" text={D.d1.extraLine04b} /> : null}
         </>
       ) : null}
     </StepLayout>
@@ -143,11 +148,9 @@ export function Diary({ day, onNext, standalone }: StepProps & { standalone?: bo
       <StepLayout footer={<Button title={D.d2.next} disabled={!types.length} onPress={() => setPhase('d3')} />}>
         <Title>{D.d2.title}</Title>
         <Chips options={D.d2.chips} selected={types} onToggle={(o) => setTypes(toggle(types, o))} />
-        <Stepper label={D.d2.stepperLabel} helper={D.d2.helper} value={count} min={1} max={30} onChange={(v) => { setMore(false); setCount(v); }} />
+        <Stepper label={D.d2.stepperLabel} value={count} min={0.5} max={30} step={0.5} onChange={(v) => { setMore(false); setCount(v); }} />
         <Chips options={[D.d2.more]} selected={more ? [D.d2.more] : []} onToggle={() => setMore(!more)} />
-        <Card tone="tint">
-          <Txt variant="callout">{D.d2.picture}</Txt>
-        </Card>
+        <DrinkPicture helper={D.d2.helper} />
       </StepLayout>
     );
   }
@@ -176,6 +179,10 @@ export function Diary({ day, onNext, standalone }: StepProps & { standalone?: bo
     const result = diaryNext({
       entries: s.diary.filter((e) => e.drank),
       day,
+      a1: s.audit?.answers[0],
+      d5bLastShownAt: s.diaryFlags?.d5bLastShownAt,
+      // 0.4b-plan option 3 (cut down first) hides D.6.
+      d6Hidden: s.doctorPlan.outcome === 'taper',
       drinksPerWeek: s.numbers?.drinksPerWeek ?? 0,
       daysSinceDay0: Math.max(1, (now - day0At) / DAY),
       d5Shown: s.diaryFlags?.d5Shown,
@@ -185,6 +192,7 @@ export function Diary({ day, onNext, standalone }: StepProps & { standalone?: bo
       moodBefore: before ?? undefined,
     });
     if (result === 'D5') actions.escalateDiary();
+    if (result === 'D5b') actions.markDiaryRule('d5b');
     if (result === 'D6') actions.markDiaryRule('d6Shown');
     if (result === 'D7') actions.markDiaryRule('d7');
     haptics.success();
@@ -204,11 +212,12 @@ export function Diary({ day, onNext, standalone }: StepProps & { standalone?: bo
     );
   }
 
-  return <DiaryResult next={next} before={before} morning={morning} pregnancy={pregnancy} later={later} setLater={setLater} onNext={onNext} />;
+  return <DiaryResult next={next} before={before} morning={morning} pregnancy={pregnancy} d6Para={d6Para} later={later} setLater={setLater} onNext={onNext} />;
 }
 
-function DiaryResult({ next, before, morning, pregnancy, later, setLater, onNext }: { next: DiaryNext; before: number | null; morning: number | null; pregnancy: 'none' | 'pregnant_stop_now' | 'pregnant_dependent'; later: boolean; setLater: (v: boolean) => void; onNext: () => void }) {
+function DiaryResult({ next, before, morning, pregnancy, d6Para, later, setLater, onNext }: { next: DiaryNext; before: number | null; morning: number | null; pregnancy: BabyFlag; d6Para: 'slow' | 'keepNormal' | 'baby'; later: boolean; setLater: (v: boolean) => void; onNext: () => void }) {
   const c = useColors();
+  const baby = pregnancy !== 'none';
   const [mood, setMood] = useState<'yes' | 'no' | 'rather' | null>(null);
 
   if (next === 'D5') {
@@ -217,22 +226,43 @@ function DiaryResult({ next, before, morning, pregnancy, later, setLater, onNext
       <StepLayout
         footer={
           <>
-            <Button title={d.buttons.clinic} variant="secondary" onPress={() => router.push('/clinics')} />
-            <Button title={d.buttons.seen} variant="secondary" onPress={() => { actions.doctorSeen(); onNext(); }} />
-            {later ? <Button title={D.d1.next} onPress={onNext} /> : <Button title={pregnancy !== 'none' ? d.buttons.laterPregnant : d.buttons.later} onPress={() => setLater(true)} />}
+            <Button title={d.buttons.summary} variant="secondary" onPress={() => router.push('/doctor-summary')} />
+            <Button title={d.buttons.clinic} variant="secondary" onPress={() => router.push('/clinics?from=doctor')} />
+            <Button title={d.buttons.talked} variant="secondary" onPress={() => router.push('/doctor')} />
+            {later ? <Button title={D.d1.next} onPress={onNext} /> : <Button title={baby ? d.buttons.laterBaby : d.buttons.later} onPress={() => setLater(true)} />}
           </>
         }
       >
         <Title>{d.title}</Title>
-        {pregnancy !== 'none' ? <Txt variant="bodyLarge">{d.bodyPregnant}</Txt> : <Paragraphs lines={d.body} />}
-        {later ? <Reply text={pregnancy !== 'none' ? d.replyLaterPregnant : d.replyLater} /> : null}
+        <Paragraphs lines={baby ? [d.body[0], d.bodyBaby] : d.body} />
+        <Pressable accessibilityRole="link" onPress={() => router.push('/doctor-help')} hitSlop={8} style={{ minHeight: 44, justifyContent: 'center' }}>
+          <Txt variant="callout" tone="primary" style={{ textDecorationLine: 'underline' }}>
+            {d.link}
+          </Txt>
+        </Pressable>
+        {later ? <Reply text={baby ? d.replyLaterBaby : d.replyLater} /> : null}
+      </StepLayout>
+    );
+  }
+
+  if (next === 'D5b') {
+    const d = D.d5b;
+    return (
+      <StepLayout footer={<Button title={d.button} onPress={onNext} />}>
+        <Title>{d.title}</Title>
+        <Paragraphs lines={d.body} />
       </StepLayout>
     );
   }
 
   if (next === 'D6') {
     const d = D.d6;
-    const lines = pregnancy === 'pregnant_stop_now' ? [d.body[0], d.body[1], d.pregnantStopNow, d.body[3]] : pregnancy === 'pregnant_dependent' ? [d.body[0], d.body[1], d.pregnantDependent, d.body[3]] : d.body;
+    // Third paragraph: "go back slowly" (withdrawal), "keep to your normal amount" (safe, check), or the baby line.
+    const third =
+      d6Para === 'baby'
+        ? pregnancy === 'pregnant_stop_now' ? d.pregnantStopNow : pregnancy === 'pregnant_dependent' ? d.pregnantDependent : day0.babyFlags.replacement[pregnancy as Exclude<BabyFlag, 'none'>]
+        : d6Para === 'slow' ? d.body[2] : d.keepNormal;
+    const lines = [d.body[0], d.body[1], third, d.body[3]];
     return (
       <StepLayout
         footer={

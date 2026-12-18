@@ -1,5 +1,5 @@
 /**
- * Days 1 to 7 copy, word for word from content/full_scripts_v2.md.
+ * Days 1 to 7 copy, word for word from content/full_scripts_v3.md.
  * Video scene tables come from the generated copy tree (see ./videos.ts).
  */
 
@@ -45,6 +45,12 @@ export const day1 = {
           'Is it stress? Tiredness? Boredom? Hunger?',
           'Give it a name. Then have your drink if you want it. That is all.',
         ],
+        /** All six baby flags and `already_stopped`: first line = the flag's replacement line, then these. */
+        bodyNoDrink: [
+          'Before you reach for a drink, stop for a few seconds. Notice the craving. Ask yourself: "What is this feeling?"',
+          'Is it stress? Tiredness? Boredom? Hunger?',
+          'Give it a name. That is all.',
+        ],
       },
     ],
     button: 'Got it',
@@ -52,104 +58,124 @@ export const day1 = {
   complete: {
     badge: 'Day 1: I see the trap',
     message:
-      'Day 1 done. You saw the trap for what it is. That is where every way out starts. Day 2 opens in 12 hours. Tomorrow: five things people believe about alcohol. Are they true?',
+      'Day 1 done. You saw how the trap works. Every way out starts here. Day 2 opens in 12 hours. Tomorrow: seven things people believe about alcohol. Which ones hold up?',
     shareText: 'Day 1 of something good.',
   },
 } as const;
 
+export type MythAnswer = 'true' | 'half' | 'false';
+
 export const day2 = {
   myths: {
     intro:
-      'Here are 5 things people often believe about alcohol. For each one, tap True or False. There is no score. This is about the facts, not about being right.',
-    options: { true: 'True', false: 'False' },
+      'Here are 7 things people often believe about alcohol. For each one, tap True, Half true or False. There is no score. Some of these hold a bit of truth. We show you which part.',
+    options: { true: 'True', half: 'Half true', false: 'False' },
+    /** Dropped from Myth 1 and 2 replies for the six baby flags and `already_stopped`. */
+    testSentence: ' Check it with your next-morning test.',
     items: [
       {
         myth: 'Alcohol helps me relax.',
-        answer: 'False',
-        replyFalse:
-          'Right. Alcohol calms you for a short while. But as it wears off, your brain swings the other way. Many people feel more anxious the next day [NHS].',
-        replyTrue:
-          'Most people think so, and it does feel true in the moment. But the calm is short. As alcohol wears off, your brain swings the other way. Many people feel more anxious the next day [NHS].',
+        answer: 'Half true',
+        replies: {
+          half: 'Spot on. A drink calms you for an hour or two. As it wears off, your brain swings the other way. Many people feel more on edge the next day [NHS]. So the calm tonight costs you calm tomorrow. Check it with your next-morning test.',
+          true: 'It feels true, and for an hour or two it is. Then your brain swings the other way. Many people feel more on edge the next day [NHS]. So the calm tonight costs you calm tomorrow. Check it with your next-morning test.',
+          false: 'Partly right. A drink does calm you for an hour or two. Then your brain swings the other way. Many people feel more on edge the next day [NHS]. So the calm tonight costs you calm tomorrow. Check it with your next-morning test.',
+        },
       },
       {
         myth: 'Alcohol helps me sleep.',
-        answer: 'False',
-        replyFalse:
-          'Right. Alcohol helps you drop off faster. But it breaks up your sleep later in the night and cuts the deep, dreaming sleep your brain needs [NIAAA]. So you wake up tired.',
-        replyTrue:
-          'It feels that way, because you fall asleep faster. But alcohol breaks up your sleep later in the night and cuts the deep, dreaming sleep your brain needs [NIAAA]. That is why you wake up tired.',
+        answer: 'Half true',
+        replies: {
+          half: 'Spot on. Alcohol helps you drop off faster. Later in the night, it wakes you up and cuts your dream sleep [NIAAA]. So you wake up tired. Check it with your next-morning test.',
+          true: 'It feels true, because you fall asleep faster. But later in the night, alcohol wakes you up and cuts your dream sleep [NIAAA]. So you wake up tired. Check it with your next-morning test.',
+          false: 'Partly right. Alcohol does help you drop off faster. But later in the night, it wakes you up and cuts your dream sleep [NIAAA]. So you wake up tired. Check it with your next-morning test.',
+        },
       },
       {
         myth: 'Alcohol makes me fun.',
-        answer: 'False',
-        replyFalse:
-          'Right. You were fun before you ever had a drink. Alcohol lowers your guard. It does not give you new jokes or a new personality.',
-        replyTrue:
-          'Lots of people feel this way. But the fun part is you. Alcohol only lowers your guard. Your humour, your stories and your warmth were there all along, and they stay when the alcohol goes.',
+        answer: 'Half true',
+        replies: {
+          half: 'Spot on. A drink lowers your guard, so talking feels easier for an hour. But your jokes and your warmth were yours all along. Your first few sober nights out feel a bit stiff. For many people, this eases after a few nights. Then you remember every talk, and you go home when you want.',
+          true: 'Lots of people feel this way. A drink lowers your guard, so talking feels easier for an hour. But the fun part is you. Your first few sober nights out feel a bit stiff. For many people, this eases after a few nights. Then you remember every talk, and you go home when you want.',
+          false: 'Right, mostly. A drink does lower your guard, so talking feels easier for an hour. But the fun part is you. Your first few sober nights out feel a bit stiff. For many people, this eases after a few nights. Then you remember every talk, and you go home when you want.',
+        },
       },
       {
         myth: 'A drink a day is good for my heart.',
         answer: 'False',
-        replyFalse:
-          'Right. Some old studies said this, but they had flaws. The World Health Organization now says no amount of alcohol is safe for health [WHO 2023].',
-        replyTrue:
-          'You are not alone. This idea was in the news for years. But the old studies had flaws. The World Health Organization now says no amount of alcohol is safe for health [WHO 2023].',
+        replies: {
+          false: 'Right. Some old studies said this, but they had flaws. The World Health Organization now says no amount of alcohol is safe for health [WHO 2023].',
+          true: 'You are not alone. This idea was in the news for years. But the old studies had flaws. The World Health Organization now says no amount of alcohol is safe for health [WHO 2023].',
+          half: 'Not quite. Some old studies said a little alcohol helped the heart. Those studies had flaws. The World Health Organization now says no amount of alcohol is safe for health [WHO 2023].',
+        },
+      },
+      {
+        myth: 'I need to drink to do well at work.',
+        answer: 'False',
+        replies: {
+          false: "Right. In some jobs, drinks are part of the culture. Client dinners. Team nights. A toast to close a deal. But nobody remembers who had the third glass. People remember who listened, who knew their kids' names, and who kept the talk going. Lots of people at work dinners don't drink. Some for health, some for faith, some because they drive, and some for no reason at all. On Day 5, you practise what to say.",
+          true: "Lots of people feel this, most of all in sales and client jobs. In some jobs, drinks are part of the culture. But nobody remembers who had the third glass. People remember who listened, who knew their kids' names, and who kept the talk going. Lots of people at work dinners don't drink. Some for health, some for faith, some because they drive, and some for no reason at all. On Day 5, you practise what to say.",
+          half: "Half right. In some jobs, drinks are part of the culture. The drinking is not the part people remember. People remember who listened, who knew their kids' names, and who kept the talk going. Lots of people at work dinners don't drink. Some for health, some for faith, some because they drive, and some for no reason at all. On Day 5, you practise what to say.",
+        },
+      },
+      {
+        myth: 'A few glasses at the weekend is harmless.',
+        answer: 'False',
+        replies: {
+          false: 'Right. Fewer drinks means lower risk. But lower is not zero. Even light drinking adds to cancer risk [WHO 2023]. You see more on Day 3. In one study, even a small amount of alcohol made the body recover less well during sleep [Pietilä 2018]. And a few glasses on Saturday often cost you Sunday morning. Less is better. None is best.',
+          true: 'Most people think so. Fewer drinks does mean lower risk. But lower is not zero. Even light drinking adds to cancer risk [WHO 2023]. You see more on Day 3. In one study, even a small amount of alcohol made the body recover less well during sleep [Pietilä 2018]. And a few glasses on Saturday often cost you Sunday morning. Less is better. None is best.',
+          half: 'Half right. Fewer drinks means lower risk. But lower is not zero. Even light drinking adds to cancer risk [WHO 2023]. You see more on Day 3. In one study, even a small amount of alcohol made the body recover less well during sleep [Pietilä 2018]. And a few glasses on Saturday often cost you Sunday morning. Less is better. None is best.',
+        },
       },
       {
         myth: "I'm in control. I'll stop whenever I want.",
-        answerLine: 'No right answer here. You test this one on Day 7.',
-        replyFalse: "Let's find out. On Day 7, you stop. This time, you'll know the truth about the trap.",
-        replyTrue: "Let's find out. On Day 7, you stop. This time, you'll know the truth about the trap.",
+        answerLine: 'No right answer here. You test this one this week.',
+        reply: "Let's test it. This week, notice each drink. Did you decide to have it? Or was it in your hand before you thought about it? A habit feels like a choice from the inside. On Day 7, you make a true one.",
+        replyNoDrink: "Let's test it. This week, notice each urge to drink. Did it come from a choice? Or from habit, before you thought about it? A habit feels like a choice from the inside. On Day 7, you make a true one.",
       },
     ],
-    closing: 'Well done. Each of these beliefs kept the trap shut. Now you know the facts. Next, a short video.',
+    closing: 'Well done. Some of these beliefs hold a bit of truth. None of them tells the whole story. Next, a short video.',
     button: 'Watch the video',
   },
   complete: {
     badge: 'Day 2: I know the truth',
-    message:
-      'Day 2 done. Five beliefs checked. One bad deal seen clearly. You now know more about alcohol than most people. Day 3 opens in 12 hours. Tomorrow: what happens inside your body, and how it heals.',
+    message: 'Day 2 done. Seven beliefs checked. Your scale, weighed by you. Day 3 opens in 12 hours. Tomorrow: what happens inside your body, and how it heals.',
     shareText: 'Day 2. Learning fast.',
   },
 } as const;
 
 export const day3 = {
   facts: {
-    intro: 'Here is what gets better after your last drink. Everyone heals at their own pace.',
+    intro: 'First, one fact many people miss. Then, what gets better after your last drink. Everyone heals at their own pace.',
     cards: [
-      { big: 'First weeks', line: 'Your sleep starts to settle, and you are less dried out.', tags: ['NIAAA', 'NHS'] },
-      {
-        big: 'First month',
-        line: 'Fat in your liver starts to clear, and your blood pressure starts to fall.',
-        tags: ['NHS'],
-      },
-      { big: 'First months', line: 'More energy, a brighter mood and a sharper memory.', tags: ['NIAAA'] },
-      {
-        big: 'Years',
-        line: 'Lower risk of liver disease, heart disease and some cancers.',
-        tags: ['WHO 2023', 'IARC 2024'],
-      },
       {
         big: 'Even light drinking',
-        line: 'In Europe, about half of the cancers caused by alcohol come from light or moderate drinking.',
+        line: 'In Europe, about half of the cancers caused by alcohol come from light or moderate drinking. Less is better. None is best.',
         tags: ['WHO 2023'],
       },
+      { big: 'First weeks', line: 'The first nights are often rough. Within a few weeks, your sleep starts to settle.', tags: ['NIAAA', 'Brower 2001'] },
+      { big: 'First month', line: 'Fat in your liver starts to clear, and your blood pressure starts to fall.', tags: ['NHS', 'Mehta 2018'] },
+      { big: 'First months', line: 'After a flat patch for some people, more energy, a brighter mood and a sharper memory.', tags: ['NIAAA'] },
+      { big: 'Years', line: 'Lower risk of liver disease, heart disease and some cancers.', tags: ['WHO 2023', 'IARC 2024'] },
     ],
     button: 'Next',
   },
+  /** 3.3 What I want to protect (replaces "What worries me most"). Saved as `protect.text`. */
   worry: {
-    title: 'What worries me most',
-    question: 'Which health risk worries you the most? Why?',
-    helper: 'There is no wrong answer. It might be your liver, your heart, your sleep, your mood, or something else.',
-    placeholder: 'Write it here...',
+    title: 'What I want to protect',
+    question: 'Which part of your health do you most want to look after? Who is it for?',
+    helper: 'For example: my heart, so I see my kids grow up. My sleep, so I have energy at work. My mood, for me.',
+    placeholder: 'I want to protect...',
     button: 'Save',
-    reply:
-      'Thank you. Here is the good news about that worry. Your body starts to fix it the day you stop. You are 4 days away.',
+    reply: "Saved. You wrote: '[protect text]'. Some things heal in weeks. Some risks fall over years. All of them start on the day you stop.",
+    /** Empty answer: the reply drops the second sentence. */
+    replyEmpty: ['Saved.', 'Some things heal in weeks. Some risks fall over years. All of them start on the day you stop.'],
+    link: "Worried about a symptom now? See a doctor. Don't wait for Day 7.",
   },
   complete: {
     badge: 'Day 3: I choose my body',
     message:
-      'Day 3 done. You looked at the hard facts and the hopeful ones. Your body is ready to heal. Day 4 opens in 12 hours. Tomorrow: your own numbers. Most people are surprised.',
+      'Day 3 done. You looked at the hard facts and the hopeful ones. Your body is ready to heal. Day 4 opens in 12 hours. Tomorrow: your own numbers, in money and in time.',
     shareText: 'Day 3. Choosing my health.',
   },
 } as const;
@@ -157,16 +183,22 @@ export const day3 = {
 export const day4 = {
   calculator: {
     title: 'What alcohol costs you',
-    intro:
-      'These numbers come from what you told us on Day 0. They are not here to make you feel bad. They show you what is about to come back to you.',
+    intro: 'These numbers come from what you told us on Day 0. They are not here to make you feel bad. They show you what comes back to you.',
+    yourNumbers: 'You told us: [drinks per week] drinks a week at about [cost per drink] each. Over a year, the drinks alone come to [drinks money per year].',
+    extrasQuestion: 'What else does a drinking night cost you? Taxis, rounds for friends, late food, the takeaway the next morning. Your best guess, per week.',
+    extrasPlaceholder: 'For example: [example extras]',
+    extrasButtons: { add: 'Add', skip: 'Skip' },
+    perYearLabelExtras: 'spent each year on drinks plus the extras',
+    tenYearsLabelExtras: 'spent in 10 years on drinks plus the extras',
     perYearLabel: 'spent on alcohol each year',
     tenYearsLabel: 'spent on alcohol in 10 years',
     hangoverQuestion: 'How many mornings a month do you wake up feeling rough after drinking?',
     hangoverOptions: ['0', '1 to 3', '4 to 8', '9 to 15', 'More than 15'],
-    hoursLabel: 'hours a year spent drinking or hungover. That is about [days per year] full days.',
-    example: 'Example: 3 drinks a day at [example price] each adds up to [example total] a year.',
-    reply:
-      'Take a moment with these numbers. From Day 7, this money stays in your pocket. LastSip counts every bit you save.',
+    hoursValue: 'about [hours per year]',
+    hoursLabel: 'hours a year with a drink in your hand, or feeling rough the morning after. About [days per year] full days. You keep the evenings. You lose the rough mornings.',
+    reply: 'Take a moment with these numbers. From Day 7, you keep this money. LastSip counts every bit you save.',
+    replyDoctor: 'Take a moment with these numbers. From the day you stop, you keep this money. LastSip counts every bit you save.',
+    replyStopped: 'Take a moment with these numbers. Since you stopped, you keep this money. LastSip counts every bit you save.',
     button: 'Next',
   },
   goal: {
@@ -193,17 +225,18 @@ export const day5 = {
       {
         title: 'Why do people push?',
         body: [
-          "Most people won't care that you don't drink. Many won't even notice.",
-          'But now and then, someone pushes. "Go on, have one." "You\'re no fun."',
-          "Here's the thing. When you say no, some people start to think about their own drinking. That makes them uneasy. So they push you to join them.",
-          "It's about them, not you.",
+          "Some people won't notice you're not drinking. Your close friends will. They notice because they care.",
+          'Now and then, someone pushes. "Go on, have one." "You\'re no fun."',
+          'People push for lots of reasons. Habit. Wanting the night to feel the same as always. Not wanting to drink alone. In many groups, a drink together says "you\'re one of us."',
+          "You don't need to work out why.",
+          'Expect a few questions on your first nights out. After a few weeks, most friends stop asking. The good ones stay your friends.',
         ],
       },
       {
         title: "You don't owe anyone a reason",
         body: [
           "You don't need to explain. You don't need to argue. You don't need to make anyone else stop.",
-          'A short, friendly no is enough. The more calm you are, the faster people move on.',
+          'A short, friendly no is enough. The calmer you are, the faster people move on.',
         ],
       },
     ],
@@ -211,15 +244,23 @@ export const day5 = {
   },
   sayNo: {
     intro:
-      'Here are 4 easy ways to say no. Swipe through them. Pick your favourite. Then say it out loud 3 times. Saying it out loud makes it feel natural when the moment comes.',
-    lines: ["No thanks, I don't drink.", "I'm driving tonight.", 'I feel better without it.', "I'll have a juice, thanks."],
+      'Here are 6 ways to say no. Swipe through them and pick your favourite. One tip first. Say "I don\'t", not "I\'m not allowed." "Not allowed" sounds like a rule someone gave you. "I don\'t" sounds like you. In one study, people who said "I don\'t" stuck to their goal more often [Patrick and Hagtvedt 2012].',
+    lines: [
+      "No thanks, I don't drink.",
+      "I'm not drinking tonight. What are you having?",
+      'I feel better without it.',
+      "I'll have a juice, thanks.",
+      "I don't drink these days. I sleep so much better.",
+      "I'm off it. I feel great. What's good here without alcohol?",
+    ],
     pick: 'Make this my line',
-    afterPick: 'Great choice. Now say it out loud 3 times. Smile when you say it.',
-    saidButton: 'I said it 3 times',
-    reply: "Well done. It's saved to your Tools tab, so it's always there when you need it.",
+    afterPick: "Great choice. Say it once now, out loud or in your head. Then try a short no in real life today. Next time someone offers you a coffee or a snack you don't want, try it. Say: 'No thanks, I'm good.' Small practice makes the big moment easier.",
+    tip: 'Order your own drink first. A glass in your hand stops a lot of offers.',
+    saidButton: 'I said it',
+    reply: "Well done. It's saved to your Tools tab, so it's there when you need it.",
   },
   situations: {
-    intro: 'Three real-life moments. Pick what you would do. There is a best answer for each, but no wrong person.',
+    intro: 'Six real-life moments. Pick what you would do. There is a best answer for each, but no wrong person.',
     items: [
       {
         situation: 'Your boss offers you a drink at a work dinner.',
@@ -259,8 +300,52 @@ export const day5 = {
           "Taking a break from parties in the first weeks is fine. But you don't have to give up fun forever. Try this: grab a soft drink, find one person to talk to, and leave when you want.",
         ],
       },
+      {
+        situation: 'You host a client dinner. The client orders a bottle of wine for the table.',
+        options: ['Pour for them, order a fresh lime soda for yourself, and lead the talk.', 'Have one glass to be polite.', 'Say nothing and fake-sip all night.'],
+        best: 0,
+        replies: [
+          "Good choice. You're the host. Your job is their glass and the talk. Clients watch how you treat them, not what you drink.",
+          'Many people feel this pull. Pressure at social events is one of the most common reasons people start drinking again [Marlatt and Gordon 1985]. Try this: pour for them, order a fresh drink for you, and lead the talk.',
+          "Lots of people try this. It's tiring, and a full glass gets topped up all night. Try this: pour for them, order a fresh drink for you, and lead the talk.",
+        ],
+      },
+      {
+        situation: 'A friend says, "Wait, you\'re not drinking? Are you pregnant?"',
+        options: ['Smile. "Nope. I feel better without it. What are you having?"', 'Laugh, and take a drink to end the questions.', 'Explain your health worries in detail.'],
+        best: 0,
+        replies: [
+          'Good choice. Light and short. Then turn the talk back to them. Most people move on in seconds.',
+          "The question feels awkward. A drink ends the question and starts the old habit again. Try this: 'Nope. I feel better without it.'",
+          'You owe nobody your story. A short line works best. Save the long talk for people you choose.',
+        ],
+        note: 'If this question hurts, you\'re free to say "Not tonight" and change the subject.',
+      },
+      {
+        situation: 'Friday night. Your partner opens a bottle and pours two glasses.',
+        options: ['"Not for me tonight. Pour me one of the fizzy ones?" Then sit and enjoy the evening together.', 'Drink it so the evening feels normal.', 'Go to another room for the night.'],
+        best: 0,
+        replies: [
+          "Good choice. The evening is about the two of you, not the wine. Tell them before Friday, so it's no surprise.",
+          "Lots of people feel this pull at home. A glass on the sofa is still the old habit. Try this: 'Not for me tonight. Pour me one of the fizzy ones?' Then sit together.",
+          "Taking space on a hard night is fine. But you don't need to hide in your own home. Try this: 'Not for me tonight. Pour me one of the fizzy ones?' Then sit together.",
+        ],
+        note: 'Partner still drinks? You don\'t need them to stop. Ask for one or two clear things, like "Please don\'t offer me one." If home doesn\'t feel safe, tell your coach. In danger? Call [local emergency number].',
+        skip: 'Skip this one',
+      },
     ],
-    closing: "You're ready. You know what to say, and you know it's about them, not you.",
+    /** Situation 5 for `pregnant_stop_now` and `pregnant_dependent`. */
+    pregnantFive: {
+      situation: 'A friend asks, "Why aren\'t you drinking tonight?"',
+      options: ['Smile. "I\'m not drinking these days. What are you having?"', 'Take a drink to end the questions.', 'Tell them more than you want to share.'],
+      best: 0,
+      replies: [
+        'Good choice. Light and short. Then turn the talk back to them. You decide who hears more, and when.',
+        "The question feels awkward. Please don't drink to end it. Your doctor or midwife is there to help if not drinking feels hard. Try this: 'I'm not drinking these days. What are you having?'",
+        'You owe nobody your story. A short line works best. Share your news when you choose.',
+      ],
+    },
+    closing: "You're ready. You know what to say. A short, friendly no is enough, and most friends get used to it fast.",
     button: 'Finish Day 5',
   },
   complete: {
@@ -308,8 +393,12 @@ export const day6 = {
     ],
     button: 'Got it',
     badNights:
-      "You've had 3 hard nights in a row. That's tough. Please talk to a doctor. Poor sleep is common after stopping alcohol, and a doctor knows how to help.",
-    badNightsButtons: { doctor: 'Find a doctor', notNow: 'Not now' },
+      "You've had 3 hard nights in a row. That's tough, and it's common after stopping. Sleep usually gets better within a few weeks [NIAAA]. Try the Sleep reset. It takes 5 minutes to set up.",
+    badNightsButtons: { reset: 'Start sleep reset', notNow: 'Not now' },
+    badNightsFirstWeek: 'Bad sleep with shaking, sweating or confusion? Tap SOS, then "I feel unwell".',
+    twoWeeks:
+      "Your sleep has been hard for 2 weeks. Please talk to a doctor. Poor sleep after stopping has good treatments, and most don't need sleeping pills [AASM 2017].",
+    twoWeeksButtons: { doctor: 'Find a doctor', notNow: 'Not now' },
   },
   record: {
     title: 'Record your script',
@@ -334,32 +423,40 @@ export const day6 = {
   },
   complete: {
     badge: 'Day 6: I am ready',
-    message:
-      'Day 6 done. You know how to ride a wave, calm your body and sleep better. Tomorrow is your last drink. Buy one drink only. Not a pack.',
-    doctorLine:
-      "Before tomorrow, check your doctor's plan. Follow it, even if it's different from what LastSip says. If your doctor gave you medicine to help you stop, do not have the Day 7 drink. Do Day 7 without it.",
+    message: 'Day 6 done. You know how to ride a wave, calm your body and sleep better. Day 7 is on [Day 7 weekday]. Buy one drink only. Not a pack.',
+    messageNoDrink: 'Day 6 done. You know how to ride a wave, calm your body and sleep better. Day 7 is on [Day 7 weekday].',
+    messageNoDrinkNoDate: "Day 6 done. You know how to ride a wave, calm your body and sleep better. Tomorrow, you do Day 7 with your reasons, not a glass. Don't buy a drink.",
+    messageDoctor: "Day 6 done. You know how to ride a wave, calm your body and sleep better. Your next step is your doctor's plan. Day 7 opens on the day the plan says.",
+    /** Slip redo (Day 7 section). */
+    messageRedo: "Day 6 done. You know how to ride a wave, calm your body and sleep better. Tomorrow, you do Day 7 again, with your reasons, not a glass. Don't buy a drink.",
     shareText: 'Day 6. Tomorrow is the big day.',
+    shareTextDoctor: 'Day 6. Ready for my next step.',
   },
 } as const;
 
 export const day7 = {
+  /** 7.0a Day 7 closed. Baby flag bodies come from day0.babyFlags.closedBody. */
   closed: {
     title: 'Day 7 is waiting for you',
-    body: [
+    bodyWithdrawal: [
       "You've done Days 1 to 6. Well done.",
-      'Before Day 7, please see a doctor. For you, stopping alcohol all at once is dangerous. A doctor helps you stop safely.',
-      'Do not stop suddenly before you see them. When your doctor gives you a plan, come back and tap "I have seen a doctor".',
+      "Day 7 opens when your doctor's plan says. For you, stopping all at once is not safe. A doctor helps you stop safely.",
+      'Keep drinking your usual amount until you have their plan. Don\'t drink more. When you have it, tap "I\'ve talked to a doctor".',
     ],
-    bodyOther:
-      "You've done Days 1 to 6. Well done. Before Day 7, please see a doctor. Your answers show you need a doctor's help to plan stopping safely. When your doctor gives you a plan, come back and tap \"I have seen a doctor\".",
-    bodyPregnantStopNow:
-      "You've done Days 1 to 6. Well done. Before Day 7, please see a doctor or midwife. Keep not drinking. When they have seen you, come back and tap 'I have seen a doctor'.",
-    buttons: { clinic: 'Find a clinic near me', seen: 'I have seen a doctor' },
+    bodyMedicine: [
+      "You've done Days 1 to 6. Well done.",
+      'Before Day 7, please talk to a doctor about your medicine and your drinking. Stopping alcohol is safe for you. Don\'t stop or change your medicine on your own. When you have their plan, tap "I\'ve talked to a doctor".',
+    ],
+    bodyStopDay: "You've done Days 1 to 6. Well done. Day 7 opens on [date], your stop day. Follow your doctor's plan until then.",
+    bodyClinic: 'You\'ve done Days 1 to 6. Well done. Day 7 opens when you\'re home from the clinic. Tap "I\'m home" when you\'re back.',
+    buttons: { talked: "I've talked to a doctor", summary: 'Show my doctor summary', clinic: 'Find a clinic near me' },
+    link: 'Hard to get a doctor?',
   },
   beforeStart: {
     title: 'Before you start',
     intro: 'Today is Day 7. Three quick safety checks first.',
-    doctorLine: "Your doctor's plan comes first today. If your doctor said not to drink, do this lesson without a drink.",
+    doctorLine: "Your doctor's plan comes first today.",
+    sedativeLine: 'Took a sleeping pill, a calming pill or a strong painkiller today? Then do Day 7 without a drink.',
     doctorChoice: { withDrink: 'Do it with a drink', withoutDrink: 'Do it without a drink' },
     yes: 'Yes',
     no: 'No',
@@ -374,7 +471,7 @@ export const day7 = {
     q2: {
       text: 'Are you taking any medicine from a doctor to help you stop drinking?',
       replyYes:
-        "Then do not have a drink today. Alcohol and many stop-drinking medicines are a dangerous mix [NHS]. You'll do today's lesson without a drink. Follow your doctor's plan.",
+        "Then don't have a drink today. Some of these medicines react badly with alcohol. Others work best with no alcohol at all. You'll do today's lesson without a drink. Follow your doctor's plan.",
       replyNo: 'Thanks. One more.',
     },
     q3: {
@@ -389,22 +486,25 @@ export const day7 = {
     title: 'Today is the day',
     body: [
       'You made it to Day 7. Six days of facts. Six days of seeing the trap clearly.',
-      'Today, you have one last drink. Then you pour the rest away.',
+      'Today, you have one last drink. Then you pour away the rest of the alcohol at home.',
     ],
     needIntro: 'Here is what you need:',
     need: [
       'One drink. Only one.',
       'A quiet place where nobody will interrupt you.',
-      '20 minutes.',
+      '30 minutes.',
       'Your phone on silent, with other apps closed.',
     ],
     noDrinkHint: 'No drink with you? Tap "I don\'t have a drink".',
     buttons: { ready: "I'm ready", noDrink: "I don't have a drink" },
     noDrinkBody: [
       'You made it to Day 7. Six days of facts. Six days of seeing the trap clearly.',
-      'Today, you do this lesson without a drink. That is the safe choice for you.',
-      'You need a quiet place and 20 minutes. Put your phone on silent.',
+      'Today, you do this lesson without a drink. It is the safe choice for you.',
+      'At the end, you clear the alcohol from your home. For real.',
+      'You need a quiet place and 30 minutes. Put your phone on silent.',
     ],
+    /** `withdrawal`, `medicine` and `_dependent` flags: replaces the third no-drink paragraph. */
+    noDrinkDoctorLine: "At the end, you clear the alcohol from your home, as your doctor's plan says.",
   },
   reasons: {
     title: 'Why you are doing this',
@@ -412,43 +512,50 @@ export const day7 = {
     last: 'These are your reasons. Keep them in mind for the next few minutes.',
     button: 'Start the video',
   },
+  /** 7.4 My promise (pre-filled from the user's answers; editing lines is engineer D's). */
   promise: {
     title: 'My promise',
-    intro: 'Read your promise out loud. Then sign it with your finger.',
+    intro: 'This is your promise. We filled it in from your answers. Change any line so it sounds like you. Then read it out loud and sign it.',
+    doctorLine: 'Your doctor\'s plan comes first. If it says something different, follow your doctor.',
     text: [
       'I am a non-drinker from today.',
-      'I do not need alcohol to relax, to sleep or to have fun.',
+      'I stop for [reason 1].',
+      'When the pull comes at [usual drinking time], I will [my plan].',
+      'If I slip, I will pour the rest away, tell [support name] the same day, and start again straight away.',
       'I choose my health, my people and my future.',
     ],
+    fallbacks: { reasonLine: 'I stop for my health and my people.', plan: 'make a hot drink and watch a show', support: 'my coach', topGain: 'I choose clear mornings with my kids.' },
+    slipNote: 'A slip is not the end. This line is your plan for one. After more than a day or two of heavy drinking, call your doctor or a helpline before you stop again.',
     ownLineLabel: 'Add your own line (optional)',
-    ownLinePlaceholder: 'For example: "I choose clear mornings with my kids."',
+    ownLinePlaceholder: 'For example: "[top gain]"',
     signLabel: 'Sign here',
     buttons: { clear: 'Clear', sign: 'Sign my promise' },
-    reply: 'Signed on [date] at [time]. Your counter starts now.',
+    reply: 'Signed on [date] at [time]. Your counter starts now. Your promise and your slip plan are in Tools, under "My promise".',
   },
   celebration: {
     badge: 'Free',
     title: 'You did it',
-    message: 'You are a non-drinker. Your body starts to heal tonight.',
+    message: [
+      'You are a non-drinker. Your body starts to heal tonight.',
+      'Some days will be easy. Some will be hard. You have a plan for both.',
+      "Tomorrow, part of you might still want a drink. It's normal. Non-drinkers feel the pull too, now and then. A craving doesn't change who you are. What you do next shows who you are.",
+    ],
     counter: 'Alcohol-free for [hours] hours',
     shareText: 'I reached a big goal today. Proud of myself.',
     button: 'Next',
   },
+  /** 7.7. The danger list and timing line are shared (support.dangerList) and never shortened. */
   staySafe: {
     title: 'Your first week: stay safe',
+    leadLowRisk: [
+      'Your answers on Day 0 showed low risk. At your level, most people feel fine when they stop. A few restless nights are common.',
+      'Danger signs are rare for you. Still, know them. Call [local emergency number] straight away if you:',
+    ],
     body: [
       'Most people feel fine, or a little restless, in the first days.',
       'Some get mild shakes, sweats, a fast heartbeat or bad sleep. This is common [NHS]. If it bothers you, call your doctor.',
-      "For the next 7 days, watch for danger signs. Call [local emergency number] straight away if you:",
+      'For the next 7 days, watch for danger signs. Call [local emergency number] straight away if you:',
     ],
-    signs: [
-      'have a fit (seizure)',
-      'shake badly',
-      "see or hear things that aren't there",
-      'feel confused about where you are',
-      'have chest pain',
-    ],
-    after: 'These signs are most common in the first few days. Watch for them all week [NHS].',
     doctorLine:
       "Keep following your doctor's plan. Take any medicine exactly as they told you. Go to every check-up they booked for you.",
     buttons: { contact: 'Add an emergency contact', ok: 'Got it' },
@@ -456,10 +563,16 @@ export const day7 = {
   tonight: {
     title: 'Tonight',
     body: [
-      'Eat a proper meal. Drink plenty of water.',
+      'Your plan for the next 24 hours is on Home.',
+      'Eat a proper meal. Drink water through the evening.',
+      "At [usual drinking time], the pull might come. It's normal on your first night. Tap SOS, or do your plan: [my plan].",
       'Go to bed at your usual time. Your night script plays 30 minutes before bed.',
-      'Tomorrow morning, you wake up as a non-drinker.',
+      'Tomorrow morning, you wake up as a non-drinker. Your one thing: [morning thing].',
+      'Tomorrow morning, we ask how your body feels. It takes 10 seconds.',
     ],
+    /** Drops "Your one thing: [morning thing]." when the morning thing is empty. */
+    morningNoThing: 'Tomorrow morning, you wake up as a non-drinker.',
+    medicineLine: 'Take any medicine exactly as your doctor said.',
     button: 'Go to Home',
   },
 } as const;

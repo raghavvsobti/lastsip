@@ -12,7 +12,8 @@ import { useNow } from '@/hooks/use-now';
 import { fill } from '@/logic/copy';
 import { dayStatus, PROGRAM_DAYS, type ProgramDay } from '@/logic/program';
 import { StepTrack } from '@/screens/lesson/step-track';
-import { activeSteps, resumeIndex, stepContext, type Step, type StepType } from '@/screens/lesson/steps';
+import { lessonContext } from '@/screens/lesson/context';
+import { activeSteps, resumeIndex, type Step, type StepType } from '@/screens/lesson/steps';
 import { useApp } from '@/store';
 import { dayLine, programState } from '@/store/derived';
 import { spacing, useColors, useTypography } from '@/theme';
@@ -41,7 +42,7 @@ function DayOverview({ day }: { day: ProgramDay }) {
   const { radius } = useTypography();
   const c = useColors();
   const now = useNow();
-  const ctx = useApp((s) => stepContext(s, programState(s).pregnancy));
+  const ctx = useApp((s) => lessonContext(s));
   const skipped = useApp((s) => s.skipped);
   const day7Done = useApp((s) => s.program.completedAt[7] !== undefined);
   const reached = useApp((s) => resumeIndex(day, s.program.stepReached[day], ctx));

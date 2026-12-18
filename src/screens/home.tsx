@@ -30,7 +30,8 @@ import { devActions } from '@/store/dev-actions';
 import { shadows, spacing, useColors, useThemeId, useTypography } from '@/theme';
 
 import { AfterExerciseCards, ProgramExerciseCards } from './exercises/home-cards';
-import { activeSteps, dayMinutes, stepContext } from './lesson/steps';
+import { lessonContext } from './lesson/context';
+import { activeSteps, dayMinutes } from './lesson/steps';
 
 const formatDate = (ts: number, opts: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(undefined, opts).format(ts);
 
@@ -178,7 +179,7 @@ function ProgramHome({ now, onDevOpen }: { now: number; onDevOpen: (d: ProgramDa
   const started = (s.program.stepReached[day] ?? 0) > 0;
   const wait = st.kind === 'waiting' ? timeUntil(st.opensAt, now) : null;
   const lockedTap = useDevTap(() => onDevOpen(day));
-  const stepCount = activeSteps(day, stepContext(s, d.program.pregnancy)).length;
+  const stepCount = activeSteps(day, lessonContext(s)).length;
 
   return (
     <>

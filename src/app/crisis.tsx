@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -27,7 +27,10 @@ export default function Crisis() {
   const insets = useSafeAreaInsets();
   const region = currentRegion();
   const contact = useApp((s) => s.contact);
+  const { from } = useLocalSearchParams<{ from?: string }>();
   useEffect(() => actions.openCrisisCard(), []);
+  // Bottom button by entry point: Day 0 (back to the mood card), Slip 2c (Home), Day 28 check.
+  const back = from === 'setup' ? K.back.setup : from === 'slip' ? K.back.home : from === 'check' ? K.back.check : null;
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
   return (
     <View style={{ flex: 1, backgroundColor: c.background }}>
@@ -45,6 +48,7 @@ export default function Crisis() {
               <Button title={fill(K.callContact, { 'contact name': contact.name })} variant="secondary" icon="phone" onPress={() => void call(contact.phone)} />
             ) : null}
             <Button title={fill(K.callEmergency, { 'local emergency number': region.emergency })} variant="secondary" icon="phone" onPress={() => void call(region.emergency)} />
+            {back ? <Button title={back} variant="ghost" onPress={from === 'slip' ? () => router.replace('/') : close} /> : null}
           </>
         }
       >

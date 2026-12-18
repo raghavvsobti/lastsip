@@ -25,7 +25,7 @@ import { exercise } from '@/store/actions';
 import { spacing, useColors, useTypography } from '@/theme';
 
 import type { StepProps } from '../lesson/types';
-import { finish, SectionLabel, SkipButton } from './common';
+import { finish, SectionLabel, SkipButton, usePregnancy } from './common';
 
 const NEXT = exercises.readiness.importance.button;
 const E = exercises.evening;
@@ -259,6 +259,7 @@ export function Plan24({ step, onNext }: StepProps) {
   const P = exercises.plan24;
   const c = useColors();
   const s = useApp((x) => x);
+  const { doctorRoute } = usePregnancy();
   const [name, setName] = useState(s.plan24?.supportName ?? s.supportPerson?.name ?? '');
   const [toSos, setToSos] = useState(s.plan24?.addSupportToSos ?? false);
   const uncleared = (s.homePlaces?.places ?? []).filter((p) => !p.cleared);
@@ -332,7 +333,7 @@ export function Plan24({ step, onNext }: StepProps) {
         </Txt>
       </Card>
       <Tick label={P.knowsButton} checked={knows} onChange={setKnows} />
-      {s.route === 'doctor' ? (
+      {doctorRoute ? (
         <Card tone="win">
           <Txt variant="bodyStrong" style={{ color: c.onWinSoft }}>
             {P.extra04b}

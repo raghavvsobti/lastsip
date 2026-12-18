@@ -1,5 +1,5 @@
 /**
- * Strings that are NOT in the approved copy (content/full_scripts_v2.md).
+ * Strings that are NOT in the approved copy (content/full_scripts_v3.md).
  * Kept to a minimum: screen-reader labels, validation, and offline states the
  * copy does not cover. Every entry needs copy review before launch; see
  * docs/CONTENT.md, "Strings outside the approved copy".
@@ -74,6 +74,9 @@ export const pending = {
     event: 'your event',
     notLogged: 'not logged',
   },
+  /** [Day 1 open time] on 0.7: "a clock time with 'today' or 'tomorrow'" (words named in the dev note, not in the copy). */
+  today: 'today',
+  tomorrow: 'tomorrow',
   calls: {
     noDialer: 'Calls are not available on this device. Please dial [number].',
   },

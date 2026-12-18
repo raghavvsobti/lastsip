@@ -23,14 +23,15 @@ describe('lesson steps', () => {
 
   it('places the exercises where exercises_integration.md says', () => {
     const kinds = (d: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7) => DAYS[d].map((s) => s.kind);
-    expect(kinds(0).slice(5, 10)).toEqual(['why', 'importance', 'numbers', 'contact', 'diarySetup']);
+    expect(kinds(0).slice(6, 9)).toEqual(['why', 'importance', 'numbers']);
+    expect(kinds(0).slice(-3)).toEqual(['contact', 'diarySetup', 'complete']);
     expect(kinds(1).slice(0, 3)).toEqual(['readyCheck', 'diary', 'taskCheck']);
     expect(kinds(1).slice(-3)).toEqual(['cards', 'triggerMap', 'complete']);
     expect(kinds(2).slice(-3)).toEqual(['video', 'beliefTest', 'complete']);
     expect(kinds(3).slice(-3)).toEqual(['worry', 'bodyPeople', 'complete']);
     expect(kinds(4).slice(-3)).toEqual(['video', 'alcoholFreeHome', 'complete']);
     expect(kinds(5).slice(-3)).toEqual(['situations', 'ifThen', 'complete']);
-    expect(kinds(6).slice(-4)).toEqual(['cards', 'firstEvening', 'record', 'complete']);
+    expect(kinds(6).slice(-5)).toEqual(['cards', 'firstEvening', 'record', 'confirmDay7', 'complete']);
     expect(kinds(7).slice(4, 7)).toEqual(['reasons', 'day0Words', 'video']);
   });
 
@@ -55,5 +56,21 @@ describe('lesson resume', () => {
 
   it('keeps a valid step', () => {
     expect(resumeIndex(7, 4)).toBe(4);
+  });
+});
+
+describe('version 3 hook steps', () => {
+  it('hides unbuilt hooks, and shows built ones only for the right users', () => {
+    const k = (ctx: Parameters<typeof activeSteps>[1]) => activeSteps(0, ctx).map((s) => s.kind);
+    expect(k({})).not.toContain('auditResult');
+    expect(k({ hooks: { auditResult: true } })).toContain('auditResult');
+    expect(k({ hooks: { auditResult: true }, oldStop: true })).not.toContain('auditResult');
+    expect(k({ hooks: { pickDay7: true }, route: 'safe' })).toContain('pickDay7');
+    expect(k({ hooks: { pickDay7: true }, route: 'withdrawal' })).not.toContain('pickDay7');
+    expect(k({ hooks: { pickDay7: true }, route: 'safe', pregnancy: 'trying_stop_now' })).not.toContain('pickDay7');
+    expect(k({ hooks: { normsCard: true } })).not.toContain('normsCard'); // feature.normsCard is off
+    const six = (ctx: Parameters<typeof activeSteps>[1]) => activeSteps(6, ctx).map((s) => s.kind);
+    expect(six({ hooks: { confirmDay7: true }, route: 'withdrawal', doctorPlan: { outcome: 'safeAlone' } })).toContain('confirmDay7');
+    expect(six({ hooks: { confirmDay7: true }, route: 'safe', redo: true })).not.toContain('confirmDay7');
   });
 });

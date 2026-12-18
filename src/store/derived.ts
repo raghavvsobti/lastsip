@@ -3,33 +3,57 @@ import { currentRegion } from '@/config/countries';
 import { after, days, generated } from '@/content';
 import { formatMoney, drinksNotTaken, moneySaved } from '@/logic/money';
 import { devToolsEnabled } from '@/logic/dev-unlock';
-import { pregnancyFlag, routeKind, SAFETY_QUESTIONS, type SafetyInput } from '@/logic/safety';
+import { daysBetween } from '@/logic/day7';
+import { babyFlag, derivedFlags, emptyAnswers, routeFor, type SafetyInput } from '@/logic/safety';
+import { localDateKey } from '@/logic/time';
 import { currentDay, daysDone, programComplete, type ProgramState } from '@/logic/program';
 import { bestStreak, daysFree, hoursFree, totalFreeDays } from '@/logic/streak';
 import { earnedBadges, nextWin } from '@/logic/timeline';
 
 import type { AppState } from './state';
 
-/** Safety input from the stored answers. Older saves with 7 answers are padded with No. */
-export function safetyInputOf(s: AppState): SafetyInput | undefined {
-  if (!s.audit || !s.safety) return undefined;
-  const answers = Array.from({ length: SAFETY_QUESTIONS }, (_, i) => Boolean(s.safety![i]));
-  return { audit: s.audit.answers, answers, diaryEscalated: s.diaryEscalated };
+/** Whole days since `stopDate`, or undefined. */
+export function stopDaysAgo(s: Pick<AppState, 'stopDate'>, now = Date.now()): number | undefined {
+  return s.stopDate ? daysBetween(s.stopDate, localDateKey(now)) : undefined;
+}
+
+/** Safety input from the stored answers (version 3). Undefined until 0.3 is answered. */
+export function safetyInputOf(s: AppState, now = Date.now()): SafetyInput | undefined {
+  if (!s.safety) return undefined;
+  return {
+    audit: s.audit?.answers,
+    answers: { ...emptyAnswers(), ...s.safety.answers },
+    alreadyStopped: s.alreadyStopped,
+    stopDaysAgo: stopDaysAgo(s, now),
+    diaryEscalated: s.diaryEscalated,
+    slipEscalated: s.slipEscalated,
+    legacyDependence: s.safety.legacyDependence,
+  };
 }
 
 export function programState(s: AppState): ProgramState {
   const input = safetyInputOf(s);
+  const route = input ? routeFor(input) : undefined;
   return {
-    routeKind: input ? routeKind(input) : undefined,
-    pregnancy: input ? pregnancyFlag(input) : undefined,
-    doctorSeen: s.doctor.seenAt !== undefined,
+    route,
+    pregnancy: input ? babyFlag(input) : undefined,
+    alreadyStopped: s.alreadyStopped,
+    liver: input?.answers.s6.includes('liver'),
+    epilepsyCheck: route === 'check' && Boolean(input?.answers.s6.includes('epilepsy')),
+    doctorPlan: s.doctorPlan,
+    day7Date: s.plan.day7Date,
+    redo: s.slipRedo,
     completedAt: s.program.completedAt,
-    route: s.diaryEscalated ? 'doctor' : s.route,
-    doctorPlanConfirmed: s.doctor.planConfirmedAt !== undefined,
     day6ReopenedAt: s.program.day6ReopenedAt,
     // Ignored unless this build has developer tools on (never in production builds).
     devOpened: devToolsEnabled(process.env.EXPO_PUBLIC_DEV_TOOLS) ? s.program.devOpened : undefined,
   };
+}
+
+/** Derived Day 0 flags (most days, binge...) for slip routing and screens. */
+export function safetyFlags(s: AppState) {
+  const input = safetyInputOf(s);
+  return input ? derivedFlags(input) : undefined;
 }
 
 export function derive(s: AppState, now: number) {
@@ -75,5 +99,5 @@ export const money = (amount: number) => {
 export function dayLine(card: { line: string; freshStartLine?: string }, s: AppState): string {
   if (!card.freshStartLine) return card.line;
   const input = safetyInputOf(s);
-  return s.slipRedo || (input !== undefined && pregnancyFlag(input) !== 'none') ? card.freshStartLine : card.line;
+  return s.slipRedo || (input !== undefined && (babyFlag(input) !== 'none' || Boolean(s.alreadyStopped))) ? card.freshStartLine : card.line;
 }

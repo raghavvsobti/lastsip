@@ -1,13 +1,15 @@
 /** State changes used by screens. Each one is a small, named update. */
-import { auditScore, safetyRoute, type AuditAnswers } from '@/logic/audit';
-import { phq2Score } from '@/logic/safety';
+import { auditScore, type AuditAnswers } from '@/logic/audit';
+import { outcomeAsksDate, outcomeCountsAsTalked, type DoctorOutcome } from '@/logic/day7';
+import { gad2Score, phq2Score, type BodySign, type SafetyAnswers, type SlipNow, type SuicideAnswer } from '@/logic/safety';
 import type { CheckInAnswers } from '@/logic/checkin';
 import { redoDays6And7, type ProgramDay } from '@/logic/program';
 import { applySlip } from '@/logic/streak';
 import { localDateKey } from '@/logic/time';
 
 import { getState, setState } from './index';
-import { programState } from './derived';
+import { programState, safetyInputOf } from './derived';
+import { safetyRecord } from './migrate';
 import type { AppState, DiaryRecord, ExerciseData, Numbers, TaskId, TaskStatus } from './state';
 
 const uid = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
@@ -79,6 +81,12 @@ export const exercise = {
   },
 };
 
+/** The stored safety record, recomputed after an escalation. */
+function recomputed(s: AppState): Partial<AppState> {
+  const input = safetyInputOf(s);
+  return input && s.safety ? { safety: { ...safetyRecord(input), legacyDependence: s.safety.legacyDependence } } : {};
+}
+
 export const actions = {
   consent() {
     setState({ consentAt: Date.now() });
@@ -86,37 +94,98 @@ export const actions = {
   saveAudit(answers: AuditAnswers) {
     setState({ audit: { answers, score: auditScore(answers) } });
   },
-  saveSafety(safety: boolean[]) {
-    const audit = getState().audit;
-    if (!audit) throw new Error('AUDIT-C answers are missing');
-    setState({ safety, route: safetyRoute(audit.answers, safety) });
+  /** 0.2n options 1 and 2 ("I stopped..."), then "When was your last drink?". */
+  setAlreadyStopped(stopDate: string | undefined) {
+    setState(stopDate ? { alreadyStopped: true, stopDate } : { alreadyStopped: undefined, stopDate: undefined });
   },
-  saveMood(a: number, b: number) {
-    setState({ mood: { answers: [a, b], score: phq2Score(a, b), at: Date.now() } });
+  /** Old stops skip 0.2 Questions 2 and 3: forget any earlier AUDIT-C answers. */
+  clearAudit() {
+    setState({ audit: undefined });
+  },
+  /** 0.3 answers. The route is worked out from them (exercises_integration_v2.md 7.1). */
+  saveSafety(answers: SafetyAnswers) {
+    setState((s) => {
+      const input = safetyInputOf({ ...s, safety: { answers, route: 'safe', checkReasons: [], baby: 'none', babyDependent: false } });
+      return {
+        safety: safetyRecord(input!),
+        sleep: { ...s.sleep, hardWithout: answers.s3 === 'sleptBadly' || undefined },
+      };
+    });
+  },
+  /** 0.3b: four answers (PHQ-2 then GAD-2). */
+  saveMood(answers: [number, number, number, number]) {
+    const phq2 = phq2Score(answers[0], answers[1]);
+    setState({ mood: { answers, phq2, gad2: gad2Score(answers[2], answers[3]), score: phq2, suicideAnswer: 'not_asked', recheckFreeDay: 28, at: Date.now() } });
+  },
+  saveSuicideAnswer(answer: SuicideAnswer) {
+    setState((s) => (s.mood ? { mood: { ...s.mood, suicideAnswer: answer } } : {}));
   },
   /** D.1 to D.4 saved. Returns nothing; the rules in logic/safety decide what shows next. */
   logDiary(entry: Omit<DiaryRecord, 'id' | 'loggedAt'>) {
     const now = Date.now();
     setState((s) => ({ diary: [...s.diary, { ...entry, id: String(now), loggedAt: now }].slice(-60) }));
   },
-  /** D.5 shown: dependence for good, and the flags are recomputed from the answers. */
+  /** D.5 shown: `withdrawal` for good, and the baby flags are recomputed. */
   escalateDiary() {
-    setState((s) => ({ diaryEscalated: true, diaryFlags: { ...s.diaryFlags, d5Shown: true } }));
+    setState((s) => ({ diaryEscalated: true, diaryFlags: { ...s.diaryFlags, d5Shown: true }, ...recomputed({ ...s, diaryEscalated: true }) }));
   },
-  markDiaryRule(rule: 'd6Shown' | 'd7') {
-    setState((s) => ({ diaryFlags: { ...s.diaryFlags, ...(rule === 'd7' ? { d7LastShownAt: Date.now() } : { d6Shown: true }) } }));
+  markDiaryRule(rule: 'd5b' | 'd6Shown' | 'd7') {
+    const now = Date.now();
+    setState((s) => ({
+      diaryFlags: { ...s.diaryFlags, ...(rule === 'd7' ? { d7LastShownAt: now } : rule === 'd5b' ? { d5bLastShownAt: now } : { d6Shown: true, d6ShownAt: now }) },
+    }));
   },
   openCrisisCard() {
     setState((s) => ({ crisisOpenedAt: [...(s.crisisOpenedAt ?? []), Date.now()].slice(-20) }));
   },
-  doctorSeen() {
-    setState((s) => ({ doctor: { ...s.doctor, seenAt: Date.now() } }));
+  /** 0.4b "Remind me later". Returns the tap count (the second tap opens 0.4b-help). */
+  doctorRemindLater(): number {
+    const count = (getState().doctor.remindLaterCount ?? 0) + 1;
+    setState((s) => ({ doctor: { ...s.doctor, remindLaterAt: Date.now(), remindLaterCount: count } }));
+    return count;
   },
-  doctorPlanConfirmed() {
-    setState((s) => ({ doctor: { ...s.doctor, seenAt: s.doctor.seenAt ?? Date.now(), planConfirmedAt: Date.now() } }));
+  /** 0.4b-plan answer. Options 1 to 3 take a date (null = "I don't know yet"); every date writes `plan.day7Date`. */
+  setDoctorPlan(outcome: DoctorOutcome, date?: string | null) {
+    const now = Date.now();
+    setState((s) => {
+      const dated = outcomeAsksDate(outcome);
+      const doctorPlan = {
+        ...s.doctorPlan,
+        outcome,
+        date: dated ? (date ?? null) : undefined,
+        home: outcome === 'clinic' ? s.doctorPlan.home : undefined,
+        homeAt: outcome === 'clinic' ? s.doctorPlan.homeAt : undefined,
+        talkedAt: s.doctorPlan.talkedAt ?? (outcomeCountsAsTalked(outcome) ? now : undefined),
+        at: now,
+      };
+      return { doctorPlan, ...(dated && date ? { plan: { ...s.plan, day7Date: date } } : {}) };
+    });
   },
-  doctorRemindLater() {
-    setState((s) => ({ doctor: { ...s.doctor, remindLaterAt: Date.now() } }));
+  /** Home "Set my stop day" / "Set my clinic day". */
+  setDoctorPlanDate(date: string) {
+    setState((s) => ({ doctorPlan: { ...s.doctorPlan, date }, plan: { ...s.plan, day7Date: date } }));
+  },
+  /** Home "I'm home" (0.4b-plan option 2). */
+  doctorHome() {
+    setState((s) => ({ doctorPlan: { ...s.doctorPlan, home: true, homeAt: Date.now() } }));
+  },
+  /** 0.6d, 6.5d, 7.1a ("Move Day 7" sets `moved`), Profile. */
+  setDay7Date(date: string | null, moved = false) {
+    setState((s) => ({ plan: { ...s.plan, day7Date: date, ...(moved ? { day7Moved: true } : {}) } }));
+  },
+  setEventPlanFlag() {
+    setState((s) => ({ plan: { ...s.plan, eventPlanFlag: true } }));
+  },
+  setLessonTime(time: string) {
+    setState((s) => ({ plan: { ...s.plan, lessonTime: time } }));
+  },
+  setDay7Answer(q: 'q1' | 'q2' | 'q3', yes: boolean) {
+    setState((s) => ({ day7Answers: { ...s.day7Answers, [q]: yes } }));
+  },
+  /** Question 0 (Days 8 to 10, recent stoppers). */
+  saveBodyCheck(signs: BodySign[]) {
+    const date = localDateKey(Date.now());
+    setState((s) => ({ bodyChecks: [...s.bodyChecks.filter((b) => b.date !== date), { date, signs }].slice(-30) }));
   },
   setReasons(reasons: string[]) {
     setState({ reasons: reasons.map((r) => r.trim()).filter(Boolean).slice(0, 3) });
@@ -152,6 +221,21 @@ export const actions = {
     setState((s) => ({
       ...applySlip({ freeSince: s.freeSince ?? now, bankedFreeDays: s.bankedFreeDays, bestStreakDays: s.bestStreakDays }, now),
       slips: [...s.slips, { at: now, amount, causes: [] }],
+    }));
+  },
+  /** Slip 2b. `moved` = the A-8 rule moved the user to `withdrawal` (never reversed). */
+  setSlipRightNow(rightNow: SlipNow, moved: boolean) {
+    setState((s) => ({
+      slips: s.slips.map((slip, i) => (i === s.slips.length - 1 ? { ...slip, rightNow, movedToWithdrawal: moved } : slip)),
+      ...(moved ? { slipEscalated: true, ...recomputed({ ...s, slipEscalated: true }) } : {}),
+    }));
+  },
+  /** Slip 2c. */
+  setSlipFeeling(feeling: 'okay' | 'low' | 'crisis') {
+    const now = Date.now();
+    setState((s) => ({
+      slips: s.slips.map((slip, i) => (i === s.slips.length - 1 ? { ...slip, feeling } : slip)),
+      ...(feeling === 'low' ? { slipLowAt: [...s.slipLowAt, now].slice(-20) } : {}),
     }));
   },
   updateSlipAmount(amount: number) {
