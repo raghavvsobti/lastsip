@@ -18,9 +18,14 @@ import { Audit, ContactForm, Mood, NumbersForm, Result, Safety, Welcome, Why } f
 import { Breathing, Calculator, Cards, DayComplete, Facts, Goal, Myths, Record, SayNo, Situations, Triggers, VideoStep, Worry } from './day-steps';
 import { BeforeStart, Celebration, GetReady, PromiseStep, Reasons, StaySafe, Tonight } from './day7-steps';
 import { Diary } from './diary-step';
+import { DiarySetup, Importance, ReadyCheck, TriggerMap } from '../exercises/day0-1';
+import { BeliefTest, BodyPeople } from '../exercises/day2-3';
+import { AlcoholFreeHome, IfThen } from '../exercises/day4-5';
+import { Day0Words, DoctorCardStep, FirstEvening, Plan24 } from '../exercises/day6-7';
+import { TaskCheck } from '../exercises/task-check';
 import { Day7Closed } from './day7-closed';
 import { StepTrack } from './step-track';
-import { activeSteps, resumeIndex, type StepKind } from './steps';
+import { activeSteps, resumeIndex, stepContext, type StepKind } from './steps';
 import type { StepProps } from './types';
 
 const STEP_COMPONENTS: Record<StepKind, ComponentType<StepProps>> = {
@@ -53,7 +58,23 @@ const STEP_COMPONENTS: Record<StepKind, ComponentType<StepProps>> = {
   celebration: Celebration,
   staySafe: StaySafe,
   tonight: Tonight,
+  importance: Importance,
+  diarySetup: DiarySetup,
+  readyCheck: ReadyCheck,
+  taskCheck: TaskCheck,
+  triggerMap: TriggerMap,
+  beliefTest: BeliefTest,
+  bodyPeople: BodyPeople,
+  alcoholFreeHome: AlcoholFreeHome,
+  ifThen: IfThen,
+  firstEvening: FirstEvening,
+  day0Words: Day0Words,
+  plan24: Plan24,
+  doctorCard: DoctorCardStep,
 };
+
+/** Every lesson step component, for standalone use ("Skipped. Do it later."). */
+export { STEP_COMPONENTS };
 
 /**
  * Runs one program day, step by step. Progress is saved after every step so
@@ -67,7 +88,7 @@ export function LessonRunner({ day }: { day: ProgramDay }) {
   const status = useApp((s) => dayStatus(day, programState(s), now));
   const [index, setIndex] = useState(() => {
     const state = getState();
-    const saved = resumeIndex(day, state.program.stepReached[day], state.slipRedo);
+    const saved = resumeIndex(day, state.program.stepReached[day], stepContext(state, programState(state).pregnancy));
     // A partial restore may contain a valid step number without the preceding answers.
     if (day === 0 && saved >= 2) {
       const answers = state.audit?.answers;
@@ -77,7 +98,8 @@ export function LessonRunner({ day }: { day: ProgramDay }) {
     }
     return saved;
   });
-  const steps = activeSteps(day, useApp((s) => s.slipRedo));
+  const ctx = useApp((s) => stepContext(s, programState(s).pregnancy));
+  const steps = activeSteps(day, ctx);
   const step = steps[index];
 
   if (status.kind === 'doctorLocked') return <Day7Closed />;

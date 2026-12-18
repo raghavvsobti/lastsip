@@ -91,6 +91,13 @@ export default function RootLayout() {
           <Stack.Screen name="sleep" />
           <Stack.Screen name="story" />
           <Stack.Screen name="timeline" />
+          <Stack.Screen name="diary" />
+          <Stack.Screen name="doctor-card" />
+          <Stack.Screen name="exercise/[id]" options={{ gestureEnabled: false }} />
+          <Stack.Screen name="ongoing/[id]" options={{ gestureEnabled: false }} />
+          <Stack.Screen name="one-hour" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="shopping-list" />
+          <Stack.Screen name="wait-timer" options={{ gestureEnabled: false }} />
           <Stack.Screen name="lesson/[day]" options={{ gestureEnabled: false }} />
           <Stack.Screen name="sos" options={{ presentation: 'fullScreenModal' }} />
           <Stack.Screen name="unwell" options={{ presentation: 'modal' }} />

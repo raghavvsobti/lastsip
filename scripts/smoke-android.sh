@@ -34,6 +34,10 @@ check "launch"
 
 ROUTES="/ /progress /community /tools /profile badges breathing clinics coach coach/book coach/rate contact crisis dev doctor emergency evening-plan goal groups/join groups/rules mentor milestone no-line numbers reasons record script sleep slip sos story timeline unwell check-in"
 for d in 0 1 2 3 4 5 6 7; do ROUTES="$ROUTES day/$d lesson/$d"; done
+# Daily and ongoing exercises (content/exercises.md).
+ROUTES="$ROUTES diary wait-timer one-hour shopping-list doctor-card"
+for x in 0.5d 1.3b 2.2b 3.3b 4.3b 5.3b 6.3b 7.7b; do ROUTES="$ROUTES exercise/$x"; done
+for x in urge-surf sleep-reset sleep-log sleep-result thought-check good-things good-thing event-planner event-after decision-chain problem-solver problem-review look-back; do ROUTES="$ROUTES ongoing/$x"; done
 for r in $ROUTES; do
   path="${r#/}"
   adb shell am start -W -a android.intent.action.VIEW -d "lastsip://$path" $PKG >/dev/null 2>&1

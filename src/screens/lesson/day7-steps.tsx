@@ -24,6 +24,7 @@ import { haptics } from '@/lib/haptics';
 import { spacing, useColors, useTypography } from '@/theme';
 
 import { QuestionCount } from './day0-steps';
+import { TaskCard } from '../exercises/common';
 
 import type { StepProps } from './types';
 
@@ -380,6 +381,7 @@ export function Tonight({ onExit }: StepProps) {
     >
       <Title>{t.title}</Title>
       <Paragraphs lines={t.body} />
+      <TaskCard day={7} />
     </StepLayout>
   );
 }

@@ -14,7 +14,7 @@ import { ScriptRecorder } from '@/components/recorder';
 import { ShareCard } from '@/components/share-card';
 import { Title, Txt } from '@/components/text';
 import { VideoExercise } from '@/components/video-exercise';
-import { day0, days } from '@/content';
+import { day0, days, exercises } from '@/content';
 import type { VideoId } from '@/content/generated-modules';
 import { fill, sourcesOf, stripSources } from '@/logic/copy';
 import { daysPerYear, exampleTotal, hoursPerYear, moneyInTenYears, moneyPerYear } from '@/logic/money';
@@ -24,6 +24,9 @@ import { currentRegion } from '@/config/countries';
 import { haptics } from '@/lib/haptics';
 import { shadows, spacing, useColors, useTypography } from '@/theme';
 
+import { diaryDrinks, showsDiaryLine } from '@/logic/exercises';
+
+import { TaskCard } from '../exercises/common';
 import { QuestionCount } from './day0-steps';
 
 import type { StepProps } from './types';
@@ -264,6 +267,7 @@ export function Calculator({ onNext }: StepProps) {
   const dpw = numbers?.drinksPerWeek ?? 0;
   const cost = numbers?.costPerDrink ?? 0;
   const hours = Math.round(hoursPerYear(dpw, hangover));
+  const diary = useApp((s) => s.diary);
   return (
     <StepLayout illustration="money" footer={<Button title={k.button} onPress={onNext} />}>
       <Title>{k.title}</Title>
@@ -271,6 +275,11 @@ export function Calculator({ onNext }: StepProps) {
         {k.intro}
       </Txt>
       <Big tone="win" value={money(moneyPerYear(dpw, cost))} label={k.perYearLabel} />
+      {showsDiaryLine(diary) ? (
+        <Txt variant="callout" tone="soft">
+          {fill(exercises.home.diaryLine, { 'diary drinks': diaryDrinks(diary), 'drinks per week': dpw })}
+        </Txt>
+      ) : null}
       <Big value={money(moneyInTenYears(dpw, cost))} label={k.tenYearsLabel} />
       <Txt variant="label">{k.hangoverQuestion}</Txt>
       <Chips
@@ -505,8 +514,16 @@ const COMPLETE = {
 } as const;
 
 /** Day complete: a dawn glow with the medal, the message, share. */
+/** "Find a clinic near me" on every day-complete screen when 0.5e "Help from a doctor" is ticked. */
+function DoctorChipLink() {
+  const doctor = useApp((s) => s.readiness.helpChips.includes('doctor'));
+  if (!doctor) return null;
+  return <Button title={exercises.diary.d5.buttons.clinic} variant="ghost" icon="shield" onPress={() => router.push('/clinics')} />;
+}
+
 export function DayComplete({ day, onExit }: StepProps) {
   const route = useApp((s) => s.route);
+  const lowWorry = useApp((s) => s.worries.includes(exercises.beliefTest.worries.chips[6]));
   const c = useColors();
   useEffect(() => {
     haptics.success();
@@ -515,12 +532,14 @@ export function DayComplete({ day, onExit }: StepProps) {
     return (
       <StepLayout footer={<Button title={day0.day0Complete.button} onPress={onExit} />}>
         <CelebrationMoment />
+        <TaskCard day={0} />
         <Txt variant="title" style={{ textAlign: 'center' }}>
           {day0.day0Complete.message.split('. ')[0] + '.'}
         </Txt>
         <Txt variant="bodyLarge" tone="soft" style={{ textAlign: 'center' }}>
           {day0.day0Complete.message.split('. ').slice(1).join('. ')}
         </Txt>
+        <DoctorChipLink />
       </StepLayout>
     );
   }
@@ -538,6 +557,15 @@ export function DayComplete({ day, onExit }: StepProps) {
           </Txt>
         </Card>
       ) : null}
+      <TaskCard day={day as 1 | 2 | 3 | 4 | 5 | 6} />
+      {day === 2 && lowWorry ? (
+        <Card tone="tint">
+          <Txt variant="bodyStrong" style={{ color: c.onPrimaryTint }}>
+            {exercises.beliefTest.worries.doctorLine}
+          </Txt>
+        </Card>
+      ) : null}
+      <DoctorChipLink />
       <ShareCard text={d.shareText} badge={d.badge} />
     </StepLayout>
   );

@@ -105,7 +105,7 @@ describe('Lessons', () => {
       consentAt: T,
       route: 'doctor',
       doctor: { seenAt: T, planConfirmedAt: T },
-      program: { completedAt: Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((d) => [d, T - 10 * DAY + d * DAY_GAP_MS])), stepReached: { 7: 1 } },
+      program: { completedAt: Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((d) => [d, T - 10 * DAY + d * DAY_GAP_MS])), stepReached: { 7: 2 } },
     });
     await render(<LessonRunner day={7} />);
     expect(screen.getByText(days.day7.beforeStart.title)).toBeTruthy();

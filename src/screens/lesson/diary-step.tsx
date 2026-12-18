@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { Button } from '@/components/button';
@@ -14,9 +14,10 @@ import { haptics } from '@/lib/haptics';
 import { fill } from '@/logic/copy';
 import { diaryNext, type DiaryNext } from '@/logic/safety';
 import { getState, useApp } from '@/store';
-import { actions } from '@/store/actions';
+import { actions, exercise } from '@/store/actions';
 import { programState } from '@/store/derived';
-import { DAY } from '@/logic/time';
+import { DAY, localDateKey } from '@/logic/time';
+import { mostCommon } from '@/logic/exercises';
 import { spacing, useColors } from '@/theme';
 
 import type { StepProps } from './types';
@@ -27,14 +28,12 @@ const FLAG_IDS = ['slept_badly', 'anxious', 'headache', 'shakes', 'morning_drink
 const timeLabel = (d: Date) => new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(d);
 const hm = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 
-type Phase = 'd1' | 'd2' | 'd3' | 'd4' | 'result';
+type Phase = 'moodTomorrow' | 'd1' | 'd2' | 'd3' | 'd4' | 'result';
 
-/** The most common answer so far, used to prefill D.3 from Day 4. */
-function mostCommon(values: readonly string[]): string[] {
-  const counts = new Map<string, number>();
-  values.forEach((v) => counts.set(v, (counts.get(v) ?? 0) + 1));
-  const top = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
-  return top ? [top[0]] : [];
+/** Day 2's next-morning test: the morning number is copied only if the user drank (else null). */
+function saveActualMorning(day: number, drank: boolean, morning?: number) {
+  if (day !== 3) return;
+  exercise.patch((s) => (s.beliefTest ? { beliefTest: { ...s.beliefTest, actualMorning: drank ? morning ?? null : null } } : {}));
 }
 
 /**
@@ -42,9 +41,19 @@ function mostCommon(values: readonly string[]): string[] {
  * rules D.5 (shakes, morning drink, 10 or more), D.6 (drinking more before Day 7) and
  * D.7 (low mood twice in a row). Rules and routing live in logic/safety.ts.
  */
-export function Diary({ day, onNext }: StepProps) {
+export function Diary({ day, onNext, standalone }: StepProps & { standalone?: boolean }) {
   const { pregnancy = 'none', routeKind } = useApp(programState);
-  const [phase, setPhase] = useState<Phase>('d1');
+  // Pregnancy flags: "Mood tomorrow morning" sits at the top of the Day 3 diary instead of the next-morning test.
+  const askMood = day === 3 && pregnancy !== 'none' && getState().beliefTest !== undefined && getState().beliefTest?.moodTomorrow === undefined;
+  const [phase, setPhase] = useState<Phase>(askMood ? 'moodTomorrow' : 'd1');
+  const [moodTomorrow, setMoodTomorrow] = useState<number | null>(null);
+  // Logged today already (from the Home card): the lesson moves straight on.
+  const [loggedToday] = useState(() => getState().diary.some((e) => localDateKey(e.loggedAt) === localDateKey(Date.now())));
+  useEffect(() => {
+    if (!standalone && loggedToday) onNext();
+    // Only on arrival.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [drank, setDrank] = useState<boolean | null>(null);
   const [types, setTypes] = useState<string[]>([]);
   const [count, setCount] = useState(2);
@@ -77,6 +86,7 @@ export function Diary({ day, onNext }: StepProps) {
             title={D.d1.next}
             onPress={() => {
               actions.logDiary({ drank: false });
+              saveActualMorning(day, false);
               onNext();
             }}
           />
@@ -104,6 +114,27 @@ export function Diary({ day, onNext }: StepProps) {
       ) : null}
     </StepLayout>
   );
+
+  if (phase === 'moodTomorrow') {
+    const M = exercises.beliefTest.moodTomorrow;
+    return (
+      <StepLayout
+        footer={
+          <Button
+            title={D.d1.next}
+            disabled={moodTomorrow === null}
+            onPress={() => {
+              exercise.patch((s) => ({ beliefTest: { belief: s.beliefTest?.belief ?? 'relax', ...s.beliefTest, moodTomorrow: moodTomorrow! } }));
+              setPhase('d1');
+            }}
+          />
+        }
+      >
+        <Title>{M.title}</Title>
+        <Slider label={M.title} ends={M.ends} value={moodTomorrow} onChange={setMoodTomorrow} />
+      </StepLayout>
+    );
+  }
 
   if (phase === 'd1') return d1;
 
@@ -138,6 +169,7 @@ export function Diary({ day, onNext }: StepProps) {
     const ids = flags.map((f) => FLAG_IDS[D.d4.chips.indexOf(f as (typeof D.d4.chips)[number])]);
     const total = more ? 31 : count;
     actions.logDiary({ drank: true, drinkTypes: types, count: total, firstDrinkAt: hm(time), where: where[0], withWhom: who, moodBefore: before ?? undefined, moodMorning: morning ?? undefined, morningFlags: ids });
+    saveActualMorning(day, true, morning ?? undefined);
     const s = getState();
     const now = Date.now();
     const day0At = s.program.completedAt[0] ?? now;

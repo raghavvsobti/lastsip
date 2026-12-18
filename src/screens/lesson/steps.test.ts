@@ -1,6 +1,6 @@
 import { app } from '@/content';
 
-import { DAYS, dayMinutes, resumeIndex } from './steps';
+import { activeSteps, DAYS, dayMinutes, resumeIndex, stepContext } from './steps';
 
 describe('lesson steps', () => {
   it('has a Today card for every day', () => {
@@ -10,15 +10,41 @@ describe('lesson steps', () => {
     }
   });
 
-  it('keeps Days 1 to 7 within the 20 to 30 minute promise (plus video time)', () => {
+  it('keeps Days 1 to 7 within the 35 minute budget from exercises.md (plus video time)', () => {
     for (const d of [1, 2, 3, 4, 5, 6, 7] as const) {
-      expect(dayMinutes(d)).toBeLessThanOrEqual(30);
+      expect(dayMinutes(d)).toBeLessThanOrEqual(35);
     }
   });
 
   it('ends every day with its completion screen (Day 7 with the safety and tonight cards after it)', () => {
     for (const d of [0, 1, 2, 3, 4, 5, 6] as const) expect(DAYS[d][DAYS[d].length - 1].kind).toBe('complete');
-    expect(DAYS[7].map((s) => s.kind).slice(-3)).toEqual(['celebration', 'staySafe', 'tonight']);
+    expect(DAYS[7].map((s) => s.kind).slice(-5)).toEqual(['celebration', 'staySafe', 'plan24', 'doctorCard', 'tonight']);
+  });
+
+  it('places the exercises where exercises_integration.md says', () => {
+    const kinds = (d: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7) => DAYS[d].map((s) => s.kind);
+    expect(kinds(0).slice(5, 10)).toEqual(['why', 'importance', 'numbers', 'contact', 'diarySetup']);
+    expect(kinds(1).slice(0, 3)).toEqual(['readyCheck', 'diary', 'taskCheck']);
+    expect(kinds(1).slice(-3)).toEqual(['cards', 'triggerMap', 'complete']);
+    expect(kinds(2).slice(-3)).toEqual(['video', 'beliefTest', 'complete']);
+    expect(kinds(3).slice(-3)).toEqual(['worry', 'bodyPeople', 'complete']);
+    expect(kinds(4).slice(-3)).toEqual(['video', 'alcoholFreeHome', 'complete']);
+    expect(kinds(5).slice(-3)).toEqual(['situations', 'ifThen', 'complete']);
+    expect(kinds(6).slice(-4)).toEqual(['cards', 'firstEvening', 'record', 'complete']);
+    expect(kinds(7).slice(4, 7)).toEqual(['reasons', 'day0Words', 'video']);
+  });
+
+  it('skips the diary and task check-in on a redo, Day 3 check-in for pregnancy, and an empty 7.2b', () => {
+    const kinds = (d: 3 | 6 | 7, ctx: Parameters<typeof activeSteps>[1]) => activeSteps(d, ctx).map((s) => s.kind);
+    expect(kinds(6, { redo: true })).not.toContain('diary');
+    expect(kinds(6, { redo: true })).not.toContain('taskCheck');
+    expect(kinds(6, true)).not.toContain('taskCheck');
+    expect(kinds(7, {})).not.toContain('day0Words');
+    expect(kinds(7, { hasDay0Words: true })).toContain('day0Words');
+    expect(kinds(3, { pregnancy: 'pregnant_stop_now' })).not.toContain('taskCheck');
+    expect(kinds(3, { pregnancy: 'pregnant_stop_now' })).toContain('diary');
+    expect(stepContext({ readiness: { importanceReason: ' ' }, gains: { top: 'More time' } }).hasDay0Words).toBe(true);
+    expect(stepContext({ readiness: {} }).hasDay0Words).toBe(false);
   });
 });
 

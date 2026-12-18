@@ -22,6 +22,7 @@ export function PickerField({
   display,
   onChange,
   maximumDate,
+  minimumDate,
   icon,
   placeholder,
 }: {
@@ -32,6 +33,7 @@ export function PickerField({
   display: string;
   onChange: (d: Date) => void;
   maximumDate?: Date;
+  minimumDate?: Date;
   icon?: IconName;
   placeholder?: string;
 }) {
@@ -80,7 +82,7 @@ export function PickerField({
         <DateTimePicker
           value={draft}
           mode={mode}
-          maximumDate={maximumDate}
+          maximumDate={maximumDate} minimumDate={minimumDate}
           onChange={(e, d) => {
             setOpen(false);
             if (e.type === 'set' && d) onChange(d);
@@ -93,7 +95,7 @@ export function PickerField({
           <View style={{ backgroundColor: c.surface, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.md, boxShadow: shadows.raised }}>
             <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: c.surfaceSunk }} />
             <Txt variant="heading">{label}</Txt>
-            <DateTimePicker value={draft} mode={mode} display="spinner" textColor={c.text} themeVariant={dark ? 'dark' : 'light'} maximumDate={maximumDate} onChange={(_, d) => d && setDraft(d)} />
+            <DateTimePicker value={draft} mode={mode} display="spinner" textColor={c.text} themeVariant={dark ? 'dark' : 'light'} maximumDate={maximumDate} minimumDate={minimumDate} onChange={(_, d) => d && setDraft(d)} />
             <Button
               title={day0.auditC.button}
               onPress={() => {

@@ -6,21 +6,29 @@ import { Card } from '@/components/card';
 import { Icon, type IconName } from '@/components/icon';
 import { Screen, TopBar } from '@/components/screen';
 import { Title, Txt } from '@/components/text';
-import { app } from '@/content';
-import { diaryLabel } from '@/content/app-strings';
+import { app, exercises } from '@/content';
+import { diaryLabel, pending } from '@/content/app-strings';
 import { useNow } from '@/hooks/use-now';
 import { fill } from '@/logic/copy';
 import { dayStatus, PROGRAM_DAYS, type ProgramDay } from '@/logic/program';
 import { StepTrack } from '@/screens/lesson/step-track';
-import { activeSteps, resumeIndex, type StepType } from '@/screens/lesson/steps';
+import { activeSteps, resumeIndex, stepContext, type Step, type StepType } from '@/screens/lesson/steps';
 import { useApp } from '@/store';
 import { dayLine, programState } from '@/store/derived';
 import { spacing, useColors, useTypography } from '@/theme';
 
 const icons: Record<StepType, IconName> = {
   video: 'play', read: 'leaf', quiz: 'bulb', writeIn: 'pen', facts: 'star', complete: 'award',
-  diary: 'pen',
+  diary: 'pen', slider: 'star', chips: 'bulb', rank: 'award', timer: 'clock', checklist: 'check', planner: 'calendar', guide: 'wind',
 };
+
+/** Lesson list label: the six approved labels, plus "Diary" and the exercise labels pending copy review. */
+function typeLabel(type: StepType): string {
+  const approved = app.lessonList.types as Record<string, string>;
+  if (approved[type]) return approved[type];
+  if (type === 'diary') return diaryLabel;
+  return pending.stepLabels[type as keyof typeof pending.stepLabels];
+}
 
 export default function LessonList() {
   const { day: raw } = useLocalSearchParams<{ day: string }>();
@@ -33,12 +41,14 @@ function DayOverview({ day }: { day: ProgramDay }) {
   const { radius } = useTypography();
   const c = useColors();
   const now = useNow();
-  const redo = useApp((s) => s.slipRedo);
-  const reached = useApp((s) => resumeIndex(day, s.program.stepReached[day], s.slipRedo));
+  const ctx = useApp((s) => stepContext(s, programState(s).pregnancy));
+  const skipped = useApp((s) => s.skipped);
+  const day7Done = useApp((s) => s.program.completedAt[7] !== undefined);
+  const reached = useApp((s) => resumeIndex(day, s.program.stepReached[day], ctx));
   const status = useApp((s) => dayStatus(day, programState(s), now));
   const card = app.dayCards.find((d) => d.day === day)!;
   const line = useApp((s) => dayLine(card, s));
-  const steps = activeSteps(day, redo);
+  const steps = activeSteps(day, ctx);
   const doneCount = status.kind === 'done' ? steps.length : reached;
   const L = app.lessonList;
   return (
@@ -65,8 +75,10 @@ function DayOverview({ day }: { day: ProgramDay }) {
           const done = i < doneCount;
           const next = i === doneCount && status.kind === 'open';
           const state = done ? 'done' : next ? 'next' : 'locked';
+          // A skipped exercise stays open until Day 7 ends.
+          const later = done && skipped.includes(st.id) && !day7Done;
           return (
-            <View key={st.id} accessible style={{ flexDirection: 'row', gap: spacing.md, paddingHorizontal: spacing.sm, backgroundColor: next ? c.primaryTint : undefined, borderRadius: radius.md }}>
+            <View key={`${st.id}-${i}`} accessible={!later} style={{ flexDirection: 'row', gap: spacing.md, paddingHorizontal: spacing.sm, backgroundColor: next ? c.primaryTint : undefined, borderRadius: radius.md }}>
               <View style={{ width: 40, alignItems: 'center', justifyContent: 'center' }}>
                 <View style={{ width: 2, flex: 1, minHeight: spacing.md, backgroundColor: i === 0 ? 'transparent' : c.border }} />
                 <View style={{ width: 40, height: 40, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', backgroundColor: done ? c.winSoft : next ? c.primary : c.surface }}>
@@ -75,13 +87,20 @@ function DayOverview({ day }: { day: ProgramDay }) {
                 <View style={{ width: 2, flex: 1, minHeight: spacing.md, backgroundColor: i === steps.length - 1 ? 'transparent' : c.border }} />
               </View>
               <View style={{ flex: 1, justifyContent: 'center', gap: spacing.xxs, paddingVertical: spacing.sm }}>
-                <Txt variant="bodyStrong">{fill(L.meta, { type: (st.type === 'diary' ? diaryLabel : L.types[st.type]), minutes: st.minutes })}</Txt>
-                <Txt variant="caption" tone={next ? 'primary' : 'soft'}>{st.id} · {L.states[state]}</Txt>
+                <Txt variant="bodyStrong">{fill(L.meta, { type: typeLabel(st.type), minutes: st.minutes })}</Txt>
+                <Txt variant="caption" tone={next ? 'primary' : 'soft'}>{st.id} · {later ? exercises.readiness.skipped : L.states[state]}</Txt>
+                {later ? <SkippedLink step={st} /> : null}
               </View>
             </View>
           );
         })}
       </View>
     </Screen>
+  );
+}
+
+function SkippedLink({ step }: { step: Step }) {
+  return (
+    <Button size="md" variant="secondary" icon="play" title={exercises.readiness.skipped} onPress={() => router.push(`/exercise/${step.id}`)} />
   );
 }

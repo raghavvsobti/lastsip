@@ -6,7 +6,7 @@ import { spacing, useColors, useTypography } from '@/theme';
 import { Icon, type IconName } from './icon';
 import { Txt } from './text';
 
-export function PickerField({ label, helper, mode, value, display, icon, placeholder, onChange, maximumDate }: { label: string; helper?: string; mode: 'date' | 'time'; value: Date | null; display: string; onChange: (d: Date) => void; maximumDate?: Date; icon?: IconName; placeholder?: string }) {
+export function PickerField({ label, helper, mode, value, display, icon, placeholder, onChange, maximumDate, minimumDate }: { label: string; helper?: string; mode: 'date' | 'time'; value: Date | null; display: string; onChange: (d: Date) => void; maximumDate?: Date; minimumDate?: Date; icon?: IconName; placeholder?: string }) {
   const { radius } = useTypography();
   const c = useColors();
   const two = (n: number) => String(n).padStart(2, '0');
@@ -31,6 +31,7 @@ export function PickerField({ label, helper, mode, value, display, icon, placeho
           aria-label={label}
           defaultValue={current}
           max={maximumDate && mode === 'date' ? dateString(maximumDate) : undefined}
+          min={minimumDate && mode === 'date' ? dateString(minimumDate) : undefined}
           style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer' }}
           onClick={(event) => event.currentTarget.showPicker?.()}
           onChange={({ currentTarget }) => {
