@@ -1,7 +1,7 @@
 /**
  * Day 0 "How ready am I?" (0.5b, 0.5c, 0.6c), the Day 1 "Before we start Day 1"
  * screens (0.5d, 0.5e), Day 1 "My trigger map" (1.3b to 1.3e) and the 10-minute
- * wait timer. Copy: content/exercises.md via src/content/exercises.ts.
+ * wait timer. Copy: content/exercises_v2.md via src/content/exercises.ts.
  */
 import { useState } from 'react';
 import { Switch, View } from 'react-native';

@@ -74,7 +74,7 @@ export const HOOK_STEPS: Record<'auditResult' | 'normsCard' | 'pickDay7' | 'heal
 
 export type StepType =
   | 'video' | 'read' | 'quiz' | 'writeIn' | 'facts' | 'complete' | 'diary'
-  // Exercise step types named in exercises_integration.md.
+  // Exercise step types named in exercises_integration_v2.md.
   | 'slider' | 'chips' | 'rank' | 'timer' | 'checklist' | 'planner' | 'guide';
 
 /** Exercise steps the user may skip ("Skipped. Do it later."), open until Day 7 ends. */

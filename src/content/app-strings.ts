@@ -18,7 +18,7 @@ export const dev = {
   done: 'Done',
 } as const;
 
-/** Lesson list label for the drink diary step (named in exercises_integration.md, not in the approved copy). */
+/** Lesson list label for the drink diary step (named in exercises_integration_v2.md, not in the approved copy). */
 export const diaryLabel = 'Diary';
 
 export const pending = {
@@ -59,7 +59,7 @@ export const pending = {
     retry: 'Try again',
     transcript: 'What the video says',
   },
-  /** Lesson list step labels named in exercises_integration.md (not in the approved copy). */
+  /** Lesson list step labels named in exercises_integration_v2.md (not in the approved copy). */
   stepLabels: {
     slider: 'Slider',
     chips: 'Chips',
@@ -69,7 +69,7 @@ export const pending = {
     planner: 'Planner',
     guide: 'Guide',
   },
-  /** Empty-state fallbacks from the exercises_integration.md placeholder table. */
+  /** Empty-state fallbacks from the exercises_integration_v2.md placeholder table. */
   fallbacks: {
     event: 'your event',
     notLogged: 'not logged',

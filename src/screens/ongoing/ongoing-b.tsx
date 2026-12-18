@@ -1,6 +1,6 @@
 /**
  * Ongoing exercises 4 to 8: good things plan, event planner, decision chain,
- * problem solver and look back, with their follow-up screens. Copy: content/exercises.md.
+ * problem solver and look back, with their follow-up screens. Copy: content/exercises_v2.md.
  */
 import { router } from 'expo-router';
 import { useState } from 'react';

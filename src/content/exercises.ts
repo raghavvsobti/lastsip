@@ -1,5 +1,5 @@
 /**
- * The daily drink diary (D.1 to D.7) from content/exercises.md, word for word.
+ * The daily drink diary (D.1 to D.7) from content/exercises_v2.md, word for word.
  * Placeholders such as [slider 1] are filled at render time by fill().
  */
 export const diary = {
@@ -98,7 +98,7 @@ export const diary = {
 
 /* ---------------------------------------------------------------------------
  * Daily exercises, tasks, ongoing exercises and the doctor card, word for word
- * from content/exercises.md. Placement and data rules: exercises_integration.md.
+ * from content/exercises_v2.md. Placement and data rules: exercises_integration_v2.md.
  * ------------------------------------------------------------------------- */
 
 /** The two pregnancy lines that replace "keep drinking" style lines. */

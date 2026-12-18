@@ -1,5 +1,5 @@
 /**
- * Local notifications from the exercises (content/exercises.md): the Day 2 "One hour in"
+ * Local notifications from the exercises (content/exercises_v2.md): the Day 2 "One hour in"
  * reminder, the day-before event reminders and the wave-slot push on Day 7 and Day 8
  * nights. Pure; merged into the plan in src/services/notifications.ts.
  */

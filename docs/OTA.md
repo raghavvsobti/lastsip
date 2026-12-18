@@ -99,7 +99,7 @@ Always run `eas update --help` first; flags change between CLI versions.
 
 | Change | How it ships |
 |---|---|
-| Copy changes in `content/full_scripts_v2.md` / `src/content/*` | OTA |
+| Copy changes in `content/full_scripts_v3.md` / `src/content/*` | OTA |
 | Screens, styles, layout, rule logic in `src/logic` | OTA |
 | Images and fonts that are imported in JS (posters, logos) | OTA |
 | Video URLs (`EXPO_PUBLIC_VIDEO_BASE_URL`) or other `EXPO_PUBLIC_*` values | OTA (they are baked into the JS bundle at publish time; set them in the EAS environment) |

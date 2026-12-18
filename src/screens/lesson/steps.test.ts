@@ -10,7 +10,7 @@ describe('lesson steps', () => {
     }
   });
 
-  it('keeps Days 1 to 7 within the 35 minute budget from exercises.md (plus video time)', () => {
+  it('keeps Days 1 to 7 within the 35 minute budget from exercises_v2.md (plus video time)', () => {
     for (const d of [1, 2, 3, 4, 5, 6, 7] as const) {
       expect(dayMinutes(d)).toBeLessThanOrEqual(35);
     }
@@ -21,7 +21,7 @@ describe('lesson steps', () => {
     expect(DAYS[7].map((s) => s.kind).slice(-5)).toEqual(['celebration', 'staySafe', 'plan24', 'doctorCard', 'tonight']);
   });
 
-  it('places the exercises where exercises_integration.md says', () => {
+  it('places the exercises where exercises_integration_v2.md says', () => {
     const kinds = (d: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7) => DAYS[d].map((s) => s.kind);
     expect(kinds(0).slice(6, 9)).toEqual(['why', 'importance', 'numbers']);
     expect(kinds(0).slice(-3)).toEqual(['contact', 'diarySetup', 'complete']);

@@ -1,7 +1,7 @@
 /** Read-only values computed from the stored state. */
 import { currentRegion } from '@/config/countries';
 import { after, days, generated } from '@/content';
-import { formatMoney, drinksNotTaken, moneySaved } from '@/logic/money';
+import { drinksNotTakenOnDrinkDays, formatMoney, moneySavedV3 } from '@/logic/money';
 import { devToolsEnabled } from '@/logic/dev-unlock';
 import { daysBetween } from '@/logic/day7';
 import { babyFlag, derivedFlags, emptyAnswers, routeFor, type SafetyInput } from '@/logic/safety';
@@ -66,7 +66,7 @@ export function derive(s: AppState, now: number) {
   const dpw = s.numbers?.drinksPerWeek ?? 0;
   const cost = s.numbers?.costPerDrink ?? 0;
   // Money and drinks count every alcohol-free day so far, slips included ("saved so far").
-  const saved = moneySaved(dpw, cost, total);
+  const saved = moneySavedV3({ drinksPerWeek: dpw, costPerDrink: cost, drinkDays: s.numbers?.drinkDays, extrasPerWeek: s.cost?.extrasPerWeek, freeDays: total, now });
   const completedDays = Object.keys(s.program.completedAt).map(Number);
   return {
     program,
@@ -82,7 +82,7 @@ export function derive(s: AppState, now: number) {
     hasSlipped: s.slips.length > 0,
     saved,
     savedText: formatMoney(saved, region.currency, region.locale),
-    drinksNotTaken: drinksNotTaken(dpw, total),
+    drinksNotTaken: drinksNotTakenOnDrinkDays(dpw, s.numbers?.drinkDays, total, now),
     nextWin: nextWin(after.healthWins, best, free),
     earned: earnedBadges(generated.badges, completedDays, best),
     // Default line is "No thanks, I don't drink." ("I'm driving tonight" is never the default).

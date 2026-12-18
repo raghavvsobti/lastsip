@@ -1,6 +1,6 @@
 /**
  * Ongoing exercises 1 to 3 (weeks 2 to 12): urge surfing, sleep reset (set-up,
- * morning log, two-week result) and thought check. Copy: content/exercises.md.
+ * morning log, two-week result) and thought check. Copy: content/exercises_v2.md.
  */
 import { router } from 'expo-router';
 import { useState } from 'react';

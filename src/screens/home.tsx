@@ -31,6 +31,8 @@ import { shadows, spacing, useColors, useThemeId, useTypography } from '@/theme'
 
 import { AfterExerciseCards, ProgramExerciseCards } from './exercises/home-cards';
 import { lessonContext } from './lesson/context';
+import { DoctorPlanCard } from './safety/doctor-plan-card';
+import { isDrinkingDay } from '@/logic/money';
 import { activeSteps, dayMinutes } from './lesson/steps';
 
 const formatDate = (ts: number, opts: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(undefined, opts).format(ts);
@@ -222,6 +224,7 @@ function ProgramHome({ now, onDevOpen }: { now: number; onDevOpen: (d: ProgramDa
           )}
         </View>
       </Animated.View>
+      <DoctorPlanCard now={now} />
       <ProgramExerciseCards now={now} />
       <WhyStrip reasons={s.reasons} />
     </>
@@ -236,7 +239,8 @@ function AfterHome({ now }: { now: number }) {
   const checkedIn = s.checkIns.some((x) => x.date === localDateKey(now));
   const drink = parseClock(s.numbers?.drinkingTime);
   const minutesNow = new Date(now).getHours() * 60 + new Date(now).getMinutes();
-  const evening = drink !== null && minutesNow >= drink - 120 && minutesNow < drink;
+  // Evening card on drinking days only ("It changes" or older saves: every day to Day 30, then Thu to Sat).
+  const evening = drink !== null && minutesNow >= drink - 120 && minutesNow < drink && isDrinkingDay(s.numbers?.drinkDays, new Date(now).getDay(), d.daysFree);
   const nextCheck = s.freeSince !== undefined ? [14, 30, 90].map((n) => s.freeSince! + (n - 7) * DAY).find((t) => t > now) : undefined;
   const nextArtwork = d.nextWin && healthArt[d.nextWin.win.icon];
   const P = after.progress;

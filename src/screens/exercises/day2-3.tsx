@@ -1,6 +1,6 @@
 /**
  * Day 2 "My next-morning test" (2.2b to 2.2e) and Day 3 "My body check and my
- * people" (3.3b to 3.3e). Copy: content/exercises.md via src/content/exercises.ts.
+ * people" (3.3b to 3.3e). Copy: content/exercises_v2.md via src/content/exercises.ts.
  */
 import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';

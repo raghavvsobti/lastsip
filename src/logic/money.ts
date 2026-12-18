@@ -95,3 +95,35 @@ export function drinksPerWeekOf(servings: Partial<Record<string, number>>): numb
 export function costPerDrinkOf(weeklySpend: number, drinksPerWeek: number): number {
   return drinksPerWeek > 0 && Number.isFinite(weeklySpend) ? weeklySpend / drinksPerWeek : 0;
 }
+
+/**
+ * Version 3 Progress formula: each free day that falls on a ticked drinking day adds
+ * drinks per week / number of ticked days. "It changes" (or no days, older saves) adds
+ * drinks per week / 7 every day. Free days are counted back from `now`. Rounded down.
+ */
+export function drinksNotTakenOnDrinkDays(drinksPerWeek: number, drinkDays: readonly number[] | 'varies' | undefined, freeDays: number, now: number): number {
+  if (drinkDays === undefined || drinkDays === 'varies' || drinkDays.length === 0) return drinksNotTaken(drinksPerWeek, freeDays);
+  const perDay = drinksPerWeek / drinkDays.length;
+  let total = 0;
+  const d = new Date(now);
+  for (let i = 0; i < Math.floor(freeDays); i++) {
+    if (drinkDays.includes(d.getDay())) total += perDay;
+    d.setDate(d.getDate() - 1);
+  }
+  return Math.floor(total);
+}
+
+/** Money saved = drinks not taken x cost per drink, plus the weekly extras from 4.1. */
+export function moneySavedV3(opts: { drinksPerWeek: number; costPerDrink: number; drinkDays?: readonly number[] | 'varies'; extrasPerWeek?: number; freeDays: number; now: number }): number {
+  const drinks = drinksNotTakenOnDrinkDays(opts.drinksPerWeek, opts.drinkDays, opts.freeDays, opts.now);
+  return drinks * opts.costPerDrink + ((opts.extrasPerWeek ?? 0) / 7) * opts.freeDays;
+}
+
+/**
+ * Drinking days from 0.6 (before-trigger pushes, the evening card). With "It changes", or
+ * for saves from before the field: every day until Day 30, then Thursday to Saturday.
+ */
+export function isDrinkingDay(drinkDays: readonly number[] | 'varies' | undefined, weekday: number, dayFree: number): boolean {
+  if (drinkDays === undefined || drinkDays === 'varies' || drinkDays.length === 0) return dayFree < 30 || weekday >= 4;
+  return drinkDays.includes(weekday);
+}

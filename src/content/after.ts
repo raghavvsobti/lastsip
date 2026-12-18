@@ -66,7 +66,7 @@ export const progress = {
   drinks: {
     value: 'about [drinks not taken]',
     label: 'drinks not taken',
-    helper: 'Based on the [drinks per week] drinks a week you told us about on Day 0.',
+    helper: 'Based on the [drinks per week] drinks a week you told us about on Day 0. We count them on your usual drinking days.',
   },
   healing: { title: 'Your body is healing', line: 'Next win in [N] days: [next win title]', button: 'See all' },
 } as const;

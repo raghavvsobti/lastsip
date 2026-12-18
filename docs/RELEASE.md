@@ -133,7 +133,7 @@ Actions > **iOS** > Run workflow:
 
 From the scope doc's "Must have before launch":
 
-- The medical advisor reviews every source-tagged fact (35 items in `content/full_scripts_v2.md`) and sets the exact source links in `src/config/sources.ts`.
+- The medical advisor reviews every source-tagged fact (35 items in `content/full_scripts_v3.md`) and sets the exact source links in `src/config/sources.ts`.
 - Emergency numbers checked for every launch country in `src/config/countries.ts`; clinic and helpline lists added in `src/config/clinics.ts`.
 - Privacy policy published and `EXPO_PUBLIC_PRIVACY_URL` set.
 - Strings outside the approved copy reviewed (see docs/CONTENT.md).

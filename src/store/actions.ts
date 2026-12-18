@@ -14,7 +14,7 @@ import type { AppState, DiaryRecord, ExerciseData, Numbers, TaskId, TaskStatus }
 
 const uid = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 
-/** Exercise data updates (content/exercises.md). All of it stays on the device. */
+/** Exercise data updates (content/exercises_v2.md). All of it stays on the device. */
 export const exercise = {
   patch(update: Partial<ExerciseData> | ((s: AppState) => Partial<ExerciseData>)) {
     setState(update);

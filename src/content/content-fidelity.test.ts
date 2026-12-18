@@ -1,7 +1,7 @@
 /**
  * Guards the rule "every user-facing string comes from the approved copy exactly".
  * Walks every string exported by the content modules and checks that it appears,
- * character for character, in content/full_scripts_v2.md and content/exercises.md (bold markers removed).
+ * character for character, in content/full_scripts_v3.md and content/exercises_v2.md (bold markers removed).
  * Strings deliberately NOT from the approved copy live in ./app-strings.ts and are
  * listed in docs/CONTENT.md for copy review.
  */
@@ -38,7 +38,7 @@ describe('content fidelity', () => {
     expect(strings.length).toBeGreaterThan(300);
   });
 
-  it('covers the daily and ongoing exercises from content/exercises.md', () => {
+  it('covers the daily and ongoing exercises from content/exercises_v2.md', () => {
     const fromExercises = strings.filter((s) => s.path.startsWith('content.exercises.'));
     expect(fromExercises.length).toBeGreaterThan(600);
     for (const key of ['readiness', 'triggerMap', 'waitTimer', 'beliefTest', 'bodyCheck', 'supportCircle', 'home', 'plans', 'evening', 'day7Words', 'plan24', 'tasks', 'taskCheck', 'urgeSurf', 'sleepReset', 'thoughtCheck', 'goodThings', 'eventPlanner', 'decisionChain', 'problemSolver', 'lookBack', 'doctorCard', 'pregnancyLines']) {

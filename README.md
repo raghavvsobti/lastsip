@@ -78,7 +78,7 @@ All are optional and public (they end up in the JS bundle, so never put secrets 
 app.config.ts            App config (icons, splash, plugins, expo-updates, runtime version)
 eas.json                 EAS build profiles: development, preview (APK), production
 content/
-  full_scripts_v2.md     The approved, word-for-word copy. Source of truth for every string.
+  full_scripts_v3.md     The approved, word-for-word copy. Source of truth for every string.
 plugins/
   with-android-release.js  Config plugin: release signing from secrets, debug-key fallback
 scripts/                 Content generator and poster compressor

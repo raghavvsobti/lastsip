@@ -1,6 +1,6 @@
 /**
  * Day 6 "My first free evening" (6.3b to 6.3d), Day 7 "Your words from Day 0"
- * (7.2b), "Your next 24 hours" (7.7b) and the doctor card. Copy: content/exercises.md.
+ * (7.2b), "Your next 24 hours" (7.7b) and the doctor card. Copy: content/exercises_v2.md.
  */
 import { router } from 'expo-router';
 import { useState } from 'react';

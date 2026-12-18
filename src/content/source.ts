@@ -1,6 +1,6 @@
 /**
  * Typed access to the generated copy tree (src/content/generated/scripts.json),
- * which `scripts/build-content.mjs` builds from content/full_scripts_v2.md.
+ * which `scripts/build-content.mjs` builds from content/full_scripts_v3.md.
  * Lookups throw when a section or table is missing, so a renamed heading in the
  * copy fails the content tests instead of shipping an empty screen.
  */

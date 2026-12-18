@@ -1,6 +1,6 @@
 /**
  * Day 4 "My alcohol-free home" (4.3b to 4.3d) and Day 5 "My if-then plans"
- * (5.3b to 5.3d). Copy: content/exercises.md via src/content/exercises.ts.
+ * (5.3b to 5.3d). Copy: content/exercises_v2.md via src/content/exercises.ts.
  */
 import { useState } from 'react';
 import { View } from 'react-native';

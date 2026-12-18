@@ -1,6 +1,6 @@
 /**
- * Rules for the daily and ongoing exercises (content/exercises.md and
- * content/exercises_integration.md): which task a check-in asks about, the trigger
+ * Rules for the daily and ongoing exercises (content/exercises_v2.md and
+ * content/exercises_integration_v2.md): which task a check-in asks about, the trigger
  * map order, the evening planner slots, the sleep rules, when the ongoing exercises
  * open, and the doctor-card rules from ongoing data. Pure functions only.
  */

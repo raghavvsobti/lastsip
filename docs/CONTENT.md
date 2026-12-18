@@ -3,16 +3,16 @@
 ## Sources
 
 - **Scope** (what each screen does): the product spec doc, "LastSip: quit alcohol in 7 days, scope of work".
-- **Copy** (every word the user sees): `content/full_scripts_v2.md`, version 2, and `content/exercises.md` (the daily exercises), both approved by an independent reviewer. They are committed so the app and its tests always build from the same text. `content/exercises_integration.md` says where each exercise sits, what it saves and the safety rules; the rules are implemented in `src/logic/safety.ts`.
+- **Copy** (every word the user sees): `content/full_scripts_v3.md` (version 3) and `content/exercises_v2.md` (the daily exercises), both approved. `content/CHANGES_v3.md` lists every change from version 2 by screen. They are committed so the app and its tests always build from the same text. `content/exercises_integration_v2.md` says where each exercise sits, what it saves and the safety rules; the rules are implemented in `src/logic/safety.ts`.
 
 ## The rule
 
-Every user-facing string comes from `content/full_scripts_v2.md` exactly. Nothing is paraphrased. A test enforces it.
+Every user-facing string comes from `content/full_scripts_v3.md` exactly. Nothing is paraphrased. A test enforces it.
 
 ## How it is wired
 
 ```
-content/full_scripts_v2.md
+content/full_scripts_v3.md
    |  node scripts/build-content.mjs        (structure only: headings, tables, **Label:** fields, bullets)
    v
 src/content/generated/scripts.json
@@ -25,7 +25,7 @@ src/content/generated/scripts.json
            screen copy copied verbatim into typed objects (one export per screen)
 ```
 
-`src/content/content-fidelity.test.ts` walks every string exported from `src/content` and checks it appears character for character in `full_scripts_v2.md` (bold markers removed). About 1,200 strings are checked on every CI run. Keys that hold identifiers (`id`, `icon`, `tags`, `days`, ...) are skipped.
+`src/content/content-fidelity.test.ts` walks every string exported from `src/content` and checks it appears character for character in `full_scripts_v3.md`, `exercises_v2.md` or `exercises_integration_v2.md` (bold markers removed). Identifier keys are skipped below the top level only, so `content.days` is checked too. About 1,200 strings are checked on every CI run. Keys that hold identifiers (`id`, `icon`, `tags`, `days`, ...) are skipped.
 
 ### Placeholders
 
@@ -85,27 +85,42 @@ All of them are in `src/content/app-strings.ts` or marked `NOT IN APPROVED COPY`
 
 ## Changing copy
 
-1. Change `content/full_scripts_v2.md` (after review).
+1. Change `content/full_scripts_v3.md` (after review).
 2. Run `node scripts/build-content.mjs` if a table, script, heading or push text changed.
 3. Update the matching string in `src/content/*.ts` if it is hand-copied.
 4. Run `npm test`. The fidelity test fails on any string that no longer matches the approved file.
 5. Copy-only changes can ship over the air (docs/OTA.md).
 
 
-## Safety and exercises (version 2 copy)
+## Safety model (version 3)
+
+All rules from `content/exercises_integration_v2.md` section 7 live in pure functions with Jest tests:
+
+- `src/logic/safety.ts`: inputs A1, A2, AUDIT-C, S1 to S9b, `already_stopped` with the stop date, D.5 and slip escalations. Derived flags (`mostDays`, `heavyMostDays`, `midMostDays`, `bingeHeavy`, `withdrawalSigns`, `epilepsyRisk`, `recentStop`, `oldStop`), the route table (`routeOf`, first match wins), the 0.4 screen (`routeScreen`), 0.4c reason lines, 0.4b top lines and bodies, the six baby flags, the keep-drinking replacement line, video variants (V-2), PHQ-2 and GAD-2, D.5, D.5b, D.6 and D.7, Question 0 triage, Slip 2b routing, the repeat heavy slip rule and the 7.7 low-risk lead. `safety.test.ts` has one test per worked case 1 to 23 (and 12b).
+- `src/logic/day7.ts`: 0.4b-plan outcomes, the Day 7 lock, open time (00:00 on `plan.day7Date`, never sooner than Day 6 + 12 h, V-1 fallback, event locks, slip redo), the no-drink version, who sees 0.6d, 6.5d and 7.1a, date ranges, doctor reminder frequency. `src/logic/program.ts` uses it for Day 7.
+- `src/config/features.ts`: `normsCard`, `recentStopShakesLine`, `deVisserSecondSentence` and `thirtyDayPromise` are off. Developer builds may switch them on with `EXPO_PUBLIC_FEATURES`. The UAE figure is a hard gate (empty string, never rendered).
+- Stored fields: `src/store/state.ts` (`safety`, `alreadyStopped`, `stopDate`, `mood`, `doctorPlan`, `plan`, `bodyChecks`, `slipLowAt`, and the hook fields other engineers fill). `src/store/migrate.ts` loads version 2 saves: old answers map to S1 to S9 as the 0.3 dev note says, old `dependence` stays `withdrawal`, everything else is re-run; a confirmed doctor plan becomes option 4. Tested in `src/store/migrate.test.ts`.
+- The shared danger list is `support.dangerList` (7.7 list and timing line), used by 0.4d, 7.7 and the 0.7 recent-stop box.
+- Handoff for the remaining version 3 screens: `docs/V3_HANDOFF.md`.
+
+| Where | Text (not in the approved copy, needs copy review) |
+|---|---|
+| 0.7 [Day 1 open time] | "today", "tomorrow" (named in the 0.7 dev note) |
+
+## Safety and exercises (version 2 notes, still valid where not replaced above)
 
 - **Safety check** has 9 questions (7 pregnancy, 8 medicine, 9 other drugs), then 0.3b Your mood (PHQ-2, `phq2Score`, mood card at 3 or more) and the crisis card (`src/app/crisis.tsx`, copy in `support.crisis`). The mood score never changes the route.
 - **Routing** (`routeKind`, `pregnancyFlag`, `day7Locked`, `noDrinkDay7`, `skipsDiary`, D.5 to D.7 in `src/logic/safety.ts`) is pure and covered by `src/logic/safety.test.ts`. `slipRedo` (set by "Redo Day 6 and Day 7") forces the no-drink Day 7 and skips the diary on Days 6 and 7.
-- **Drink diary** D.1 to D.4 with D.5 to D.7 is the first step of Days 1 to 7 (`src/screens/lesson/diary-step.tsx`, copy in `src/content/exercises.ts`, checked word for word against `content/exercises.md`).
+- **Drink diary** D.1 to D.4 with D.5 to D.7 is the first step of Days 1 to 7 (`src/screens/lesson/diary-step.tsx`, copy in `src/content/exercises.ts`, checked word for word against `content/exercises_v2.md`).
 - **Developer shortcut** never opens Day 7 for a 0.4b user without the doctor-plan flag, and is ignored in builds without `EXPO_PUBLIC_DEV_TOOLS`.
 
 | Where | Text |
 |---|---|
-| Lesson list | "Diary" (step label named in `exercises_integration.md`) |
+| Lesson list | "Diary" (step label named in `exercises_integration_v2.md`) |
 
 ### Daily and ongoing exercises
 
-- Copy: `src/content/exercises.ts` (word for word from `content/exercises.md`). Rules: `src/logic/exercises.ts` (tasks, trigger map order, evening slots, sleep rules, ongoing unlocks, doctor rules) and `src/logic/exercise-notify.ts` (One hour in, event and wave-slot pushes), both tested.
+- Copy: `src/content/exercises.ts` (word for word from `content/exercises_v2.md`). Rules: `src/logic/exercises.ts` (tasks, trigger map order, evening slots, sleep rules, ongoing unlocks, doctor rules) and `src/logic/exercise-notify.ts` (One hour in, event and wave-slot pushes), both tested.
 - Lesson steps (`src/screens/lesson/steps.ts`): 0.5b/0.5c and 0.6c on Day 0; 0.5d/0.5e first on Day 1; "Yesterday's task" after the diary on Days 1 to 7 (hidden on a redo and on Day 3 for the pregnancy flags); the day's exercise before the day-complete screen; 7.2b (hidden when empty), 7.7b and the doctor card on Day 7. Task cards sit on the day-complete screens, 7.8 and Home.
 - Skipped exercises show "Skipped. Do it later." on the lesson list and open at `/exercise/[id]` until Day 7 ends.
 - Ongoing exercises open at `/ongoing/[id]` and in Tools under "Exercises" from their first week (urge surfing Day 8, sleep reset Day 11 or from the 3-bad-nights message, thought check week 3, good things and look back week 4, event planner week 5, decision chain week 6 or after a slip, problem solver week 8).
@@ -113,6 +128,6 @@ All of them are in `src/content/app-strings.ts` or marked `NOT IN APPROVED COPY`
 
 | Where | Text (pending copy review, `pending` in app-strings.ts) |
 |---|---|
-| Lesson list | "Slider", "Chips", "Rank", "Timer", "Checklist", "Planner", "Guide" (named in exercises_integration.md) |
+| Lesson list | "Slider", "Chips", "Rank", "Timer", "Checklist", "Planner", "Guide" (named in exercises_integration_v2.md) |
 | Screen-reader actions on the rank list | "Move up", "Move down" |
-| Empty-state fallbacks | "your event", "not logged" (from the exercises_integration.md placeholder table) |
+| Empty-state fallbacks | "your event", "not logged" (from the exercises_integration_v2.md placeholder table) |

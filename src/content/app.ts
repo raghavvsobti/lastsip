@@ -127,6 +127,9 @@ export const profile = {
     firstName: { label: 'Your first name', empty: 'Add your first name. Your coach uses it.', action: 'Edit' },
     reasons: { label: 'My reasons', action: 'Edit' },
     numbers: { label: 'My numbers', line: 'Drinks, price and times from Day 0', action: 'Edit' },
+    day7: { label: 'My Day 7', line: '[Day 7 weekday], [Day 7 date]', action: 'Change' },
+    doctorPlan: { label: "My doctor's plan", line: '[plan outcome]', action: 'Change' },
+    health: { label: 'My health numbers', line: 'Blood pressure and liver test', action: 'Open' },
     reminders: {
       label: 'Reminders',
       morning: 'Morning script [time]',
