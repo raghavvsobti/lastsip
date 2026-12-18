@@ -2,37 +2,52 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 
 import { Button } from '@/components/button';
+import { Paragraphs } from '@/components/copy-text';
 import { Reply } from '@/components/controls';
 import { Screen, TopBar } from '@/components/screen';
-import { Title, Txt } from '@/components/text';
-import { after } from '@/content';
+import { StepLayout } from '@/components/step-layout';
+import { Title } from '@/components/text';
+import { later } from '@/content';
 import { setState } from '@/store';
+import { eActions } from '@/store/e-actions';
 
-/** Mentor invite (Day 365). */
+/** Mentor invite (Day 365). "Yes, tell me more" tells the coach; "Not now" shows it once more 30 days later. */
 export default function Mentor() {
-  const M = after.milestoneExtras.mentor;
+  const M = later.mentorInvite;
   const [yes, setYes] = useState(false);
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
   return (
-    <Screen topBar={<TopBar mode="close" />}>
-      <Title>{M.title}</Title>
-      {M.body.map((line) => (
-        <Txt key={line} variant="bodyLarge">{line}</Txt>
-      ))}
-      {yes ? (
-        <Reply tone="win" text={M.reply} />
-      ) : (
-        <>
-          <Button
-            title={M.yes}
-            onPress={() => {
-              setState({ mentorInterestAt: Date.now() });
-              setYes(true);
-            }}
-          />
-          <Button title={M.notNow} variant="ghost" onPress={back} />
-        </>
-      )}
+    <Screen stepLayout topBar={<TopBar mode="close" />}>
+      <StepLayout
+        footer={
+          yes ? (
+            <Button title={later.day28.results.next} onPress={back} />
+          ) : (
+            <>
+              <Button
+                title={M.buttons[0]}
+                onPress={() => {
+                  setState({ mentorInterestAt: Date.now() });
+                  eActions.setMentorInvite({ shownAt: Date.now() });
+                  setYes(true);
+                }}
+              />
+              <Button
+                title={M.buttons[1]}
+                variant="ghost"
+                onPress={() => {
+                  eActions.setMentorInvite({ shownAt: Date.now(), notNowAt: Date.now() });
+                  back();
+                }}
+              />
+            </>
+          )
+        }
+      >
+        <Title>{M.title}</Title>
+        <Paragraphs lines={M.paragraphs} />
+        {yes ? <Reply tone="win" text={M.reply} /> : null}
+      </StepLayout>
     </Screen>
   );
 }

@@ -171,10 +171,12 @@ export function EventPlanner({ onDone, itemId }: OngoingProps) {
   const s = getState();
   // "?item=type:Brunch" (My firsts "Make a full plan", monthly cards) pre-selects the event chip.
   const preset = itemId?.startsWith('type:') ? decodeURIComponent(itemId.slice(5)) : undefined;
-  const existing = preset ? undefined : s.events.find((e) => e.id === itemId);
+  // "?item=date:YYYY-MM-DD" (the first-weekend card): the date is filled in.
+  const presetDate = itemId?.startsWith('date:') ? fromIso(itemId.slice(5)) : undefined;
+  const existing = preset || presetDate ? undefined : s.events.find((e) => e.id === itemId);
   const [phase, setPhase] = useState<'event' | 'plan' | 'saved'>('event');
   const [type, setType] = useState<string | null>(existing?.type ?? preset ?? null);
-  const [date, setDate] = useState<Date>(existing ? fromIso(existing.date) : new Date());
+  const [date, setDate] = useState<Date>(existing ? fromIso(existing.date) : presetDate ?? new Date());
   const [risk, setRisk] = useState<number | null>(existing?.risk ?? null);
   const helped = s.events.map((e) => e.helped).filter(Boolean);
   const [plan, setPlan] = useState(existing?.plan ?? { drink: '', line: s.noLine ?? days.day5.sayNo.lines[0], who: '', leave: '', home: '' });

@@ -3,7 +3,7 @@
  * wrong (O11). Copy: content/exercises_v2.md (src/content/exercises-e.ts).
  */
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { Button } from '@/components/button';
@@ -15,6 +15,7 @@ import { Title, Txt } from '@/components/text';
 import { exercises, exercisesE } from '@/content';
 import { haptics } from '@/lib/haptics';
 import { fill } from '@/logic/copy';
+import { firstWeekendDate } from '@/logic/home-cards';
 import { mentionsSelfHarm } from '@/logic/exercises';
 import { localDateKey } from '@/logic/time';
 import { getState, useApp } from '@/store';
@@ -29,19 +30,24 @@ const firstName = (label: string) => label.replace(/^First /, '').toLowerCase();
 
 /* ---------- O9 My firsts ---------- */
 
-export function Firsts({ onDone }: OngoingProps) {
+export function Firsts({ onDone, itemId }: OngoingProps) {
   const F = exercisesE.firsts;
   const s = getState();
   // Round 2 (Day 77) hides firsts the user has already got through.
   const round2 = s.firsts.length > 0;
   const doneLabels = s.firsts.filter((f) => f.outcome).map((f) => f.label);
   const chips = F.list.chips.filter((c) => !doneLabels.includes(c));
-  const [phase, setPhase] = useState<'list' | 'plan' | 'saved'>('list');
+  // "?item=first-weekend" (the Home card "Plan my weekend"): First weekend, dated, straight to the plan.
+  const weekendLabel = F.list.chips.find((c) => /weekend/i.test(c)) ?? 'First weekend';
+  const preset = itemId === 'first-weekend' && s.program.completedAt[7] !== undefined;
+  const [phase, setPhase] = useState<'list' | 'plan' | 'saved'>(preset ? 'plan' : 'list');
   const [tomorrow] = useState(() => Date.now() + 86_400_000);
-  const [picked, setPicked] = useState<string[]>([]);
+  const [picked, setPicked] = useState<string[]>(preset ? [weekendLabel] : []);
   const [otherOn, setOtherOn] = useState(false);
   const [other, setOther] = useState('');
-  const [plans, setPlans] = useState<Record<string, { chip: string; text: string; date: Date; unsure: boolean }>>({});
+  const [plans, setPlans] = useState<Record<string, { chip: string; text: string; date: Date; unsure: boolean }>>(() =>
+    preset ? { [weekendLabel]: { chip: '', text: '', date: new Date(firstWeekendDate(s.program.completedAt[7]!, s.numbers?.drinkDays)), unsure: false } } : {},
+  );
   const labels = [...picked, ...(otherOn && other.trim() ? [other.trim()] : [])];
   const support = s.plan24?.supportName || s.supportPerson?.name || exercises.supportCircle.fallbackName;
   const rowOf = (l: string) => plans[l] ?? { chip: '', text: '', date: new Date(tomorrow), unsure: false };
@@ -112,10 +118,10 @@ export function FirstAfter({ onDone, itemId }: OngoingProps) {
   const [pick, setPick] = useState<number | null>(null);
   const [helped, setHelped] = useState('');
   const [saved, setSaved] = useState(false);
-  if (!first) {
-    onDone();
-    return null;
-  }
+  useEffect(() => {
+    if (!first) onDone();
+  }, [first, onDone]);
+  if (!first) return null;
   const label = firstName(first.label);
   return (
     <StepLayout

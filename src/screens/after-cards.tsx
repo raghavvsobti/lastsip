@@ -13,6 +13,7 @@ import { Txt } from '@/components/text';
 import { after, exercises, exercisesE, later } from '@/content';
 import { fill } from '@/logic/copy';
 import { dayCard, day9YesterdayLine, dreamWordYesterday, firstWeekend, missedCardAllowed, showsDream, showsFirstsNoDate, showsStory, showsWeek2, thoughtReoffer } from '@/logic/home-cards';
+import { guideInviteDue, mentorInviteDue } from '@/logic/guide';
 import { monthlyOnHome, newlyDue } from '@/logic/monthly';
 import { recentPlannedDates, twoMissedInARow } from '@/logic/checkin-plan';
 import { myPlanFromEvening, programDayNumber } from '@/logic/exercises';
@@ -169,6 +170,16 @@ export function AfterCards({ now }: { now: number }) {
   if (showsStory(free, done, Boolean(s.story))) {
     const T = later.otherCards.story;
     cards.push(<InfoCard key="story" tone="tint" title={T.line} buttons={[{ label: T.buttons[0], href: '/story' }, { label: T.buttons[1], onPress: close('story'), secondary: true }]} />);
+  }
+  // Guide invite at 180 free days and mentor invite at 365 (rules in src/logic/guide.ts).
+  const checkInDates = s.checkIns.map((x) => x.date);
+  const isGuide = s.guide?.status === 'active' || s.guide?.status === 'training';
+  if (guideInviteDue({ freeDays: free, checkInDates, crisisOpenedAt: s.crisisOpenedAt, invite: s.guideInvite, now, alreadyGuide: isGuide })) {
+    const G = later.guideInvite;
+    cards.push(<InfoCard key="guide" tone="tint" title={G.title} lines={[G.paragraphs[0]]} buttons={[{ label: G.buttons[0], href: '/guide-invite' }, { label: G.buttons[1], onPress: () => eActions.setGuideInvite({ shownAt: Date.now(), notNowAt: Date.now(), count: (s.guideInvite?.count ?? 0) + 1 }), secondary: true }]} />);
+  } else if (mentorInviteDue({ freeDays: free, checkInDates, crisisOpenedAt: s.crisisOpenedAt, invite: s.mentorInvite, now, accepted: s.mentorInterestAt !== undefined })) {
+    const M = later.mentorInvite;
+    cards.push(<InfoCard key="mentor" tone="tint" title={M.title} lines={[M.paragraphs[0]]} buttons={[{ label: M.buttons[0], href: '/mentor' }, { label: M.buttons[1], onPress: () => eActions.setMentorInvite({ shownAt: Date.now(), notNowAt: Date.now() }), secondary: true }]} />);
   }
   const re = thoughtReoffer(free, done);
   if (re) {

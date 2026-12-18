@@ -77,8 +77,15 @@ export const eActions = {
   setMentorInvite(patch: NonNullable<AppState['mentorInvite']>) {
     setState((s) => ({ mentorInvite: { ...s.mentorInvite, ...patch } }));
   },
-  setAnniversaryPlan(text: string) {
-    setState({ anniversaryPlan: text.trim().slice(0, 200) });
+  /** M12: the plan text, and an `events[]` row on the day the run reaches 365 free days (type `anniversary`). */
+  setAnniversaryPlan(text: string, daysToAnniversary?: number) {
+    setState((s) => {
+      const plan = text.trim().slice(0, 200);
+      if (daysToAnniversary === undefined || s.events.some((e) => e.type === 'anniversary')) return { anniversaryPlan: plan };
+      const d = new Date(Date.now() + Math.max(0, daysToAnniversary) * 86_400_000);
+      const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      return { anniversaryPlan: plan, events: [...s.events, { id: uid(), type: 'anniversary', date, risk: null, plan: null, outcome: null as null, helped: '', saved: true }].slice(-60) };
+    });
   },
   getState,
 };

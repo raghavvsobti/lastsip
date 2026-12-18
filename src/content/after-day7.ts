@@ -3,7 +3,7 @@
  * file (content/full_scripts_v3.md) by section, never retyped, so the fidelity test
  * holds by construction. Hand-copied copy for the screens that existed before lives in ./after.ts.
  */
-import { body, bulletsOf, field, labelled, list, table, unquote } from './source';
+import { body, bulletsOf, cleanTags, field, labelled, list, table, unquote } from './source';
 
 const SLIP = 'After Day 7 > Slip flow >';
 const FLOW = 'After Day 7 > Slip flow';
@@ -312,3 +312,23 @@ export const day28 = {
 function dr2(label: string): string {
   return unquote(field(DB, label, 0, true));
 }
+
+/* ---------------------------------------------------------------- Guide invite (Day 180) and Mentor invite (Day 365) */
+
+const GI = 'After Day 7 > Milestone screens > Guide invite (Day 180)';
+const MI = 'After Day 7 > Milestone screens > Mentor invite (Day 365)';
+export const guideInvite = {
+  title: field(GI, 'Title'),
+  paragraphs: body(GI),
+  training: bulletsOf(GI),
+  buttons: list(field(GI, 'Buttons')),
+  replyStart: unquote(field(GI, 'Reply after "Start the training"')),
+  replyDone: unquote(field(GI, 'Reply after finishing the training')),
+  pausedMessage: cleanTags(field(GI, 'Private message to a guide who logs a slip')),
+} as const;
+export const mentorInvite = {
+  title: field(MI, 'Title'),
+  paragraphs: body(MI),
+  buttons: list(field(MI, 'Buttons')),
+  reply: unquote(field(MI, 'Reply after "Yes, tell me more"')),
+} as const;
