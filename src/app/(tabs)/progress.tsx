@@ -10,7 +10,7 @@ import { Icon, TIMELINE_ICONS } from '@/components/icon';
 import { PressableScale } from '@/components/pressable-scale';
 import { Screen } from '@/components/screen';
 import { Txt } from '@/components/text';
-import { after, app, generated } from '@/content';
+import { after, app, exercises, generated } from '@/content';
 import { useNow } from '@/hooks/use-now';
 import { Art } from '@/illustrations';
 import { fill } from '@/logic/copy';
@@ -89,6 +89,16 @@ export default function ProgressTab() {
             <Button size="md" title={goal.kind === 'noPrice' ? p.goal.noPriceButton : p.goal.noneButton} variant="secondary" onPress={() => router.push('/goal')} />
           </>
         )}
+        {s.gains?.top ? (
+          <Txt variant="callout" style={{ color: c.onWinSoft }}>
+            {fill(exercises.beliefTest.progressLine, { 'top gain': s.gains.top })}
+          </Txt>
+        ) : null}
+        {s.proudest.length ? (
+          <Txt variant="callout" style={{ color: c.onWinSoft }}>
+            {fill(exercises.lookBack.progressLine, { 'proudest change': s.proudest[s.proudest.length - 1].text })}
+          </Txt>
+        ) : null}
       </Card>
 
       <PressableScale

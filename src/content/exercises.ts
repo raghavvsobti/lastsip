@@ -508,6 +508,7 @@ export const plan24 = {
   reply: "Saved. Your 24-hour plan is on Home until tomorrow night. You've planned the hardest day. Now live it.",
   extra04b: 'Your doctor\'s plan comes first. Take any medicine exactly as they said. Go to every check-up.',
   homeCard: 'Your 24-hour plan',
+  sosMessage: 'Message [support name]',
 } as const;
 
 /** "Today in real life" tasks and "Yesterday's task" check-ins. */

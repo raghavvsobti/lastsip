@@ -1,5 +1,6 @@
 import { dayStatus } from '@/logic/program';
 import { daysFree } from '@/logic/streak';
+import { localDateKey } from '@/logic/time';
 
 import { programState } from './derived';
 import { devActions } from './dev-actions';
@@ -32,6 +33,15 @@ describe('developer actions', () => {
   it('openDay opens a single locked day', () => {
     devActions.openDay(3);
     expect(dayStatus(3, programState(getState()), Date.now()).kind).toBe('open');
+  });
+
+  it('openDay seeds one diary entry from before today and never sets a task status', () => {
+    devActions.openDay(3);
+    devActions.openDay(3);
+    const s = getState();
+    expect(s.diary).toHaveLength(1);
+    expect(localDateKey(s.diary[0].loggedAt)).not.toBe(localDateKey(Date.now()));
+    expect(s.tasks).toEqual({});
   });
 
   it.each([0, 3, 7, 30, 90])('fakeDaysFree(%i) sets the counter and finishes the program', (n) => {

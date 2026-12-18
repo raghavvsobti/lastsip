@@ -29,7 +29,8 @@ import { dayLine, derive } from '@/store/derived';
 import { devActions } from '@/store/dev-actions';
 import { shadows, spacing, useColors, useThemeId, useTypography } from '@/theme';
 
-import { activeSteps, dayMinutes } from './lesson/steps';
+import { AfterExerciseCards, ProgramExerciseCards } from './exercises/home-cards';
+import { activeSteps, dayMinutes, stepContext } from './lesson/steps';
 
 const formatDate = (ts: number, opts: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(undefined, opts).format(ts);
 
@@ -177,6 +178,7 @@ function ProgramHome({ now, onDevOpen }: { now: number; onDevOpen: (d: ProgramDa
   const started = (s.program.stepReached[day] ?? 0) > 0;
   const wait = st.kind === 'waiting' ? timeUntil(st.opensAt, now) : null;
   const lockedTap = useDevTap(() => onDevOpen(day));
+  const stepCount = activeSteps(day, stepContext(s, d.program.pregnancy)).length;
 
   return (
     <>
@@ -188,7 +190,7 @@ function ProgramHome({ now, onDevOpen }: { now: number; onDevOpen: (d: ProgramDa
       {day > 0 ? <DayStrip current={day} program={d.program} now={now} onDevOpen={onDevOpen} /> : null}
 
       <Animated.View entering={FadeIn.duration(320)} style={{ backgroundColor: c.surface, borderRadius: radius.xl, borderCurve: 'continuous', overflow: 'hidden', boxShadow: shadows.raised }}>
-        <PressableScale scaleTo={0.99} onPress={() => router.push(`/day/${day}`)} accessibilityRole="button" accessibilityLabel={`${card.title}. ${dayLine(card, s)} ${fill(app.homeProgram.todayMeta, { steps: activeSteps(day).length, minutes: dayMinutes(day) })}`}>
+        <PressableScale scaleTo={0.99} onPress={() => router.push(`/day/${day}`)} accessibilityRole="button" accessibilityLabel={`${card.title}. ${dayLine(card, s)} ${fill(app.homeProgram.todayMeta, { steps: stepCount, minutes: dayMinutes(day) })}`}>
           <View style={{ padding: spacing.lg, paddingBottom: spacing.sm, gap: spacing.xs }}>
             <Txt variant="title" style={{ fontSize: 26, lineHeight: 31 }}>
               {card.title}
@@ -199,7 +201,7 @@ function ProgramHome({ now, onDevOpen }: { now: number; onDevOpen: (d: ProgramDa
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
               <Icon name="clock" size={16} color={c.textMuted} />
               <Txt variant="caption" tone="muted" style={{ flex: 1 }}>
-                {fill(app.homeProgram.todayMeta, { steps: activeSteps(day).length, minutes: dayMinutes(day) })}
+                {fill(app.homeProgram.todayMeta, { steps: stepCount, minutes: dayMinutes(day) })}
               </Txt>
             </View>
           </View>
@@ -219,6 +221,7 @@ function ProgramHome({ now, onDevOpen }: { now: number; onDevOpen: (d: ProgramDa
           )}
         </View>
       </Animated.View>
+      <ProgramExerciseCards now={now} />
       <WhyStrip reasons={s.reasons} />
     </>
   );
@@ -293,6 +296,8 @@ function AfterHome({ now }: { now: number }) {
           <Button title={after.tools.rows.sos.action} icon="play" variant="secondary" onPress={() => router.push('/script?kind=trigger')} />
         </Card>
       ) : null}
+
+      <AfterExerciseCards now={now} />
 
       {d.nextWin ? (
         <PressableScale

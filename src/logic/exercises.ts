@@ -188,6 +188,21 @@ export function poorSleepTwoWeeks(nights: NightMap, today: string): boolean {
   return bad >= 10;
 }
 
+export const POOR_SLEEP_REPEAT_MS = 14 * DAY;
+
+/**
+ * Which sleep message a check-in shows: the doctor message (10 bad nights in the last 14,
+ * at most once every 14 days) before the 3-bad-nights tips with "Start my sleep reset".
+ */
+export function sleepRuleOutcome(nights: NightMap, today: string, opts: { now: number; doctorAt?: number }): 'doctor' | 'tips' | null {
+  if (poorSleepTwoWeeks(nights, today) && (opts.doctorAt === undefined || opts.now - opts.doctorAt >= POOR_SLEEP_REPEAT_MS)) return 'doctor';
+  if (threeBadInRow(nights, today)) return 'tips';
+  return null;
+}
+
+/** The sleep answer implied by a filled sleep log, so check-in Question 2 can be skipped. */
+export const sleepFromRested = (rested: number): 'well' | 'ok' | 'badly' => (isBadRested(rested) ? 'badly' : rested >= 7 ? 'well' : 'ok');
+
 /** O2.3: first 3 nights' average against the last 3 nights' average. */
 export function sleepResult(log: readonly { night: number; rested: number }[]): { first: number; last: number; up: boolean } | null {
   const sorted = [...log].sort((a, b) => a.night - b.night);

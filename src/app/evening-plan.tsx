@@ -10,11 +10,47 @@ import { Screen, TopBar } from '@/components/screen';
 import { Title, Txt } from '@/components/text';
 import { after, days } from '@/content';
 import { fill } from '@/logic/copy';
+import { myPlanFromEvening } from '@/logic/exercises';
+import { EveningPlanner } from '@/screens/exercises/day6-7';
 import { getState, setState } from '@/store';
 import { spacing, useColors } from '@/theme';
 
-/** My evening plan (Tools). */
+/** My evening plan (Tools): the Day 6 hour-by-hour plan when there is one, else the chips. */
 export default function EveningPlan() {
+  return getState().evening?.slots.length ? <EveningSlots /> : <EveningChips />;
+}
+
+function EveningSlots() {
+  const E = after.eveningPlan;
+  const [slots, setSlots] = useState(() => getState().evening!.slots);
+  const [saved, setSaved] = useState(false);
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
+  return (
+    <Screen
+      topBar={<TopBar />}
+      footer={
+        saved ? (
+          <Button title={days.VIDEO_DONE} onPress={back} />
+        ) : (
+          <Button
+            title={E.button}
+            onPress={() => {
+              const clean = slots.map((x) => ({ ...x, activity: x.activity.trim() }));
+              setState((s) => ({ evening: { windDown: [], setUp: [], ...s.evening, slots: clean }, eveningPlan: myPlanFromEvening({ slots: clean }) ?? s.eveningPlan }));
+              setSaved(true);
+            }}
+          />
+        )
+      }
+    >
+      <Title>{E.title}</Title>
+      <EveningPlanner slots={slots} onChange={(x) => { setSaved(false); setSlots(x); }} />
+      {saved ? <Reply text={E.reply} /> : null}
+    </Screen>
+  );
+}
+
+function EveningChips() {
   const c = useColors();
   const E = after.eveningPlan;
   const s = getState();

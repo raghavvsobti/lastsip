@@ -11,9 +11,19 @@ import { initialState } from './state';
 const days = (n: number) => Array.from({ length: n }, (_, i) => i as ProgramDay);
 
 export const devActions = {
-  /** Opens one locked day (5-tap shortcut). */
+  /**
+   * Opens one locked day (5-tap shortcut), with its diary and check-in screens. Seeds one
+   * diary entry for the day before (so D.5 to D.7 are testable) and never sets a task status.
+   */
   openDay(day: ProgramDay) {
-    setState((s) => ({ program: { ...s.program, devOpened: [...new Set([...(s.program.devOpened ?? []), day])] } }));
+    setState((s) => {
+      const seeded = day >= 1 && !s.diary.some((e) => e.id === `dev-${day}`);
+      const at = Date.now() - DAY - (8 - day) * HOUR;
+      return {
+        program: { ...s.program, devOpened: [...new Set([...(s.program.devOpened ?? []), day])] },
+        diary: seeded ? [...s.diary, { id: `dev-${day}`, loggedAt: at, drank: true, drinkTypes: ['beer'], count: 3, firstDrinkAt: '19:00', where: 'home', withWhom: ['alone'], moodBefore: 5, moodMorning: 5, morningFlags: ['none'] }] : s.diary,
+      };
+    });
   },
 
   /** Keeps consent and Day 0 answers, clears Days 1 to 7 and everything after. */

@@ -13,7 +13,7 @@ import { Screen } from '@/components/screen';
 import { Txt } from '@/components/text';
 import { ThemePicker } from '@/components/theme-picker';
 import { env } from '@/config/env';
-import { app, day0 } from '@/content';
+import { app, day0, exercises } from '@/content';
 import { dev } from '@/content/app-strings';
 import { useDevTap } from '@/hooks/use-dev-tap';
 import { useNow } from '@/hooks/use-now';
@@ -116,6 +116,7 @@ export default function ProfileTab() {
         <Row icon="mic" label={R.voice.label} line={voices.find((v) => v.id === s.voice)?.label ?? R.voice.female} action={R.voice.action} onPress={() => setVoiceOpen(true)} />
         <Row icon="award" label={R.badges.label} line={fill(R.badges.line, { earned: d.earned.size })} action={R.badges.action} onPress={() => router.push('/badges')} />
         <Row icon="shield" label={R.clinic.label} line={R.clinic.line} action={R.clinic.action} onPress={() => router.push('/clinics')} />
+        <Row icon="heart" label={exercises.doctorCard.rowLabel} line={exercises.doctorCard.topProfile} action={R.clinic.action} onPress={() => router.push('/doctor-card')} />
         <Row icon="alert" danger label={R.unwell.label} line={R.unwell.line} action={R.unwell.action} onPress={() => router.push('/unwell')} />
       </Group>
 

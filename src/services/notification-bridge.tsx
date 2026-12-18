@@ -17,7 +17,7 @@ import { reschedule } from './notifications';
 
 // Only local destinations emitted by planNotifications are valid tap targets.
 const routes = new Set([
-  '/', '/coach', '/doctor', '/timeline', '/check-in',
+  '/', '/coach', '/doctor', '/timeline', '/check-in', '/one-hour', '/evening-plan',
   '/script?kind=morning', '/script?kind=night', '/script?kind=trigger',
   ...after.milestones.map(({ day }) => `/milestone?day=${day}`),
 ]);
@@ -40,6 +40,9 @@ export function NotificationBridge() {
     state.settings,
     state.coach.booking,
     state.bestStreakDays,
+    state.beliefTest?.remindEvening,
+    state.events,
+    state.evening?.slots,
   ]);
   useEffect(() => {
     if (timer.current) clearTimeout(timer.current);
@@ -55,7 +58,7 @@ export function NotificationBridge() {
     const open = (r: Notifications.NotificationResponse | null) => {
       const request = r?.notification?.request;
       const data = request?.content?.data;
-      if (!request || !data || typeof data.route !== 'string' || !routes.has(data.route)) return;
+      if (!request || !data || typeof data.route !== 'string' || !(routes.has(data.route) || /^\/ongoing\/event-planner\?item=[\w-]+$/.test(data.route))) return;
       const id = `${request.identifier}:${r.notification.date}`;
       if (id === handled) return;
       handled = id;

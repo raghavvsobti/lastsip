@@ -7,13 +7,15 @@ import { Choice, Reply } from '@/components/controls';
 import { Icon } from '@/components/icon';
 import { Screen, TopBar } from '@/components/screen';
 import { Title, Txt } from '@/components/text';
-import { after, days } from '@/content';
+import { after, days, exercises } from '@/content';
+import { nightsByDate, sleepFromRested, sleepRuleOutcome } from '@/logic/exercises';
+import { TaskCheckBody } from '@/screens/exercises/task-check';
 import { useNow } from '@/hooks/use-now';
 import { checkInOutcome, showsUnwellLink, type CheckInAnswers, type Cravings, type Mood, type Sleep } from '@/logic/checkin';
 import { fill } from '@/logic/copy';
 import { localDateKey } from '@/logic/time';
 import { getState, useApp } from '@/store';
-import { actions } from '@/store/actions';
+import { actions, exercise } from '@/store/actions';
 import { derive } from '@/store/derived';
 import { spacing, useColors, useTypography } from '@/theme';
 
@@ -29,9 +31,17 @@ export default function CheckIn() {
   const c = useColors();
   const now = useNow();
   const daysFree = useApp((s) => derive(s, now).daysFree);
+  // Day 8: "Yesterday's task" (the 24-hour plan) comes before Question 1 of the first check-in.
+  const [taskFirst, setTaskFirst] = useState(() => {
+    const s = getState();
+    return s.program.completedAt[7] !== undefined && !s.tasks[7] && s.checkIns.length === 0;
+  });
+  // Question 2 is skipped on days the sleep log is filled in.
+  const [loggedRested] = useState(() => getState().sleepLog.find((l) => l.date === localDateKey(Date.now()))?.rested);
+  const skipSleep = loggedRested !== undefined;
   const [q, setQ] = useState(0);
   const [a, setA] = useState<number[]>([]);
-  const [outcome, setOutcome] = useState<ReturnType<typeof checkInOutcome> | null>(null);
+  const [outcome, setOutcome] = useState<ReturnType<typeof checkInOutcome> | 'poorSleep' | null>(null);
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
   // Program day = days free + 7 (Day 8 is the first full day after Day 7).
   const unwellLink = showsUnwellLink(daysFree + 7);
@@ -43,14 +53,37 @@ export default function CheckIn() {
       cravings: CRAVINGS[answers[2]],
       drank: answers[3] === 1,
     };
-    const result = checkInOutcome(value, getState().checkIns, localDateKey(now));
+    const today = localDateKey(now);
+    const s = getState();
+    const result = checkInOutcome(value, s.checkIns, today);
     actions.logCheckIn(value);
     if (result === 'slip') {
       router.replace('/slip');
       return;
     }
-    setOutcome(result);
+    if (result === 'sos') return setOutcome(result);
+    // Sleep rules: a rested score of 3 or lower, or "Badly", counts as a bad night.
+    const nights = nightsByDate([...s.checkIns, { date: today, sleep: value.sleep }], s.sleepLog);
+    const rule = sleepRuleOutcome(nights, today, { now, doctorAt: s.sleepRules.doctorAt });
+    if (rule === 'doctor') {
+      exercise.patch((st) => ({ sleepRules: { ...st.sleepRules, doctorAt: now } }));
+      router.replace('/doctor-card?top=sleep');
+      return;
+    }
+    if (rule === 'tips') {
+      exercise.patch((st) => ({ sleepRules: { ...st.sleepRules, tipsAt: now } }));
+      return setOutcome('badNights');
+    }
+    setOutcome(result === 'badNights' ? 'default' : result);
   };
+
+  if (taskFirst) {
+    return (
+      <Screen stepLayout topBar={<TopBar mode="close" onLeave={close} label={C.title} />}>
+        <TaskCheckBody day={8} onNext={() => setTaskFirst(false)} />
+      </Screen>
+    );
+  }
 
   if (outcome) {
     return (
@@ -64,7 +97,8 @@ export default function CheckIn() {
         ) : outcome === 'badNights' ? (
           <>
             <Reply text={days.day6.sleep.badNights} />
-            <Button title={days.day6.sleep.badNightsButtons.doctor} onPress={() => router.replace('/clinics')} />
+            <Button title={exercises.sleepReset.setup.button} icon="bed" onPress={() => router.replace('/ongoing/sleep-reset')} />
+            <Button title={days.day6.sleep.badNightsButtons.doctor} variant="secondary" onPress={() => router.replace('/clinics')} />
             <Button title={days.day6.sleep.badNightsButtons.notNow} variant="secondary" onPress={close} />
           </>
         ) : (
@@ -84,7 +118,7 @@ export default function CheckIn() {
       topBar={
         <TopBar
           mode={q === 0 ? 'close' : 'back'}
-          onLeave={q === 0 ? close : () => setQ(q - 1)}
+          onLeave={q === 0 ? close : () => setQ(q === 2 && skipSleep ? 0 : q - 1)}
           label={C.title}
           right={<Txt variant="label" tone="primary">{`${q + 1} / ${C.questions.length}`}</Txt>}
         />
@@ -129,8 +163,13 @@ export default function CheckIn() {
             selected={a[q] === i}
             onPress={() => {
               const next = [...a.slice(0, q), i];
+              let nq = q + 1;
+              if (nq === 1 && skipSleep) {
+                next.push(SLEEPS.indexOf(sleepFromRested(loggedRested!)));
+                nq = 2;
+              }
               setA(next);
-              if (q + 1 < C.questions.length) setQ(q + 1);
+              if (nq < C.questions.length) setQ(nq);
               else submit(next);
             }}
           />

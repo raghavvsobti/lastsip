@@ -3,7 +3,8 @@ import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
 import { env } from '@/config/env';
-import { after, generated } from '@/content';
+import { after, exercises, generated } from '@/content';
+import { planExerciseNotifications } from '@/logic/exercise-notify';
 import { planNotifications, type PlanInput } from '@/logic/notify-plan';
 import { programState } from '@/store/derived';
 import type { AppState } from '@/store/state';
@@ -57,7 +58,29 @@ export function planFor(s: AppState, now = Date.now()) {
     healthWinDays: after.healthWins.map((w) => w.days),
     coachName: env.coachName,
   };
-  return planNotifications(input);
+  const pregnancy = input.program.pregnancy ?? 'none';
+  const words = exercises.beliefTest.words as Record<string, string>;
+  const extra = planExerciseNotifications({
+    now,
+    privateNotifications: s.settings.privateNotifications,
+    drinkingTime: s.numbers?.drinkingTime,
+    day2DoneAt: s.program.completedAt[2],
+    remindEvening: s.beliefTest?.remindEvening,
+    pregnant: pregnancy !== 'none',
+    beliefWord: words[s.beliefTest?.belief ?? 'relax'] ?? words.relax,
+    day7DoneAt: s.program.completedAt[7],
+    waveSlot: s.evening?.slots.find((x) => x.isWave && x.activity.trim()),
+    events: s.events,
+    texts: {
+      oneHour: exercises.beliefTest.oneHour.push,
+      oneHourPrivate: exercises.beliefTest.oneHour.pushPrivate,
+      event: exercises.plans.eventPush,
+      eventPrivate: exercises.plans.eventPushPrivate,
+      wave: exercises.evening.wavePush,
+      wavePrivate: exercises.beliefTest.oneHour.pushPrivate,
+    },
+  });
+  return [...planNotifications(input), ...extra].sort((a, b) => a.at - b.at).slice(0, 60);
 }
 
 // Serialise native writes so a late schedule cannot recreate private reminders

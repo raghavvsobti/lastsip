@@ -23,7 +23,9 @@ import {
   showsTaskCheck,
   shiftDate,
   sleepNight,
+  sleepFromRested,
   sleepResult,
+  sleepRuleOutcome,
   taskVariant,
   thisWeekExercise,
   threeBadInRow,
@@ -144,6 +146,17 @@ describe('sleep rules', () => {
     expect(poorSleepTwoWeeks(nightsByDate([], log), today)).toBe(true);
     const fewer = log.map((l, i) => (i === 0 ? { ...l, rested: 9 } : l));
     expect(poorSleepTwoWeeks(nightsByDate([], fewer), today)).toBe(false);
+  });
+  it('shows the doctor message before the tips, at most once every 14 days', () => {
+    const log = Array.from({ length: 14 }, (_, i) => ({ date: shiftDate(today, -i), rested: 1 }));
+    const nights = nightsByDate([], log);
+    expect(sleepRuleOutcome(nights, today, { now: 100 * DAY })).toBe('doctor');
+    expect(sleepRuleOutcome(nights, today, { now: 100 * DAY, doctorAt: 95 * DAY })).toBe('tips');
+    expect(sleepRuleOutcome(nights, today, { now: 100 * DAY, doctorAt: 80 * DAY })).toBe('doctor');
+    expect(sleepRuleOutcome(nightsByDate([], [{ date: today, rested: 1 }]), today, { now: 0 })).toBeNull();
+    expect(sleepFromRested(3)).toBe('badly');
+    expect(sleepFromRested(5)).toBe('ok');
+    expect(sleepFromRested(7)).toBe('well');
   });
   it('compares the first and last three nights', () => {
     const up = Array.from({ length: 14 }, (_, i) => ({ night: i + 1, rested: i < 3 ? 2 : 6 }));

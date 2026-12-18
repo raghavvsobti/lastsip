@@ -102,3 +102,17 @@ All of them are in `src/content/app-strings.ts` or marked `NOT IN APPROVED COPY`
 | Where | Text |
 |---|---|
 | Lesson list | "Diary" (step label named in `exercises_integration.md`) |
+
+### Daily and ongoing exercises
+
+- Copy: `src/content/exercises.ts` (word for word from `content/exercises.md`). Rules: `src/logic/exercises.ts` (tasks, trigger map order, evening slots, sleep rules, ongoing unlocks, doctor rules) and `src/logic/exercise-notify.ts` (One hour in, event and wave-slot pushes), both tested.
+- Lesson steps (`src/screens/lesson/steps.ts`): 0.5b/0.5c and 0.6c on Day 0; 0.5d/0.5e first on Day 1; "Yesterday's task" after the diary on Days 1 to 7 (hidden on a redo and on Day 3 for the pregnancy flags); the day's exercise before the day-complete screen; 7.2b (hidden when empty), 7.7b and the doctor card on Day 7. Task cards sit on the day-complete screens, 7.8 and Home.
+- Skipped exercises show "Skipped. Do it later." on the lesson list and open at `/exercise/[id]` until Day 7 ends.
+- Ongoing exercises open at `/ongoing/[id]` and in Tools under "Exercises" from their first week (urge surfing Day 8, sleep reset Day 11 or from the 3-bad-nights message, thought check week 3, good things and look back week 4, event planner week 5, decision chain week 6 or after a slip, problem solver week 8).
+- Sleep rules: a rested score of 3 or lower, or "Badly", is a bad night. 3 in a row: the 6.3 message with "Start my sleep reset". 10 of the last 14: the doctor card (at most once every 14 days).
+
+| Where | Text (pending copy review, `pending` in app-strings.ts) |
+|---|---|
+| Lesson list | "Slider", "Chips", "Rank", "Timer", "Checklist", "Planner", "Guide" (named in exercises_integration.md) |
+| Screen-reader actions on the rank list | "Move up", "Move down" |
+| Empty-state fallbacks | "your event", "not logged" (from the exercises_integration.md placeholder table) |
