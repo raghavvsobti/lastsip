@@ -642,20 +642,20 @@ function TellDoctor({ onNext }: { onNext: () => void }) {
 function KeepSafe({ onNext }: { onNext: () => void }) {
   const k = day0.keepSafe;
   const stopDate = useApp((s) => s.stopDate);
-  const outcome = useApp((s) => s.doctorPlan.outcome);
   const n = stopDate ? daysBetween(stopDate, today()) : 0;
   const shakes = featureOn('recentStopShakesLine');
   return (
     <StepLayout
       footer={
         <>
-          {outcome ? <Button title={day0.safeToContinue.button} onPress={onNext} /> : null}
-          <Button title={k.buttons.helpline} icon="phone" variant={outcome ? 'secondary' : 'primary'} onPress={callHelpline} />
+          <Button title={k.buttons.helpline} icon="phone" onPress={callHelpline} />
           <View style={{ flexDirection: 'row', gap: spacing.sm }}>
             <Button size="md" style={{ flex: 1 }} title={k.buttons.clinic} variant="secondary" onPress={() => router.push('/clinics?from=doctor')} />
             <Button size="md" style={{ flex: 1 }} title={k.buttons.summary} variant="secondary" onPress={() => router.push('/doctor-summary')} />
           </View>
           <Button title={k.buttons.talked} variant="secondary" onPress={() => router.push('/doctor')} />
+          {/* The copy has no way on from 0.4d; "Continue" is the nearest approved label (docs/CONTENT.md). */}
+          <Button title={day0.safeToContinue.button} variant="ghost" onPress={onNext} />
         </>
       }
     >
