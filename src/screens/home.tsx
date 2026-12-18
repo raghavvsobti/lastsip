@@ -16,19 +16,24 @@ import { healthArt, ThemeArt } from '@/components/theme-art';
 import { ThemeWordmark } from '@/components/theme-logo';
 import { useToast } from '@/components/toast';
 import { env } from '@/config/env';
-import { after, app, support } from '@/content';
+import { after, app, later, support } from '@/content';
 import { dev, pending } from '@/content/app-strings';
 import { useDevTap, useDevTapKeyed } from '@/hooks/use-dev-tap';
 import { useNow } from '@/hooks/use-now';
+import { frequencyOptionWord, pausedFrequency, plannedToday } from '@/logic/checkin-plan';
 import { fill, reasonsStrip } from '@/logic/copy';
+import { programDayNumber } from '@/logic/exercises';
+import { inSlipWindow } from '@/logic/slip';
 import { dayStatus, timeUntil, type ProgramDay, type ProgramState } from '@/logic/program';
 import { DAY, localDateKey, parseClock } from '@/logic/time';
 import { pendingMilestones } from '@/logic/timeline';
 import { getState, useApp } from '@/store';
+import { actions } from '@/store/actions';
 import { dayLine, derive } from '@/store/derived';
 import { devActions } from '@/store/dev-actions';
 import { shadows, spacing, useColors, useThemeId, useTypography } from '@/theme';
 
+import { AfterCards } from './after-cards';
 import { AfterExerciseCards, ProgramExerciseCards } from './exercises/home-cards';
 import { lessonContext } from './lesson/context';
 import { DoctorPlanCard } from './safety/doctor-plan-card';
@@ -239,6 +244,11 @@ function AfterHome({ now }: { now: number }) {
   const s = useApp((x) => x);
   const d = derive(s, now);
   const checkedIn = s.checkIns.some((x) => x.date === localDateKey(now));
+  const day7At = s.program.completedAt[7];
+  const planIn = { programDay: day7At !== undefined ? programDayNumber(day7At, now) : 8, chosen: s.checkinFrequency, slipLastAt: s.slipLastAt, dailyUntil: s.checkinDailyUntil, drinkDays: s.numbers?.drinkDays, now };
+  const notPlanned = planIn.programDay > 30 && !plannedToday(planIn, new Date(now).getDay());
+  const pausedFreq = pausedFrequency(planIn);
+  const paused = pausedFreq ? frequencyOptionWord(pausedFreq, later.checkinFrequency.d31.options, later.checkinFrequency.d91.options) : null;
   const drink = parseClock(s.numbers?.drinkingTime);
   const minutesNow = new Date(now).getHours() * 60 + new Date(now).getMinutes();
   // Evening card on drinking days only ("It changes" or older saves: every day to Day 30, then Thu to Sat).
@@ -259,7 +269,7 @@ function AfterHome({ now }: { now: number }) {
         <ThemeArt name="wave" style={{ width: '100%', height: 116 }} />
         <View style={{ padding: spacing.lg }}>
           <Txt variant="label" accessibilityRole="header" tone="primary">
-            {d.daysFree === 0 ? P.days.zero : fill(app.homeAfter.header, { 'day X': d.daysFree })}
+            {inSlipWindow(s.slipLastAt, now) ? fill(later.homeAfterE.slipHeader, { 'total free days': d.totalFreeDays, 'day X': d.daysFree }) : d.daysFree === 0 ? P.days.zero : fill(app.homeAfter.header, { 'day X': d.daysFree })}
           </Txt>
           <Txt variant="bigNumber" numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 96, lineHeight: 100, letterSpacing: -3, color: c.text, fontVariant: ['tabular-nums'] }}>{d.daysFree}</Txt>
           <Txt variant="bodyStrong" style={{ color: c.textSoft, marginTop: -6 }}>
@@ -289,11 +299,20 @@ function AfterHome({ now }: { now: number }) {
             <Icon name={checkedIn ? 'check' : 'message'} color={checkedIn ? c.winIcon : c.primary} />
           </View>
           <Txt variant="bodyStrong" style={{ flex: 1 }}>
-            {checkedIn ? app.homeAfter.checkInDone : app.homeAfter.checkIn}
+            {checkedIn ? app.homeAfter.checkInDone : notPlanned ? later.checkinFrequency.anyTime : app.homeAfter.checkIn}
           </Txt>
         </View>
-        {!checkedIn ? <Button title={app.homeAfter.checkInButton} onPress={() => router.push('/check-in')} /> : null}
+        {!checkedIn ? <Button title={notPlanned ? later.checkinFrequency.anyTimeButton : app.homeAfter.checkInButton} onPress={() => router.push('/check-in')} /> : null}
+        {paused && !checkedIn ? (
+          <PressableScale scaleTo={0.98} accessibilityRole="button" onPress={() => actions.setCheckinFrequency('daily')}>
+            <Txt variant="callout" tone="primary">
+              {fill(later.checkinFrequency.backToDaily, { frequency: paused })}
+            </Txt>
+          </PressableScale>
+        ) : null}
       </Card>
+
+      <AfterCards now={now} />
 
       {evening ? (
         <Card tone="win" style={{ gap: spacing.sm, padding: spacing.lg }}>

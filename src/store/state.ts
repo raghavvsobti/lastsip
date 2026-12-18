@@ -267,7 +267,7 @@ export interface V3Hooks {
   checkinFrequency?: 'daily' | 'three' | 'weekly' | 'monthly';
   checkinDailyUntil?: number;
   firstWeekendMorning?: number;
-  recheck: { phq2: number; gad2: number; auditC: number; at: number; source: string }[];
+  recheck: { phq2: number; gad2: number; auditC: number; at: number; source: string; suicide?: string }[];
   firsts: { id: string; label: string; date: string | null; ifThen: string; outcome: string }[];
   values: { value: string; action: string; notDrinkingHelps: boolean; at: number }[];
   relapsePlan?: Record<string, string>;

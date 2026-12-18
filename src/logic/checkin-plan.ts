@@ -112,3 +112,11 @@ export function recentPlannedDates(i: Omit<PlanInput, 'programDay'> & { programD
   }
   return out;
 }
+
+/** The words for "[frequency]" in "Back to [frequency] check-ins": the frequency screen's own option text, lower case. */
+export function frequencyOptionWord(freq: Frequency, ...optionLists: readonly (readonly string[])[]): string {
+  const key = { daily: /every day/i, three: /3 times/i, weekly: /once a week/i, monthly: /once a week/i }[freq];
+  const all = optionLists.flat();
+  const hit = all.find((o) => key.test(o)) ?? all[0] ?? '';
+  return hit.charAt(0).toLowerCase() + hit.slice(1);
+}

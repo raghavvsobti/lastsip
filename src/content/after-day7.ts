@@ -293,11 +293,12 @@ export const day28 = {
     /** The "Day 0" cell for users who did Day 0 before the release. */
     notAsked: 'Not asked',
     /** The 84-day table adds a "Day 28" column. */
-    day28Column: 'Day 28',
+    headers: { day0: 'Day 0', day28: 'Day 28', today: 'Today' },
   },
   body: {
     title: field(DB, 'Title'),
     body: field(DB, 'Body'),
+    headers: { before: 'Before', now: 'Now' },
     rows: table(DB).map((r) => ({ label: r[''], before: r['Before'], now: r['Now'] })),
     noBefore: field(DB, 'Line when there are no', 0, true),
     button: field(DB, 'Button'),

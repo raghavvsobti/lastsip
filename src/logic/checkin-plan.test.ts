@@ -1,4 +1,4 @@
-import { backToDaily, defaultFrequency, frequencyNow, frequencyScreen, pausedFrequency, plannedToday, threeCheckInDays, twoHardInARow, twoMissedInARow, weeklyCheckInDay } from './checkin-plan';
+import { backToDaily, frequencyOptionWord, defaultFrequency, frequencyNow, frequencyScreen, pausedFrequency, plannedToday, threeCheckInDays, twoHardInARow, twoMissedInARow, weeklyCheckInDay } from './checkin-plan';
 import { DAY } from './time';
 
 const now = new Date(2026, 0, 15, 12).getTime();
@@ -55,5 +55,12 @@ describe('check-in frequency', () => {
     expect(twoMissedInARow(['2026-01-14', '2026-01-12'], new Set())).toBe(true);
     expect(twoMissedInARow(['2026-01-14', '2026-01-12'], new Set(['2026-01-12']))).toBe(false);
     expect(twoMissedInARow(['2026-01-14'], new Set())).toBe(false);
+  });
+});
+
+describe('frequencyOptionWord', () => {
+  it('takes the option text in lower case', () => {
+    expect(frequencyOptionWord('three', ['3 times a week', 'Every day'])).toBe('3 times a week');
+    expect(frequencyOptionWord('weekly', ['Once a week', 'Every day'])).toBe('once a week');
   });
 });
