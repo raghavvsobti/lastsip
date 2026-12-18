@@ -15,6 +15,7 @@ import { Title, Txt } from '@/components/text';
 import { days, exercises, exercisesE } from '@/content';
 import { useNow } from '@/hooks/use-now';
 import { haptics } from '@/lib/haptics';
+import { afLast, showsAfCard } from '@/logic/af-drinks';
 import { fill } from '@/logic/copy';
 import {
   lookBackNeedsDoctor,
@@ -209,6 +210,7 @@ export function EventPlanner({ onDone, itemId }: OngoingProps) {
               else exercise.addEvents([record]);
               haptics.success();
               setPhase('saved');
+              if (showsAfCard([plan.drink], getState().afDrinksSeen)) router.push('/af-drinks');
             }}
           />
         )
@@ -216,7 +218,7 @@ export function EventPlanner({ onDone, itemId }: OngoingProps) {
     >
       <Title>{fill(P.title, { event: label })}</Title>
       <Field label={P.drink} value={plan.drink} onChangeText={(v) => set({ drink: v })} maxLength={80} />
-      {shopping.length || helped.length ? <Chips options={[...new Set([...shopping, ...helped])]} selected={[plan.drink]} onToggle={(o) => set({ drink: o })} /> : null}
+      {shopping.length || helped.length ? <Chips options={afLast([...new Set([...shopping, ...helped])])} selected={[plan.drink]} onToggle={(o) => set({ drink: o })} /> : null}
       <Field label={P.line} value={plan.line} onChangeText={(v) => set({ line: v })} maxLength={120} />
       <Field label={P.who} value={plan.who} onChangeText={(v) => set({ who: v })} maxLength={120} />
       <Field label={P.leave} value={plan.leave} onChangeText={(v) => set({ leave: v })} maxLength={60} />

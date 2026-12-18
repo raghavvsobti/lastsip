@@ -240,7 +240,7 @@ export function planNotifications(input: PlanInput): PlannedNotification[] {
       day7DoneAt: day7Done,
       wake,
       drink,
-      texts: { weekend: texts.weekend, events: texts.events, slip: texts.slip, week2: texts.week2, monthly: texts.monthly, milestoneYears: texts.milestoneYears, milestoneTotal: texts.milestoneTotal, missedCheckIn: texts.missedCheckIn },
+      texts: { weekend: texts.weekend, events: texts.events, slip: texts.slip, week2: texts.week2, monthly: texts.monthly, milestoneYears: texts.milestoneYears, milestoneTotal: texts.milestoneTotal, missedCheckIn: texts.missedCheckIn, anniversary: texts.anniversary },
     });
     // The weekend rows replace slot 1 (the before-trigger push) on their day.
     const replaced = new Set(extra.filter((e) => REPLACES_TRIGGER.test(e.id)).map((e) => new Date(e.at).toDateString()));

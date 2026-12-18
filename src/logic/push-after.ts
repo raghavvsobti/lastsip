@@ -23,6 +23,8 @@ export interface AfterTexts {
   milestoneYears?: PushText;
   milestoneTotal?: PushText;
   missedCheckIn: PushText[];
+  /** M12: the week before the one-year day (copy is pending: src/content/app-strings.ts). */
+  anniversary?: PushText;
 }
 
 export interface AfterInput {
@@ -93,10 +95,14 @@ export function planAfterPushes(i: AfterInput): PlannedNotification[] {
 
   // Events and firsts: the morning after (the day before is in exercise-notify.ts).
   for (const e of i.events) {
-    if (e.outcome !== null || e.type === 'anniversary') continue;
+    if (e.outcome !== null) continue;
     const [y, m, d] = e.date.split('-').map(Number);
     if (!y || !m || !d) continue;
     const date = new Date(y, m - 1, d).getTime();
+    if (e.type === 'anniversary') {
+      add(`event-anniversary-${e.id}`, wakeAt(date, -7), T.anniversary, {}, '/monthly/m12');
+      continue;
+    }
     const first = e.firstId ? i.firsts.find((f) => f.id === e.firstId) : undefined;
     const route = first ? `/ongoing/first-after?item=${first.id}` : `/ongoing/event-after?item=${e.id}`;
     add(`event-after-${e.id}`, wakeAt(date, 1), T.events[2], { event: e.type }, route);

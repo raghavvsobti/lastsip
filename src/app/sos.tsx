@@ -8,14 +8,14 @@ import { Reply } from '@/components/controls';
 import { Screen, TopBar } from '@/components/screen';
 import { ScriptPlayer } from '@/components/script-player';
 import { Title, Txt } from '@/components/text';
-import { app, exercises } from '@/content';
+import { app, exercises, exercisesE, later } from '@/content';
 import { useScriptVars } from '@/hooks/use-script-vars';
 import { fill } from '@/logic/copy';
-import { topThree } from '@/logic/exercises';
+import { programDayNumber, topThree } from '@/logic/exercises';
 import { DAY } from '@/logic/time';
 import { call } from '@/services/calls';
 import { chooseScript } from '@/services/choose-script';
-import { useApp } from '@/store';
+import { getState, useApp } from '@/store';
 import { actions } from '@/store/actions';
 import { Lines } from '@/screens/exercises/common';
 import { BreathingTool } from '@/screens/lesson/day-steps';
@@ -40,6 +40,19 @@ export default function Sos() {
     const t = s.thoughts[s.thoughts.length - 1];
     return t && t.truer && shownAt - t.at < 7 * DAY ? t.truer : undefined;
   });
+  const valuesLine = useApp((s) => {
+    const v = s.values[0];
+    return v && shownAt - Math.max(...s.values.map((x) => x.at)) < 7 * DAY ? fill(exercisesE.valuesCheck.sosLine, { 'value 1': v.value, 'action 1': v.action }) : undefined;
+  });
+  // Day 15 to Day 90, the first SOS tap after 7 days with no SOS use.
+  const [quietPatch] = useState(() => {
+    const s = getState();
+    const day7 = s.program.completedAt[7];
+    const pd = day7 !== undefined ? programDayNumber(day7, Date.now()) : 0;
+    return pd >= 15 && pd <= 90 && s.lastSosAt !== undefined && Date.now() - s.lastSosAt >= 7 * DAY;
+  });
+  const kitSaved = useApp((s) => s.bigDayKit !== undefined);
+  useEffect(() => actions.noteSosOpened(), []);
   const support = useApp((s) => (s.plan24?.addSupportToSos && s.plan24.supportName ? s.plan24.supportName : undefined));
   const [run, setRun] = useState(0);
   const vars = useScriptVars();
@@ -62,9 +75,10 @@ export default function Sos() {
           <Txt variant="label" tone="primary" accessibilityRole="header">
             {S.title}
           </Txt>
-          <Lines lines={[trigger1 && fill(exercises.triggerMap.sosLine, { 'trigger 1': trigger1.label })]} />
+          {/* One line only, first match: the truer thought (7 days after Thought check), else the values line (7 days after O10), else the top trigger. */}
+          <Lines lines={[quietPatch ? later.sosE.bigWave : null, truer ? fill(exercises.thoughtCheck.sosLine, { 'truer thought': truer }) : valuesLine ?? (trigger1 ? fill(exercises.triggerMap.sosLine, { 'trigger 1': trigger1.label }) : null)]} />
           <ScriptPlayer key={run} version={version} vars={vars} voice={voice} recordingUri={recordingUri} onEnd={() => setStage('feel')} />
-          <Lines lines={[truer && fill(exercises.thoughtCheck.sosLine, { 'truer thought': truer })]} />
+          {kitSaved ? <Button title={later.sosE.kitLink} variant="ghost" onPress={() => router.push('/monthly/m8')} /> : null}
         </>
       ) : null}
 

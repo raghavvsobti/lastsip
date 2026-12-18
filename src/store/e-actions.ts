@@ -65,6 +65,9 @@ export const eActions = {
   markShown(map: 'homeCardsShown' | 'monthlyShown', id: string) {
     setState((s) => (s[map]?.[id] ? {} : { [map]: { ...s[map], [id]: Date.now() } } as Partial<AppState>));
   },
+  markAfSeen() {
+    setState({ afDrinksSeen: true });
+  },
   setDatingTips(on: boolean) {
     setState({ datingTips: on });
   },

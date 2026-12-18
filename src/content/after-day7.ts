@@ -345,3 +345,45 @@ export const progressE = {
   goodThingsTitle: field(PG, 'Block 6 title'),
   goodThingsEmpty: field(PG, 'Block 6 empty state'),
 } as const;
+
+/* ---------------------------------------------------------------- SOS screen additions */
+
+const SOS = 'App tabs and SOS > SOS screen';
+export const sosE = {
+  /** Day 15 to Day 90, the first SOS tap after 7 days with no SOS use. */
+  bigWave: field(SOS, 'Extra line above the player', 0, true),
+  /** Link under the player once M8 is saved. */
+  kitLink: field(SOS, 'Link under the player', 0, true),
+} as const;
+
+/* ---------------------------------------------------------------- Tools tab additions */
+
+const AF = 'After Day 7 > Tools tab > About alcohol-free beer and wine';
+const toolRows = table('After Day 7 > Tools tab');
+const toolRow = (label: string) => {
+  const r = toolRows.find((x) => x['Row'] === label);
+  if (!r) throw new Error(`Tools row not found: ${label}`);
+  return { label: r['Row'], line: r['One line'], action: r['Button'] };
+};
+export const toolsE = {
+  afRow: toolRow('About alcohol-free beer and wine'),
+  monthlyRow: toolRow('Monthly cards'),
+} as const;
+export const afDrinks = {
+  title: field(AF, 'Title'),
+  paragraphs: body(AF),
+  button: field(AF, 'Button'),
+} as const;
+
+const PF = 'App tabs and SOS > Profile tab';
+const profileRows = table(PF);
+const profileRow = (label: string) => {
+  const r = profileRows.find((x) => x['Row'] === label);
+  if (!r) throw new Error(`Profile row not found: ${label}`);
+  return { label: r['Row'], line: r['Line or value'], action: r['Action'] };
+};
+export const profileE = {
+  checkIn: profileRow('Check-in'),
+  datingTips: profileRow('Show dating tips'),
+  guideTraining: profileRow('Guide training'),
+} as const;

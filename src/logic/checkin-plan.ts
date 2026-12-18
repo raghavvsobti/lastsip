@@ -120,3 +120,19 @@ export function frequencyOptionWord(freq: Frequency, ...optionLists: readonly (r
   const hit = all.find((o) => key.test(o)) ?? all[0] ?? '';
   return hit.charAt(0).toLowerCase() + hit.slice(1);
 }
+
+/**
+ * Profile "Check-in" choices parsed from the row's value ("3 times a week / Every day / Once a week (from Day 91) /
+ * Once a month (from Day 366)"): "(from Day N)" hides an option before that program day.
+ */
+export function checkInOptions(value: string, programDay: number): { label: string; freq: Frequency }[] {
+  const out: { label: string; freq: Frequency }[] = [];
+  for (const part of value.split(' / ')) {
+    const from = /\(from Day (\d+)\)/.exec(part);
+    const label = part.replace(/\s*\(from Day \d+\)/, '').trim();
+    if (from && programDay < Number(from[1])) continue;
+    const freq: Frequency = /every day/i.test(label) ? 'daily' : /3 times/i.test(label) ? 'three' : /once a month/i.test(label) ? 'monthly' : 'weekly';
+    out.push({ label, freq });
+  }
+  return out;
+}

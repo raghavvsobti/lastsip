@@ -7,7 +7,7 @@ import { PressableScale } from '@/components/pressable-scale';
 import { Row } from '@/components/row';
 import { Screen } from '@/components/screen';
 import { Txt } from '@/components/text';
-import { after, days, exercises, personal } from '@/content';
+import { after, days, exercises, later, personal } from '@/content';
 import { useNow } from '@/hooks/use-now';
 import { myPlanFromEvening, unlockedOngoing } from '@/logic/exercises';
 import { ONGOING_COPY, ONGOING_ICONS } from '@/screens/ongoing';
@@ -27,6 +27,8 @@ export default function ToolsTab() {
   const seen = useApp((s) => toolCardsSeen(s));
   const signed = useApp((s) => s.promise?.signedAt !== undefined);
   const now = useNow(60_000);
+  const afterDay7 = useApp((s) => s.program.completedAt[7] !== undefined);
+  const monthlyShown = useApp((s) => Object.keys(s.monthlyShown ?? {}).length > 0);
   const open = useApp((s) => unlockedOngoing({ day7DoneAt: s.program.completedAt[7], now, slipsAt: s.slips.map((x) => x.at), sleepResetStarted: s.sleepReset !== undefined }));
   return (
     <Screen contentStyle={{ paddingBottom: spacing.xxl }}>
@@ -75,6 +77,9 @@ export default function ToolsTab() {
         {signed ? <Row icon="award" label={personal.promiseExtras.tools.label} line={personal.promiseExtras.tools.line} action={personal.promiseExtras.tools.action} onPress={() => router.push('/my-promise')} /> : null}
         <Row icon="mic" label={T.record.label} line={T.record.line} action={T.record.action} onPress={() => router.push('/record')} />
         <Row icon="bed" label={T.sleep.label} line={T.sleep.line} action={T.sleep.action} onPress={() => router.push('/sleep')} />
+        {afterDay7 ? <Row icon="bed" label={later.monthlyCards.find((c) => c.id === 'm7')!.title} action={T.sleep.action} onPress={() => router.push('/monthly/m7')} /> : null}
+        <Row icon="glass" label={later.toolsE.afRow.label} line={later.toolsE.afRow.line} action={later.toolsE.afRow.action} onPress={() => router.push('/af-drinks')} />
+        {monthlyShown ? <Row icon="calendar" label={later.toolsE.monthlyRow.label} line={later.toolsE.monthlyRow.line} action={later.toolsE.monthlyRow.action} onPress={() => router.push('/monthly')} /> : null}
         {seen.firstWeeks ? <Row icon="leaf" label={T.firstWeeks.label} line={T.firstWeeks.line} action={T.firstWeeks.action} onPress={() => router.push('/first-weeks')} /> : null}
         {seen.medicine ? <Row icon="shield" label={T.medicine.label} line={T.medicine.line} action={T.medicine.action} onPress={() => router.push('/medicine')} /> : null}
         {shopping.length ? <Row icon="leaf" label={exercises.home.shoppingList} line={shopping.join(', ')} action={T.sleep.action} onPress={() => router.push('/shopping-list')} /> : null}

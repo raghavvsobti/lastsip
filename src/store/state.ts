@@ -360,6 +360,8 @@ export interface AppState extends ExerciseData, V3Hooks {
   mentorInterestAt?: number;
   /** Rotation counter for craving scripts. */
   scriptPlays: number;
+  /** The previous time the SOS screen opened (the week-2 style "big wave after a quiet patch" line). */
+  lastSosAt?: number;
 }
 
 export const initialState = (): AppState => ({

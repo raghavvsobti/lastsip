@@ -13,17 +13,21 @@ import { Screen } from '@/components/screen';
 import { Txt } from '@/components/text';
 import { ThemePicker } from '@/components/theme-picker';
 import { env } from '@/config/env';
-import { app, day0, exercises } from '@/content';
-import { dev } from '@/content/app-strings';
+import { app, day0, exercises, later } from '@/content';
+import { dev, pending } from '@/content/app-strings';
 import { useDevTap } from '@/hooks/use-dev-tap';
 import { useNow } from '@/hooks/use-now';
 import { haptics } from '@/lib/haptics';
+import { checkInOptions, defaultFrequency } from '@/logic/checkin-plan';
 import { fill } from '@/logic/copy';
+import { programDayNumber } from '@/logic/exercises';
 import { dateStart, DOCTOR_OUTCOMES, showsDay7DatePicker } from '@/logic/day7';
 import { cancelAll } from '@/services/notifications';
 import { deleteRecording } from '@/services/recording';
 import { resetState, setState, useApp } from '@/store';
+import { actions } from '@/store/actions';
 import { derive } from '@/store/derived';
+import { eActions } from '@/store/e-actions';
 import type { Voice } from '@/store/state';
 import { spacing, useColors } from '@/theme';
 
@@ -66,12 +70,17 @@ export default function ProfileTab() {
   const [editingName, setEditingName] = useState(false);
   const [name, setName] = useState(s.firstName ?? '');
   const [voiceOpen, setVoiceOpen] = useState(false);
+  const [freqOpen, setFreqOpen] = useState(false);
   const versionTap = useDevTap(() => router.push('/dev'));
   const voices: { id: Voice; label: string }[] = [
     { id: 'female', label: R.voice.female },
     { id: 'male', label: R.voice.male },
     ...(s.recordingUri ? [{ id: 'mine' as const, label: R.voice.mine }] : []),
   ];
+  const programDay = s.program.completedAt[7] !== undefined ? programDayNumber(s.program.completedAt[7], now) : 0;
+  const freqOptions = checkInOptions(later.profileE.checkIn.line, programDay);
+  const currentFreq = s.checkinFrequency ?? defaultFrequency(programDay);
+  const freqLine = freqOptions.find((o) => o.freq === currentFreq)?.label ?? freqOptions[0]?.label ?? '';
   const setReminder = (key: keyof typeof s.settings.reminders, v: boolean) =>
     setState((x) => ({ settings: { ...x.settings, reminders: { ...x.settings.reminders, [key]: v } }, ...(key === 'morning' ? { morningScriptAfter14: v } : {}) }));
 
@@ -121,6 +130,16 @@ export default function ProfileTab() {
         <Toggle label={R.reminders.checkIn} value={s.settings.reminders.checkIn} onChange={(v) => setReminder('checkIn', v)} />
       </Group>
 
+      {d.afterMode ? (
+        <Group>
+          <Row icon="message" label={later.profileE.checkIn.label} line={freqLine} action={later.profileE.checkIn.action} onPress={() => setFreqOpen(true)} />
+          <Toggle label={later.profileE.datingTips.label} value={s.datingTips !== false} onChange={(v) => eActions.setDatingTips(v)} />
+          {s.guide?.status === 'training' ? (
+            <Row icon="award" label={later.profileE.guideTraining.label} line={fill(later.profileE.guideTraining.line, { part: 0 })} action={later.profileE.guideTraining.action} onPress={() => Alert.alert(pending.guideTraining.notReady)} />
+          ) : null}
+        </Group>
+      ) : null}
+
       <Group footer={R.privateNotifications.line}>
         <Toggle
           label={R.privateNotifications.label}
@@ -161,6 +180,22 @@ export default function ProfileTab() {
             setEditingName(false);
           }}
         />
+      </Sheet>
+
+      <Sheet visible={freqOpen} onClose={() => setFreqOpen(false)} title={later.profileE.checkIn.label}>
+        <View accessibilityRole="radiogroup" style={{ gap: spacing.sm }}>
+          {freqOptions.map((o) => (
+            <Choice
+              key={o.freq}
+              label={o.label}
+              selected={currentFreq === o.freq}
+              onPress={() => {
+                actions.setCheckinFrequency(o.freq);
+                setFreqOpen(false);
+              }}
+            />
+          ))}
+        </View>
       </Sheet>
 
       <Sheet visible={voiceOpen} onClose={() => setVoiceOpen(false)} title={R.voice.label}>

@@ -77,6 +77,15 @@ export const pending = {
   /** [Day 1 open time] on 0.7: "a clock time with 'today' or 'tomorrow'" (words named in the dev note, not in the copy). */
   today: 'today',
   tomorrow: 'tomorrow',
+  /** M12 "We'll remind you the week before": no push text in the approved copy for it. */
+  anniversaryPush: {
+    full: 'One year is a week away. Your plan is ready.',
+    private: 'You have a new message.',
+  },
+  /** Profile, "Guide training": the training parts need lead counsellor and medical advisor sign-off. */
+  guideTraining: {
+    notReady: 'The guide training is not ready yet. We will tell you when it is.',
+  },
   calls: {
     noDialer: 'Calls are not available on this device. Please dial [number].',
   },

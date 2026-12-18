@@ -2,6 +2,7 @@
  * Day 4 "My alcohol-free home" (4.3b to 4.3d) and Day 5 "My if-then plans"
  * (5.3b to 5.3d). Copy: content/exercises_v2.md via src/content/exercises.ts.
  */
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -13,6 +14,7 @@ import { StepLayout } from '@/components/step-layout';
 import { Title, Txt } from '@/components/text';
 import { days, exercises } from '@/content';
 import { haptics } from '@/lib/haptics';
+import { afLast, showsAfCard } from '@/logic/af-drinks';
 import { fill } from '@/logic/copy';
 import { topThree } from '@/logic/exercises';
 import { localDateKey } from '@/logic/time';
@@ -115,6 +117,7 @@ export function AlcoholFreeHome({ step, onNext }: StepProps) {
                 });
                 haptics.success();
                 setPhase('saved');
+                if (showsAfCard(list, getState().afDrinksSeen)) router.push('/af-drinks');
               }}
             />
             {skip}
@@ -124,7 +127,7 @@ export function AlcoholFreeHome({ step, onNext }: StepProps) {
     >
       <Title>{I.title}</Title>
       <Txt variant="bodyLarge">{I.body}</Txt>
-      <Chips options={I.chips} selected={list} onToggle={(o) => setList(toggle(list, o))} />
+      <Chips options={afLast(I.chips)} selected={list} onToggle={(o) => setList(toggle(list, o))} />
       <Txt variant="caption" tone="soft">
         {`${I.chips[1]}: ${I.helperAf}`}
       </Txt>

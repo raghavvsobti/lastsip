@@ -1,4 +1,4 @@
-import { backToDaily, frequencyOptionWord, defaultFrequency, frequencyNow, frequencyScreen, pausedFrequency, plannedToday, threeCheckInDays, twoHardInARow, twoMissedInARow, weeklyCheckInDay } from './checkin-plan';
+import { backToDaily, checkInOptions, frequencyOptionWord, defaultFrequency, frequencyNow, frequencyScreen, pausedFrequency, plannedToday, threeCheckInDays, twoHardInARow, twoMissedInARow, weeklyCheckInDay } from './checkin-plan';
 import { DAY } from './time';
 
 const now = new Date(2026, 0, 15, 12).getTime();
@@ -62,5 +62,14 @@ describe('frequencyOptionWord', () => {
   it('takes the option text in lower case', () => {
     expect(frequencyOptionWord('three', ['3 times a week', 'Every day'])).toBe('3 times a week');
     expect(frequencyOptionWord('weekly', ['Once a week', 'Every day'])).toBe('once a week');
+  });
+});
+
+describe('checkInOptions', () => {
+  const value = '3 times a week / Every day / Once a week (from Day 91) / Once a month (from Day 366)';
+  it('hides options before their day', () => {
+    expect(checkInOptions(value, 50).map((o) => o.freq)).toEqual(['three', 'daily']);
+    expect(checkInOptions(value, 91).map((o) => o.freq)).toEqual(['three', 'daily', 'weekly']);
+    expect(checkInOptions(value, 400).map((o) => o.label).pop()).toBe('Once a month');
   });
 });

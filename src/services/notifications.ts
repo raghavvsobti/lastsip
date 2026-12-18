@@ -3,6 +3,7 @@ import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
 import { env } from '@/config/env';
+import { pending as pendingStrings } from '@/content/app-strings';
 import { after, exercises, generated } from '@/content';
 import { planExerciseNotifications } from '@/logic/exercise-notify';
 import { planNotifications, type PlanInput } from '@/logic/notify-plan';
@@ -128,7 +129,7 @@ function planAll(s: AppState, now: number) {
     healthRemindAt: s.health?.remindBookAt,
     moneyFor: (d) => formatMoney(moneySaved(dpw, cost, s.bankedFreeDays + d), region.currency, region.locale),
     usualDrinkingTimeLabel: s.numbers?.drinkingTime,
-    texts: generated.push as unknown as PlanInput['texts'],
+    texts: { ...generated.push, anniversary: pendingStrings.anniversaryPush } as unknown as PlanInput['texts'],
     after: afterContext(s, now),
     healthWinDays: after.healthWins.map((w) => w.days),
     coachName: env.coachName,

@@ -357,6 +357,10 @@ export const actions = {
   markMilestoneSeen(day: number) {
     setState((s) => ({ milestonesSeen: [...new Set([...s.milestonesSeen, day])] }));
   },
+  /** SOS opened: remember when, so the next open can tell a quiet patch from daily use. */
+  noteSosOpened() {
+    setState({ lastSosAt: Date.now() });
+  },
   bumpScriptPlays() {
     setState((s) => ({ scriptPlays: s.scriptPlays + 1 }));
   },
