@@ -2,7 +2,7 @@
 
 A 7-day quit-alcohol app for iOS and Android. Built with Expo SDK 58, React Native 0.88, TypeScript (strict) and Expo Router.
 
-v1 is offline-first. There is no backend: everything the user tells the app stays on the phone (SQLite key-value store), and there are no analytics SDKs. The eight lesson videos play offline. Streaming from a configured host and opening external links are optional.
+v1 is offline-first. Users sign in with Google. The app works fully offline and keeps its state on the phone (SQLite key-value store). When there is internet, the whole state is also saved to the user's account in Supabase so it comes back on a new phone (docs/AUTH.md). There are no analytics SDKs. The eight lesson videos play offline. Streaming from a configured host and opening external links are optional.
 
 ## What is in the app
 

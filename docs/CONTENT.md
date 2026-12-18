@@ -79,6 +79,7 @@ All of them are in `src/content/app-strings.ts` or marked `NOT IN APPROVED COPY`
 | Screen-reader labels | "Back", "Close", "Play script", "SOS: help with a craving now", signature area label, "Day [N] done / locked / today", "Locked", "[N] of 5 stars" |
 | Validation | "Please enter a real date.", "Please pick a time." |
 | Video offline states | "This video needs the internet", offline body, "Videos are not set up in this build yet...", "Try again", "What the video says" |
+| Account and sync (`pending.auth`) | Sign-in screen (title, body, "Continue with Google", privacy line, error lines, "Continue without account"), Profile Account rows ("Signed in as [email]", "Sign out" and its warning, "Delete my account and data" and its confirm), sync status lines, developer panel "Saved copies". Review them with the privacy policy: data now leaves the phone (docs/AUTH.md). |
 | Calls | "Calls are not available on this device. Please dial [number]." |
 | OS permission prompts (`app.config.ts`) | microphone and contacts permission texts |
 | Android notification channel | "Reminders" |
