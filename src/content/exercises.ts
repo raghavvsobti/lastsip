@@ -720,6 +720,7 @@ export const thoughtCheck = {
     title: 'Catch the thought',
     body: 'Some thoughts give us permission to drink. Which one has shown up lately?',
     chips: [
+      '"I\'ve proved I\'m in control. One is fine."',
       '"One won\'t hurt."',
       '"I deserve it after today."',
       '"I\'ve done so well, I\'ve earned one."',
@@ -745,7 +746,7 @@ export const thoughtCheck = {
   truer: {
     title: 'A truer thought',
     body: "Write a thought that's fair and true. It doesn't have to be cheerful.",
-    examples: ['"One always leads to more for me."', '"I do deserve something. A good meal and rest."', '"My free days are worth more than one evening."', '"A special day is better with a clear head."'],
+    examples: ['"I stay in control by not starting."', '"One always leads to more for me."', '"I do deserve something. A good meal and rest."', '"My free days are worth more than one evening."', '"A special day is better with a clear head."'],
     fieldLabel: 'My truer thought',
     sliderLabel: 'Now, how much do you believe the first thought?',
     button: 'Save',

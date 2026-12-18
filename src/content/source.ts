@@ -33,3 +33,43 @@ export function table(key: string, index = 0): TableRow[] {
 
 /** Removes the markdown bold markers the copy uses for emphasis, e.g. "**(best answer)**". */
 export const unbold = (s: string) => s.replace(/\*\*/g, '');
+
+/* ---- Helpers for copy that is parsed rather than retyped (workstream E) ---- */
+
+/** Every field of a section, in order (labels can repeat, e.g. "Options"). */
+export function fieldList(key: string): { label: string; value: string }[] {
+  return section(key).fields;
+}
+
+/** The nth field whose label equals (or, with `prefix`, starts with) `label`. */
+export function field(key: string, label: string, nth = 0, prefix = false): string {
+  const hit = fieldList(key).filter((f) => (prefix ? f.label.startsWith(label) : f.label === label))[nth];
+  if (!hit) throw new Error(`Copy field "${label}" (${nth}) not found in "${key}"`);
+  return hit.value;
+}
+
+/** Body paragraphs of a section without the "Screen type" and "Dev note" lines. */
+export function body(key: string): string[] {
+  return section(key).paragraphs.filter((p) => !/^(Screen type:|Dev notes?:|Dev note)/.test(p)).map(cleanTags);
+}
+
+export function bulletsOf(key: string): string[] {
+  return section(key).bullets.map((b) => cleanTags(b.text));
+}
+
+/** Drops the `[advisor]` mark that the approved file keeps for the medical sign-off list. */
+export const cleanTags = (s: string) => s.replace(/\s*`\[advisor\]`/g, '').trim();
+
+/** "A / B / C" to ["A", "B", "C"], without outer quotes or a trailing "(note)". */
+export function list(value: string): string[] {
+  return value
+    .replace(/\s*\([^)]*\)\s*$/, '')
+    .split(' / ')
+    .map((x) => unquote(x.trim()));
+}
+
+/** Removes one pair of outer double quotes ("Saved." becomes Saved.). */
+export function unquote(s: string): string {
+  const m = /^"([\s\S]*)"$/.exec(s.trim());
+  return m && !m[1].includes('"') ? m[1] : s.trim();
+}

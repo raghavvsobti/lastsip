@@ -223,10 +223,43 @@ export interface V3Hooks {
   identity: { day: number; rating: number | null; at: number }[];
   cost?: { extrasPerWeek?: number };
   slipKindWords?: string;
+  /** When Slip 3b was saved. */
+  slipKindWordsAt?: number;
   slipOneThought?: boolean;
+  /** `slip.lastAt`: set when Slip 1 opens. Home and Progress use it for the 30-day header window and the 14-day daily check-ins. */
+  slipLastAt?: number;
+  /** The slip check stopped at the crisis card or the Emergency screen: Home offers to resume at Slip 3 the next day. */
+  slipResumeAt?: number;
+  /** Which frequency screen has shown: Day 31 and the first check-in after Day 90. */
+  checkinStage?: 'd31' | 'd91';
+  /** Home cards the user closed with "Got it" or "Not now", by card id (value = when). */
+  homeCardsDone?: Record<string, number>;
+  /** Home cards shown once: first shown time, by card id. */
+  homeCardsShown?: Record<string, number>;
+  /** Day 28 check and three-month check: when each was finished. */
+  checkDone?: { d28?: number; d84?: number };
+  /** The Day 28 check result card showed the doctor card (once only). */
+  checkDoctorShown?: boolean;
+  /** Monthly cards: first shown time by card id (M4 to M12). */
+  monthlyShown?: Record<string, number>;
+  /** M9 and M12 answers, M10 and others. */
+  anniversaryPlan?: string;
+  /** "Show dating tips" (Profile). Default on. */
+  datingTips?: boolean;
+  /** O9 round 2 and the weekly exercise queue: ids of ongoing exercises the user has finished. */
+  ongoingDone?: Record<string, number>;
+  /** Community: stories this reader tapped "This helped me" on, and reported ones. */
+  storiesHelped?: string[];
+  storiesReported?: string[];
+  /** Alcohol-free drinks card has shown once. */
+  afDrinksSeen?: boolean;
+  /** Guide invite: when shown, "Not now" time and how many times shown. */
+  guideInvite?: { shownAt?: number; notNowAt?: number; count?: number };
+  mentorInvite?: { shownAt?: number; notNowAt?: number };
   slipPlan24?: Plan24 & { slipId: string };
   goodThingsDaily: { text: string; at: number }[];
   checkinFrequency?: 'daily' | 'three' | 'weekly' | 'monthly';
+  checkinDailyUntil?: number;
   firstWeekendMorning?: number;
   recheck: { phq2: number; gad2: number; auditC: number; at: number; source: string }[];
   firsts: { id: string; label: string; date: string | null; ifThen: string; outcome: string }[];

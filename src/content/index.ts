@@ -5,3 +5,4 @@ export * as days from './days';
 export * as generated from './generated-modules';
 export * as support from './support';
 export * as exercises from './exercises';
+export * as later from './after-day7';

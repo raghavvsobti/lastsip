@@ -3,20 +3,21 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { Button } from '@/components/button';
-import { Choice, Reply } from '@/components/controls';
+import { Choice, Field, Reply } from '@/components/controls';
 import { Icon } from '@/components/icon';
 import { Screen, TopBar } from '@/components/screen';
 import { Title, Txt } from '@/components/text';
-import { after, days } from '@/content';
-import { nightsByDate, sleepFromRested, sleepRuleOutcome } from '@/logic/exercises';
+import { after, days, later } from '@/content';
+import { nightsByDate, programDayNumber, sleepFromRested, sleepRuleOutcome } from '@/logic/exercises';
 import { TaskCheckBody } from '@/screens/exercises/task-check';
 import { useNow } from '@/hooks/use-now';
+import { twoHardInARow, frequencyScreen, threeCheckInDays, weeklyCheckInDay } from '@/logic/checkin-plan';
 import { checkInOutcome, showsUnwellLink, type CheckInAnswers, type Cravings, type Mood, type Sleep } from '@/logic/checkin';
 import { fill, stripSources } from '@/logic/copy';
 import { daysBetween } from '@/logic/day7';
 import { BODY_SIGNS, bodyTriage, showsBodyQuestion, type BodySign } from '@/logic/safety';
 import { callHelpline } from '@/screens/safety/common';
-import { localDateKey } from '@/logic/time';
+import { DAY, localDateKey } from '@/logic/time';
 import { getState, useApp } from '@/store';
 import { actions, exercise } from '@/store/actions';
 import { derive, stopDaysAgo } from '@/store/derived';
@@ -60,13 +61,30 @@ export default function CheckIn() {
   const skipSleep = loggedRested !== undefined;
   const [q, setQ] = useState(0);
   const [a, setA] = useState<number[]>([]);
+  // Question 5 (optional): one good thing from today. Saved to `goodThingsDaily[]`.
+  const [goodThing, setGoodThing] = useState('');
+  const [freq, setFreq] = useState<'d31' | 'd91' | null>(null);
+  const [freqReply, setFreqReply] = useState<string | null>(null);
+  const [freqStep, setFreqStep] = useState(false);
+  // Intro and question wording from Day 31: "since [weekday of last check-in]".
+  const [later31] = useState(() => {
+    const s = getState();
+    const d7 = s.program.completedAt[7];
+    return d7 !== undefined && programDayNumber(d7, Date.now()) >= 31;
+  });
+  const [lastWeekday] = useState(() => {
+    const last = getState().checkIns[getState().checkIns.length - 1];
+    if (!last) return undefined;
+    const [y, m, d] = last.date.split('-').map(Number);
+    return new Intl.DateTimeFormat(undefined, { weekday: 'long' }).format(new Date(y, m - 1, d));
+  });
   const [outcome, setOutcome] = useState<ReturnType<typeof checkInOutcome> | 'sosSigns' | null>(null);
   const [rotate] = useState(() => Math.floor(Math.random() * 3));
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
   // Program day = days free + 7 (Day 8 is the first full day after Day 7).
   const unwellLink = showsUnwellLink(daysFree + 7);
 
-  const submit = (answers: number[]) => {
+  const submit = (answers: number[], good = '') => {
     const value: CheckInAnswers = {
       mood: MOODS[answers[0]],
       sleep: SLEEPS[answers[1]],
@@ -77,6 +95,13 @@ export default function CheckIn() {
     const s = getState();
     const result = checkInOutcome(value, s.checkIns, today);
     actions.logCheckIn(value);
+    if (good.trim()) actions.addGoodThingDaily(good);
+    // Two "Hard" or "Strong" answers in a row: back to daily check-ins for 14 days.
+    if (twoHardInARow([...s.checkIns, { ...value, date: today }])) actions.setCheckinDailyUntil(now + 14 * DAY);
+    const d7 = s.program.completedAt[7];
+    const pd = d7 !== undefined ? programDayNumber(d7, now) : 0;
+    const screen = frequencyScreen({ programDay: pd, stage: s.checkinStage });
+    if (screen && !(result === 'slip')) setFreq(screen);
     if (result === 'slip') {
       router.replace('/slip');
       return;
@@ -162,6 +187,41 @@ export default function CheckIn() {
     );
   }
 
+  if (freq && freqStep) {
+    const F = later.checkinFrequency[freq];
+    const ids = freq === 'd31' ? (['three', 'daily'] as const) : (['weekly', 'three', 'daily'] as const);
+    const drinkDays = getState().numbers?.drinkDays;
+    const names = (days: number[]) => days.map((d) => new Intl.DateTimeFormat(undefined, { weekday: 'long' }).format(new Date(2026, 0, 4 + d)));
+    const replyFor = (id: (typeof ids)[number]) => {
+      if (id === 'daily') return null;
+      if (id === 'three') {
+        const [a1, a2, a3] = names(threeCheckInDays(drinkDays));
+        return fill(later.checkinFrequency.d31.reply, { 'weekday 1': a1, 'weekday 2': a2, 'weekday 3': a3 });
+      }
+      return fill(later.checkinFrequency.d91.reply, { weekday: names([weeklyCheckInDay(drinkDays)])[0] });
+    };
+    return (
+      <Screen topBar={<TopBar mode="close" onLeave={close} />} footer={freqReply !== null ? <Button title={C.button} onPress={close} /> : null}>
+        <Title>{F.title}</Title>
+        <Txt variant="bodyLarge">{F.body}</Txt>
+        <View accessibilityRole="radiogroup" style={{ gap: spacing.sm }}>
+          {F.options.map((o, i) => (
+            <Choice
+              key={o}
+              label={o}
+              selected={false}
+              onPress={() => {
+                actions.setCheckinFrequency(ids[i], freq);
+                setFreqReply(replyFor(ids[i]) ?? '');
+              }}
+            />
+          ))}
+        </View>
+        {freqReply ? <Reply tone="win" text={freqReply} /> : null}
+      </Screen>
+    );
+  }
+
   if (outcome) {
     return (
       <Screen topBar={<TopBar mode="close" onLeave={close} />}>
@@ -186,15 +246,43 @@ export default function CheckIn() {
           </>
         ) : (
           <>
-            <Reply tone="win" text={outcome === 'fewCravings' ? C.replies.aFew : fill(C.replies.rotate[rotate], { 'day X': daysFree })} />
-            <Button title={C.button} onPress={close} />
+            <Reply
+              tone="win"
+              text={
+                outcome === 'fewCravings'
+                  ? C.replies.aFew
+                  : goodThing.trim()
+                    ? fill(later.checkinQ5.replies[rotate % later.checkinQ5.replies.length], { 'day X': daysFree, 'good thing': goodThing.trim() })
+                    : fill(C.replies.rotate[rotate], { 'day X': daysFree })
+              }
+            />
+            <Button title={C.button} onPress={() => (freq ? setFreqStep(true) : close())} />
           </>
         )}
       </Screen>
     );
   }
 
-  const question = C.questions[q];
+  const question = C.questions[q] ?? C.questions[3];
+  if (q === 4) {
+    return (
+      <Screen
+        key="q5"
+        topBar={<TopBar mode="back" onLeave={() => setQ(3)} label={C.title} right={<Txt variant="label" tone="primary">{`5 / 5`}</Txt>} />}
+        footer={
+          <>
+            <Button title={C.button} disabled={!goodThing.trim()} onPress={() => submit(a, goodThing)} />
+            <Pressable onPress={() => submit(a, '')} accessibilityRole="link" style={{ minHeight: 48, justifyContent: 'center', alignItems: 'center' }}>
+              <Txt variant="label" tone="primary">{later.checkinQ5.skip}</Txt>
+            </Pressable>
+          </>
+        }
+      >
+        <Title accessibilityLiveRegion="polite">{later.checkinQ5.text}</Title>
+        <Field autoFocus label={later.checkinQ5.text} placeholder={later.checkinQ5.placeholder} value={goodThing} onChangeText={setGoodThing} maxLength={140} />
+      </Screen>
+    );
+  }
   return (
     <Screen
       key={q}
@@ -203,7 +291,7 @@ export default function CheckIn() {
           mode={q === 0 ? 'close' : 'back'}
           onLeave={q === 0 ? close : () => setQ(q === 2 && skipSleep ? 0 : q - 1)}
           label={C.title}
-          right={<Txt variant="label" tone="primary">{`${q + 1} / ${C.questions.length}`}</Txt>}
+          right={<Txt variant="label" tone="primary">{`${q + 1} / 5`}</Txt>}
         />
       }
       footer={
@@ -219,12 +307,12 @@ export default function CheckIn() {
       <View
         accessibilityRole="progressbar"
         accessibilityLabel={C.title}
-        accessibilityValue={{ min: 0, max: C.questions.length, now: q + 1 }}
+        accessibilityValue={{ min: 0, max: 5, now: q + 1 }}
         style={{ flexDirection: 'row', gap: spacing.xs }}
       >
-        {C.questions.map((item, index) => (
+        {[0, 1, 2, 3, 4].map((index) => (
           <View
-            key={item.text}
+            key={index}
             style={{ flex: 1, height: 5, borderRadius: radius.full, backgroundColor: index <= q ? c.primary : c.surfaceSunk }}
           />
         ))}
@@ -232,10 +320,10 @@ export default function CheckIn() {
       <View style={{ width: 56, height: 56, marginTop: spacing.sm, borderRadius: radius.full, backgroundColor: c.primaryTint, alignItems: 'center', justifyContent: 'center' }}>
         <Icon name={QUESTION_ICONS[q]} color={c.onPrimaryTint} size={28} />
       </View>
-      <Title accessibilityLiveRegion="polite">{question.text}</Title>
+      <Title accessibilityLiveRegion="polite">{later31 && 'textLater' in question ? question.textLater : question.text}</Title>
       {q === 0 ? (
         <Txt variant="callout" tone="soft">
-          {C.intro}
+          {later31 && lastWeekday ? fill(C.introLater, { 'weekday of last check-in': lastWeekday }) : C.intro}
         </Txt>
       ) : null}
       <View accessibilityRole="radiogroup" style={{ gap: spacing.sm }}>
@@ -252,8 +340,10 @@ export default function CheckIn() {
                 nq = 2;
               }
               setA(next);
+              // "Yes" opens the slip flow at once; otherwise Question 5 (one good thing) follows.
               if (nq < C.questions.length) setQ(nq);
-              else submit(next);
+              else if (next[3] === 1) submit(next);
+              else setQ(4);
             }}
           />
         ))}

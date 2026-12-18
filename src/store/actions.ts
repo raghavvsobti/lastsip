@@ -216,6 +216,19 @@ export const actions = {
     const date = localDateKey(Date.now());
     setState((s) => ({ checkIns: [...s.checkIns.filter((c) => c.date !== date), { ...a, date }].slice(-60) }));
   },
+  /** Check-in Question 5 (optional, up to 140 characters). */
+  addGoodThingDaily(text: string) {
+    const t = text.trim().slice(0, 140);
+    if (!t) return;
+    setState((s) => ({ goodThingsDaily: [...s.goodThingsDaily, { text: t, at: Date.now() }].slice(-200) }));
+  },
+  /** Frequency screens (Day 31, after Day 90) and "Tap here to keep them daily". */
+  setCheckinFrequency(frequency: 'daily' | 'three' | 'weekly' | 'monthly', stage?: 'd31' | 'd91') {
+    setState(() => ({ checkinFrequency: frequency, ...(stage ? { checkinStage: stage } : {}), checkinDailyUntil: undefined }));
+  },
+  setCheckinDailyUntil(until: number | undefined) {
+    setState({ checkinDailyUntil: until });
+  },
   logSlip(amount: number) {
     const now = Date.now();
     setState((s) => ({
@@ -254,6 +267,22 @@ export const actions = {
       const added = newTriggers.filter((t) => !known.has(t)).map((label, i) => ({ id: label, label, strength: 0, rank: s.triggerMap.length + i + 1, when: [], feeling: [], next: [], source: 'slip' as const }));
       return { slips, triggers: [...new Set([...s.triggers, ...newTriggers])], triggerMap: s.triggerMap.length ? [...s.triggerMap, ...added] : s.triggerMap };
     });
+  },
+  /** Slip 1 opened (`slip.lastAt`). */
+  setSlipLastAt(at = Date.now()) {
+    setState({ slipLastAt: at });
+  },
+  /** The slip check stopped at the crisis card: Home offers to resume at Slip 3 the next day. */
+  setSlipResume(at: number | undefined) {
+    setState({ slipResumeAt: at });
+  },
+  /** Slip 3b. */
+  saveKindWords(text: string) {
+    setState({ slipKindWords: text.trim().slice(0, 280), slipKindWordsAt: Date.now() });
+  },
+  /** Slip 4b. */
+  saveSlipPlan24(plan: NonNullable<AppState['slipPlan24']>) {
+    setState({ slipPlan24: plan });
   },
   redoDays6And7() {
     setState((s) => {

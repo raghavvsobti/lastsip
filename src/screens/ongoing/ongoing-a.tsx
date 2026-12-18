@@ -260,7 +260,7 @@ export function SleepResult({ onDone }: OngoingProps) {
 type ThoughtPhase = 'catch' | 'check' | 'truer' | 'saved';
 
 /** O3 Thought check. */
-export function ThoughtCheck({ onDone }: OngoingProps) {
+export function ThoughtCheck({ onDone, itemId }: OngoingProps) {
   const T = exercises.thoughtCheck;
   const now = useNow(60_000);
   const s = useApp((x) => x);
@@ -268,7 +268,8 @@ export function ThoughtCheck({ onDone }: OngoingProps) {
   const belief = s.beliefTest ? exercises.beliefTest.pick.options[['relax', 'sleep', 'fun', 'stress', 'lonely'].indexOf(s.beliefTest.belief)] : undefined;
   const chips = [...T.catch.chips, ...(belief ? [belief] : []), T.catch.other];
   const [phase, setPhase] = useState<ThoughtPhase>('catch');
-  const [thought, setThought] = useState<string | null>(belief ?? null);
+  // "?item=first" (Day 30 Sam story, M4, Thought check re-offer) pre-selects the first chip.
+  const [thought, setThought] = useState<string | null>(itemId === 'first' ? T.catch.chips[0] : belief ?? null);
   const [other, setOther] = useState('');
   const [beforeV, setBeforeV] = useState<number | null>(null);
   const [answers, setAnswers] = useState(['', '', '']);
