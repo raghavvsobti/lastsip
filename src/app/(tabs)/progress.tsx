@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { View, useWindowDimensions } from 'react-native';
 
 import { BadgeArt } from '@/components/badge-art';
@@ -14,6 +14,7 @@ import { after, app, exercises, generated, later } from '@/content';
 import { useNow } from '@/hooks/use-now';
 import { Art } from '@/illustrations';
 import { fill } from '@/logic/copy';
+import { courseFinished } from '@/logic/course';
 import { programDayNumber } from '@/logic/exercises';
 import { goalState } from '@/logic/money';
 import { goodThingsWeek, progressBigNumber, showsGoodThingsBlock } from '@/logic/progress-e';
@@ -23,6 +24,13 @@ import { derive } from '@/store/derived';
 import { shadows, spacing, useColors, useTypography } from '@/theme';
 
 export default function ProgressTab() {
+  const open = useApp((x) => courseFinished(x.program));
+  // Before Day 7 the tab is hidden: a deep link goes to Home.
+  if (!open) return <Redirect href="/" />;
+  return <ProgressContent />;
+}
+
+function ProgressContent() {
   const { radius } = useTypography();
   const c = useColors();
   const now = useNow();

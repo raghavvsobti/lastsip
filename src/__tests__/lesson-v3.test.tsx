@@ -416,7 +416,7 @@ describe('6.3f Medicine helps too', () => {
 
 describe('Tools rows', () => {
   it('shows "My lines", "The first few weeks, honestly" and "Medicine helps too" once their screens have shown', async () => {
-    setState({ consentAt: T });
+    setState({ consentAt: T, program: { completedAt: { 7: T }, stepReached: {} } });
     await render(<ToolsTab />);
     expect(screen.queryByText('My lines')).toBeNull();
     expect(screen.queryByText('Medicine helps too')).toBeNull();

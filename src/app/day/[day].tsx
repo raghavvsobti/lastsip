@@ -1,4 +1,5 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Button } from '@/components/button';
@@ -10,11 +11,12 @@ import { app, exercises } from '@/content';
 import { diaryLabel, pending } from '@/content/app-strings';
 import { useNow } from '@/hooks/use-now';
 import { fill } from '@/logic/copy';
+import { courseFinished } from '@/logic/course';
 import { dayStatus, PROGRAM_DAYS, type ProgramDay } from '@/logic/program';
 import { StepTrack } from '@/screens/lesson/step-track';
 import { lessonContext } from '@/screens/lesson/context';
 import { activeSteps, resumeIndex, type Step, type StepType } from '@/screens/lesson/steps';
-import { useApp } from '@/store';
+import { getState, useApp } from '@/store';
 import { dayLine, programState } from '@/store/derived';
 import { spacing, useColors, useTypography } from '@/theme';
 
@@ -34,7 +36,9 @@ function typeLabel(type: StepType): string {
 export default function LessonList() {
   const { day: raw } = useLocalSearchParams<{ day: string }>();
   const day = PROGRAM_DAYS.find((d) => String(d) === raw);
-  if (day === undefined) return <Redirect href="/" />;
+  // After Day 7 the course is not visible. Decided once on entry; a slip redo clears Day 7, so it still opens.
+  const [closed] = useState(() => courseFinished(getState().program));
+  if (day === undefined || closed) return <Redirect href="/" />;
   return <DayOverview day={day} />;
 }
 

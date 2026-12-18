@@ -13,8 +13,10 @@ import { Screen } from '@/components/screen';
 import { Txt } from '@/components/text';
 import { ThemePicker } from '@/components/theme-picker';
 import { env } from '@/config/env';
-import { app, day0, exercises, later } from '@/content';
+import { after, app, day0, exercises, later } from '@/content';
 import { dev, pending } from '@/content/app-strings';
+import { courseFinished } from '@/logic/course';
+import { ToolsContent } from '@/screens/tools-content';
 import { useDevTap } from '@/hooks/use-dev-tap';
 import { useNow } from '@/hooks/use-now';
 import { haptics } from '@/lib/haptics';
@@ -147,6 +149,14 @@ export default function ProfileTab() {
           onChange={(v) => setState((x) => ({ settings: { ...x.settings, privateNotifications: v } }))}
         />
       </Group>
+
+      {!courseFinished(s.program) ? (
+        // The Tools tab shows after Day 7. Until then the same tools live here.
+        <View style={{ gap: spacing.md }}>
+          <Txt variant="heading" accessibilityRole="header">{after.tools.title}</Txt>
+          <ToolsContent />
+        </View>
+      ) : null}
 
       <Group>
         <Row icon="mic" label={R.voice.label} line={voices.find((v) => v.id === s.voice)?.label ?? R.voice.female} action={R.voice.action} onPress={() => setVoiceOpen(true)} />

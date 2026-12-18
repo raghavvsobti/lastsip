@@ -1,4 +1,5 @@
-import { Redirect, router } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
+import { useEffect } from 'react';
 import { View } from 'react-native';
 
 import { Button } from '@/components/button';
@@ -16,6 +17,15 @@ const FREE = [0, 3, 7, 30, 90];
 
 /** Hidden developer panel (Profile, tap the version label 5 times). EXPO_PUBLIC_DEV_TOOLS builds only. */
 export default function DevPanel() {
+  // Emulator smoke test only (APK built with EXPO_PUBLIC_SMOKE_SEED): lastsip://dev?free=7 finishes the
+  // course so the after-Day-7 screens (Progress, Tools) can be opened. Ignored in every other build.
+  const { free } = useLocalSearchParams<{ free?: string }>();
+  const smokeFree = env.devTools && process.env.EXPO_PUBLIC_SMOKE_SEED && free !== undefined ? Number(free) : NaN;
+  useEffect(() => {
+    if (!Number.isInteger(smokeFree) || smokeFree < 0 || smokeFree > 3650) return;
+    devActions.fakeDaysFree(smokeFree);
+    router.replace('/');
+  }, [smokeFree]);
   if (!env.devTools) return <Redirect href="/" />;
   const home = () => router.replace('/');
   return (

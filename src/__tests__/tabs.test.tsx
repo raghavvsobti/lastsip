@@ -10,7 +10,9 @@ import { after, app, days } from '@/content';
 import { DAY } from '@/logic/time';
 import { resetState, setState } from '@/store';
 
-jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
+jest.mock('expo-router', () => ({ router: { push: jest.fn() }, Redirect: () => null }));
+
+const DAY7_DONE = { program: { completedAt: { 7: Date.now() }, stepReached: {} } };
 
 beforeEach(() => {
   resetState();
@@ -19,6 +21,7 @@ beforeEach(() => {
 
 it('keeps both craving tools and urgent support directly accessible', async () => {
   const { sos, breathing, unwell } = after.tools.rows;
+  setState(DAY7_DONE);
   await render(<ToolsTab />);
   for (const [row, route] of [[sos, '/sos'], [breathing, '/breathing'], [unwell, '/unwell']] as const) {
     await fireEvent.press(screen.getByRole('button', { name: `${row.label}. ${row.line}. ${row.action}` }));
@@ -28,6 +31,7 @@ it('keeps both craving tools and urgent support directly accessible', async () =
 
 it('shows the amount saved in the upcoming nine-month milestone', async () => {
   setState({
+    ...DAY7_DONE,
     freeSince: Date.now() - 200 * DAY,
     numbers: { drinksPerWeek: 7, costPerDrink: 2, drinkingTime: '19:00', wakeTime: '07:00', bedTime: '23:00' },
   });

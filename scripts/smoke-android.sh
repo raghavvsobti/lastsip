@@ -32,6 +32,10 @@ check() {
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 sleep 25
 check "launch"
+# Before Day 7 the tab bar shows Home, Community and Profile only (exact label match).
+for t in Progress Tools; do
+  if grep -q "text=\"$t\"" smoke/ui.xml; then echo "::error::Tab $t is visible before Day 7"; fail=1; fi
+done
 
 ROUTES="/ /progress /community /tools /profile badges breathing clinics coach coach/book coach/rate contact crisis dev doctor doctor-help doctor-summary help-someone emergency evening-plan goal groups/join groups/rules mentor milestone no-line numbers reasons record script sleep slip sos story timeline unwell check-in"
 for d in 0 1 2 3 4 5 6 7; do ROUTES="$ROUTES day/$d lesson/$d"; done
@@ -49,6 +53,22 @@ for r in $ROUTES; do
   sleep 5
   check "$r"
   # Leave modals and lessons so the next link starts clean.
+  adb shell input keyevent KEYCODE_BACK; sleep 1
+done
+
+# Before Day 7, /progress and /tools are hidden: the deep links above redirect to Home (that is the
+# expected result, not an error). Now finish the course with the smoke-only dev link and open them for real.
+adb shell "am start -W -a android.intent.action.VIEW -d 'lastsip://dev?free=7' $PKG" >/dev/null 2>&1
+sleep 6
+check "after-day7-home"
+for t in Progress Tools; do
+  if ! grep -q "text=\"$t\"" smoke/ui.xml; then echo "::error::Tab $t is missing after Day 7"; fail=1; fi
+done
+for r in /progress /tools day/1 lesson/1 badges timeline milestone?day=7 milestone?day=60; do
+  path="${r#/}"
+  adb shell "am start -W -a android.intent.action.VIEW -d 'lastsip://$path' $PKG" >/dev/null 2>&1
+  sleep 5
+  check "after7-$r"
   adb shell input keyevent KEYCODE_BACK; sleep 1
 done
 
