@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import AgeCheck from '@/app/age';
 import Consent from '@/app/consent';
 import { day0 } from '@/content';
+import { setAuthForTest } from '@/services/auth';
 
 import { hasPassedAgeCheck } from './age-gate';
 import { resetState } from './index';
@@ -20,6 +21,7 @@ jest.mock('@react-native-community/datetimepicker', () => {
 });
 
 beforeEach(() => {
+  setAuthForTest({ status: 'signedOut', user: null, skipped: false });
   resetState();
   jest.clearAllMocks();
 });
@@ -48,7 +50,11 @@ it('does not navigate or persist data for minors', async () => {
 
 it('unlocks consent in memory only and forgets the pass after deletion', async () => {
   await submitAge(18);
-  expect(router.replace).toHaveBeenCalledWith('/consent');
+  // Order: age check, sign-in, consent.
+  expect(router.replace).toHaveBeenCalledWith('/auth');
+  await render(<Consent />);
+  expect(screen.queryByText(day0.dataConsent.title)).toBeNull();
+  setAuthForTest({ status: 'signedIn', user: { id: 'u1', email: 'a@b.c', name: null } });
   await render(<Consent />);
   expect(screen.getByText(day0.dataConsent.title)).toBeTruthy();
   expect(storage.load()).toBeNull();

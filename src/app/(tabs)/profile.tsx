@@ -24,7 +24,9 @@ import { checkInOptions, defaultFrequency } from '@/logic/checkin-plan';
 import { fill } from '@/logic/copy';
 import { programDayNumber } from '@/logic/exercises';
 import { dateStart, DOCTOR_OUTCOMES, showsDay7DatePicker } from '@/logic/day7';
+import { deleteAccount, saveBeforeSignOut, signOut, useAuth } from '@/services/auth';
 import { cancelAll } from '@/services/notifications';
+import { useSyncStatus } from '@/services/sync';
 import { deleteRecording } from '@/services/recording';
 import { resetState, setState, useApp } from '@/store';
 import { actions } from '@/store/actions';
@@ -74,6 +76,11 @@ export default function ProfileTab() {
   const [voiceOpen, setVoiceOpen] = useState(false);
   const [freqOpen, setFreqOpen] = useState(false);
   const versionTap = useDevTap(() => router.push('/dev'));
+  const auth = useAuth();
+  const syncStatus = useSyncStatus();
+  const AC = pending.auth.profile;
+  const signedIn = auth.status === 'signedIn' && auth.user !== null;
+  const syncLine = syncStatus.state === 'update_needed' ? AC.updateNeeded : syncStatus.unsaved ? AC.unsaved : AC.saved;
   const voices: { id: Voice; label: string }[] = [
     { id: 'female', label: R.voice.female },
     { id: 'male', label: R.voice.male },
@@ -85,6 +92,26 @@ export default function ProfileTab() {
   const freqLine = freqOptions.find((o) => o.freq === currentFreq)?.label ?? freqOptions[0]?.label ?? '';
   const setReminder = (key: keyof typeof s.settings.reminders, v: boolean) =>
     setState((x) => ({ settings: { ...x.settings, reminders: { ...x.settings.reminders, [key]: v } }, ...(key === 'morning' ? { morningScriptAfter14: v } : {}) }));
+
+  const confirmSignOut = async () => {
+    // Send what is waiting first. If it fails, the warning says the latest changes are lost.
+    const saved = await saveBeforeSignOut();
+    Alert.alert(AC.signOutConfirm.title, saved ? AC.signOutConfirm.body : `${AC.signOutConfirm.body} ${AC.signOutConfirm.bodyUnsaved}`, [
+      { text: AC.signOutConfirm.cancel, style: 'cancel' },
+      { text: AC.signOutConfirm.confirm, style: 'destructive', onPress: () => void signOut() },
+    ]);
+  };
+
+  const confirmDeleteAccount = () =>
+    Alert.alert(AC.deleteConfirm.title, AC.deleteConfirm.body, [
+      { text: AC.deleteConfirm.cancel, style: 'cancel' },
+      {
+        text: AC.deleteConfirm.confirm,
+        style: 'destructive',
+        onPress: () =>
+          void deleteAccount().then((r) => Alert.alert(r.ok ? AC.deleteConfirm.done : AC.deleteConfirm.failed)),
+      },
+    ]);
 
   const confirmDelete = () =>
     Alert.alert(P.deleteConfirm.title, P.deleteConfirm.body, [
@@ -166,9 +193,20 @@ export default function ProfileTab() {
         <Row icon="alert" danger label={R.unwell.label} line={R.unwell.line} action={R.unwell.action} onPress={() => router.push('/unwell')} />
       </Group>
 
+      {signedIn ? (
+        <Group title={AC.label}>
+          <Row icon="user" label={auth.user?.email ? fill(AC.signedInAs, { email: auth.user.email }) : AC.noEmail} line={syncLine} />
+          <Row icon="lock" label={AC.signOut.label} line={AC.signOut.line} action={AC.signOut.action} onPress={() => void confirmSignOut()} />
+        </Group>
+      ) : null}
+
       <Group>
         <Row icon="lock" label={R.privacy.label} line={R.privacy.line} action={env.privacyUrl ? R.privacy.action : undefined} onPress={env.privacyUrl ? () => void WebBrowser.openBrowserAsync(env.privacyUrl).catch(() => undefined) : undefined} />
-        <Row label={R.delete.label} line={R.delete.line} action={R.delete.action} danger onPress={confirmDelete} />
+        {signedIn ? (
+          <Row label={AC.delete.label} line={AC.delete.line} action={AC.delete.action} danger onPress={confirmDeleteAccount} />
+        ) : (
+          <Row label={R.delete.label} line={R.delete.line} action={R.delete.action} danger onPress={confirmDelete} />
+        )}
       </Group>
 
       <Txt variant="caption" tone="muted" style={{ textAlign: 'center' }}>

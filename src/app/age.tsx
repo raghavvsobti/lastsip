@@ -42,7 +42,7 @@ export default function AgeCheck() {
       return;
     }
     passAgeCheck();
-    router.replace('/consent');
+    router.replace('/auth');
   };
 
   return (

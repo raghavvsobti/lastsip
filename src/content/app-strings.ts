@@ -16,6 +16,11 @@ export const dev = {
   passWait: 'Mark the 12-hour wait as passed',
   fakeFree: 'Fake days free',
   done: 'Done',
+  savedCopies: 'Saved copies on this phone',
+  noSavedCopies: 'No saved copy.',
+  restore: 'Restore',
+  copyFromPhone: 'Copy of this phone, [date]',
+  copyFromAccount: 'Copy from your account, [date]',
 } as const;
 
 /** Lesson list label for the drink diary step (named in exercises_integration_v2.md, not in the approved copy). */
@@ -111,6 +116,56 @@ export const pending = {
     again: 'Add another request',
     openInvite: 'Open invite link',
     inviteFailed: 'The link did not open. Please try again.',
+  },
+  /**
+   * Account and sync (docs/AUTH.md). Owner style: simple words, short sentences. Needs copy review.
+   * The consent screen (0.0b, approved copy) still says answers stay private. Review it with the privacy policy.
+   */
+  auth: {
+    title: 'Sign in to start',
+    body: 'Your account keeps your progress safe. Change phones and sign in again. Everything comes back.',
+    button: 'Continue with Google',
+    working: 'Signing you in',
+    restoring: 'Getting your data back',
+    privacy: 'We use Google only to sign you in. Your answers are saved in your private account, so they come back on a new phone.',
+    privacyLink: 'Privacy policy',
+    termsLink: 'Terms of use',
+    retry: 'Try again',
+    errors: {
+      cancelled: 'Sign in was stopped. Tap the button when you are ready.',
+      network: 'No internet. Connect to Wi-Fi or mobile data and try again.',
+      playServices: 'Google Play services are missing or old. Update them and try again.',
+      notConfigured: 'Sign in is not set up in this build.',
+      failed: 'Sign in did not work. Please try again.',
+    },
+    notSetUp: 'Sign in is not set up in this build.',
+    notSetUpNote: 'The team is still setting this up. Please try again later.',
+    continueWithout: 'Continue without account',
+    profile: {
+      label: 'Account',
+      signedInAs: 'Signed in as [email]',
+      noEmail: 'Signed in with Google',
+      saved: 'Saved to your account',
+      unsaved: 'Waiting for internet to save',
+      updateNeeded: 'Update the app to keep saving',
+      signOut: { label: 'Sign out', line: 'This phone keeps nothing of you after you sign out.', action: 'Sign out' },
+      signOutConfirm: {
+        title: 'Sign out?',
+        body: 'Your data is saved in your account. This phone deletes its copy. Sign in again to get it back.',
+        bodyUnsaved: 'We did not save your latest changes yet. If you sign out now, they are lost.',
+        confirm: 'Sign out',
+        cancel: 'Cancel',
+      },
+      delete: { label: 'Delete my account and data', line: 'Removes your account and everything saved in it. This is final.', action: 'Open' },
+      deleteConfirm: {
+        title: 'Delete your account?',
+        body: 'We delete your account and all your data from our servers and from this phone. You do not get it back.',
+        confirm: 'Delete everything',
+        cancel: 'Cancel',
+        done: 'Done. Your account and data are deleted.',
+        failed: 'Deleting did not work. Check your internet and try again.',
+      },
+    },
   },
   calls: {
     noDialer: 'Calls are not available on this device. Please dial [number].',

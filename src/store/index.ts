@@ -32,7 +32,18 @@ function hydrate(): AppState {
       return initialState();
     }
     if (!raw) return smokeSeed() ?? initialState();
-    const parsed = JSON.parse(raw) as Partial<AppState>;
+    return normalizeState(JSON.parse(raw) as Partial<AppState>);
+  } catch {
+    return initialState();
+  }
+}
+
+/**
+ * Turns any saved or synced snapshot (older versions included) into a full state with safe
+ * defaults. Used for the local save and for state that comes from the account (src/services/sync.ts).
+ */
+export function normalizeState(parsed: Partial<AppState>): AppState {
+  try {
     const base = initialState();
     if (!parsed || !Number.isFinite(parsed.consentAt) || (parsed.consentAt ?? 0) <= 0) return base;
     // Older installations or partially restored data may lack collections.
@@ -218,6 +229,9 @@ function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
+
+/** Lets the sync engine hear every change to the state (src/services/sync.ts). */
+export const subscribeStore = subscribe;
 
 /**
  * Subscribes to the store and applies `selector` during render. The snapshot is

@@ -88,3 +88,36 @@ jest.mock('react-native-safe-area-context', () => require('react-native-safe-are
 // Keep layout measurable in Jest. GPU rendering needs a device check.
 jest.mock('@shopify/react-native-skia', () => ({ Canvas: () => null, vec: (x: number, y: number) => ({ x, y }) }));
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn(async () => true) }));
+
+// In-memory replacement for the sync bookkeeping store.
+jest.mock('@/store/sync-storage', () => {
+  let value: string | null = null;
+  return {
+    syncStorage: {
+      load: () => value,
+      save: (v: string) => {
+        value = v;
+      },
+      clear: () => {
+        value = null;
+      },
+    },
+  };
+});
+
+// Native sign-in and secure storage have no JS fallback in Jest.
+jest.mock('expo-secure-store', () => ({
+  getItemAsync: jest.fn(async () => null),
+  setItemAsync: jest.fn(async () => undefined),
+  deleteItemAsync: jest.fn(async () => undefined),
+}));
+jest.mock('@react-native-google-signin/google-signin', () => ({
+  GoogleSignin: {
+    configure: jest.fn(),
+    hasPlayServices: jest.fn(async () => true),
+    signIn: jest.fn(async () => ({ type: 'cancelled', data: null })),
+    signOut: jest.fn(async () => null),
+  },
+  isErrorWithCode: (e: unknown) => Boolean(e && typeof e === 'object' && 'code' in e),
+  statusCodes: { SIGN_IN_CANCELLED: '-5', IN_PROGRESS: 'IN_PROGRESS', PLAY_SERVICES_NOT_AVAILABLE: 'PLAY_SERVICES_NOT_AVAILABLE' },
+}));

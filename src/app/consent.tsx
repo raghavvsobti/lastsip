@@ -13,6 +13,9 @@ import { env } from '@/config/env';
 import { day0 } from '@/content';
 import { actions } from '@/store/actions';
 import { hasPassedAgeCheck, resetAgeCheck } from '@/store/age-gate';
+import { useAuth } from '@/services/auth';
+import { firstScreen } from '@/logic/auth';
+import { useApp } from '@/store';
 import { spacing, useColors } from '@/theme';
 
 const privacyIcons = ['shield', 'lock', 'message', 'user'] as const;
@@ -23,7 +26,12 @@ export default function Consent() {
   const [linkFailed, setLinkFailed] = useState(false);
   const c = useColors();
   const { dataConsent: d } = day0;
-  if (!hasPassedAgeCheck()) return <Redirect href="/age" />;
+  const { authed } = useAuth();
+  const consented = useApp((st) => st.consentAt !== undefined);
+  // Order: age check, sign-in, consent.
+  const step = firstScreen({ consented, authed, agePassed: hasPassedAgeCheck() });
+  if (step === 'age') return <Redirect href="/age" />;
+  if (step === 'auth') return <Redirect href="/auth" />;
 
   async function openPolicy() {
     try {

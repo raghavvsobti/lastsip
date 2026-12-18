@@ -8,6 +8,8 @@ import { Screen, TopBar } from '@/components/screen';
 import { Title, Txt } from '@/components/text';
 import { env } from '@/config/env';
 import { dev } from '@/content/app-strings';
+import { fill } from '@/logic/copy';
+import { sync } from '@/services/sync';
 import type { ProgramDay } from '@/logic/program';
 import { devActions } from '@/store/dev-actions';
 import { spacing } from '@/theme';
@@ -69,6 +71,21 @@ export default function DevPanel() {
             />
           ))}
         </View>
+      </Card>
+
+      <Card style={{ gap: spacing.sm }}>
+        <Txt variant="bodyStrong">{dev.savedCopies}</Txt>
+        {sync.backups().length === 0 ? <Txt variant="caption" tone="soft">{dev.noSavedCopies}</Txt> : null}
+        {sync.backups().map((b, i) => (
+          <Button
+            key={b.at}
+            title={`${dev.restore}: ${fill(b.reason === 'from_account' ? dev.copyFromAccount : dev.copyFromPhone, { date: new Date(b.at).toLocaleString() })}`}
+            variant="secondary"
+            onPress={() => {
+              if (sync.restoreBackup(i)) home();
+            }}
+          />
+        ))}
       </Card>
 
       <Button title={dev.passWait} variant="secondary" onPress={() => { devActions.passWait(); home(); }} />

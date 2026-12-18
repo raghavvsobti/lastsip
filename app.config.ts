@@ -9,6 +9,14 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
 const EAS_PROJECT_ID = process.env.EAS_PROJECT_ID?.trim() || undefined;
 const UPDATES_ENABLED = Boolean(EAS_PROJECT_ID);
 
+/**
+ * Google sign-in on iPhone needs the reversed iOS client ID as a URL scheme
+ * (EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID = "123-abc.apps.googleusercontent.com" gives
+ * "com.googleusercontent.apps.123-abc"). A placeholder keeps builds without setup working. See docs/AUTH.md.
+ */
+const GOOGLE_IOS_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID?.trim() ?? '';
+const GOOGLE_IOS_URL_SCHEME = `com.googleusercontent.apps.${GOOGLE_IOS_CLIENT_ID.replace(/\.apps\.googleusercontent\.com$/, '') || 'not-configured'}`;
+
 const BRAND = {
   teal: '#08635D',
   sand: '#F8F5EE',
@@ -49,7 +57,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       monochromeImage: './assets/images/android-icon-monochrome.png',
     },
     predictiveBackGestureEnabled: false,
-    // Local-only app: no analytics, no ad ID.
+    // No analytics, no ad ID. Account data goes to Supabase only (docs/AUTH.md).
     blockedPermissions: ['com.google.android.gms.permission.AD_ID'],
   },
   plugins: [
@@ -92,6 +100,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ],
     'expo-sharing',
     'expo-localization',
+    'expo-secure-store',
+    ['@react-native-google-signin/google-signin', { iosUrlScheme: GOOGLE_IOS_URL_SCHEME }],
     '@react-native-community/datetimepicker',
     './plugins/with-android-release',
   ],

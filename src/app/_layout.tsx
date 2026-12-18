@@ -7,6 +7,7 @@ import { Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { pending } from '@/content/app-strings';
+import { initAuth, useAuth } from '@/services/auth';
 import { NotificationBridge } from '@/services/notification-bridge';
 import { retryStorage, useApp, useStorageFailure } from '@/store';
 import { isDarkTheme, spacing, themeFonts, useColors, useThemeId } from '@/theme';
@@ -33,6 +34,7 @@ export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Pro
 export default function RootLayout() {
   const scheme = isDarkTheme(useThemeId()) ? 'dark' : 'light';
   const consented = useApp((s) => s.consentAt !== undefined);
+  const { status, authed } = useAuth();
   const failure = useStorageFailure();
   const [loaded, error] = useFonts(themeFonts);
   const p = useColors();
@@ -41,7 +43,12 @@ export default function RootLayout() {
     if (loaded || error) void SplashScreen.hideAsync().catch(() => undefined);
   }, [loaded, error]);
 
-  if (!loaded && !error) return null;
+  useEffect(() => {
+    void initAuth();
+  }, []);
+
+  // The saved sign-in is read from secure storage first (no internet needed).
+  if ((!loaded && !error) || status === 'loading') return null;
 
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
 
@@ -62,11 +69,17 @@ export default function RootLayout() {
     <ThemeProvider value={theme}>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: p.background } }}>
+        {/* First screens: age check, sign-in, consent. Users who agreed before accounts only see sign-in. */}
         <Stack.Protected guard={!consented}>
           <Stack.Screen name="age" />
+        </Stack.Protected>
+        <Stack.Protected guard={!authed || !consented}>
+          <Stack.Screen name="auth" />
+        </Stack.Protected>
+        <Stack.Protected guard={!consented}>
           <Stack.Screen name="consent" />
         </Stack.Protected>
-        <Stack.Protected guard={consented}>
+        <Stack.Protected guard={consented && authed}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="badges" />
           <Stack.Screen name="breathing" />
@@ -120,7 +133,7 @@ export default function RootLayout() {
       {failure === 'save' ? (
         <View style={{ backgroundColor: p.background, paddingHorizontal: spacing.lg, paddingBottom: spacing.xl }}>{retry}</View>
       ) : null}
-      {consented ? <NotificationBridge /> : null}
+      {consented && authed ? <NotificationBridge /> : null}
     </ThemeProvider>
   );
 }
