@@ -5,7 +5,7 @@
 import { useSyncExternalStore } from 'react';
 
 import { resetAgeCheck } from './age-gate';
-import { initialState, type AppState } from './state';
+import { initialExercises, initialState, type AppState, type ExerciseData } from './state';
 import { storage } from './storage';
 
 // A failed read must never be mistaken for a fresh install. Block mutations
@@ -59,10 +59,52 @@ function hydrate(): AppState {
       },
       coach: { ...parsed.coach, messages: list(parsed.coach?.messages), ratings: list(parsed.coach?.ratings) },
       doctor: { ...base.doctor, ...parsed.doctor },
+      ...hydrateExercises(parsed),
     };
   } catch {
     return initialState();
   }
+}
+
+/** Every exercise field gets a safe default, so saves from before the exercises still load. */
+export function hydrateExercises(parsed: Partial<ExerciseData>): ExerciseData {
+  const base = initialExercises();
+  const list = <T>(value?: T[]): T[] => (Array.isArray(value) ? value.filter((v) => v != null) : []);
+  const obj = <T extends object>(value: T | undefined, fallback: T): T => (value && typeof value === 'object' && !Array.isArray(value) ? { ...fallback, ...value } : fallback);
+  const optional = <T>(value: T | undefined): T | undefined => (value && typeof value === 'object' && !Array.isArray(value) ? value : undefined);
+  const readiness = obj(parsed.readiness, base.readiness);
+  const homePlaces = optional(parsed.homePlaces);
+  const evening = optional(parsed.evening);
+  return {
+    readiness: { ...readiness, helpChips: list(readiness.helpChips) },
+    readinessHistory: list(parsed.readinessHistory),
+    diaryReminderOn: parsed.diaryReminderOn !== false,
+    tasks: obj(parsed.tasks, base.tasks),
+    triggerMap: list(parsed.triggerMap).map((t) => ({ ...t, when: list(t.when), feeling: list(t.feeling), next: list(t.next) })),
+    urgeWait: list(parsed.urgeWait),
+    beliefTest: optional(parsed.beliefTest),
+    gains: optional(parsed.gains) && { ...parsed.gains!, chips: list(parsed.gains!.chips) },
+    worries: list(parsed.worries),
+    bodyCheck: list(parsed.bodyCheck),
+    supportPerson: optional(parsed.supportPerson) && { ...parsed.supportPerson!, circle: list(parsed.supportPerson!.circle) },
+    homePlaces: homePlaces && { ...homePlaces, places: list(homePlaces.places), shoppingList: list(homePlaces.shoppingList) },
+    plans: list(parsed.plans),
+    events: list(parsed.events),
+    evening: evening && { ...evening, slots: list(evening.slots), windDown: list(evening.windDown), setUp: list(evening.setUp) },
+    plan24: optional(parsed.plan24),
+    urgeSurf: list(parsed.urgeSurf),
+    sleepReset: optional(parsed.sleepReset),
+    sleepLog: list(parsed.sleepLog),
+    thoughts: list(parsed.thoughts),
+    interests: list(parsed.interests),
+    goodThings: list(parsed.goodThings),
+    chains: list(parsed.chains),
+    problems: list(parsed.problems),
+    proudest: list(parsed.proudest),
+    doctorCard: obj(parsed.doctorCard, base.doctorCard),
+    skipped: list(parsed.skipped),
+    sleepRules: obj(parsed.sleepRules, base.sleepRules),
+  };
 }
 
 /**

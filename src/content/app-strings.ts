@@ -45,6 +45,8 @@ export const pending = {
     dayToday: 'Day [N], today',
     badgeLocked: 'Locked',
     rating: '[N] of 5 stars',
+    moveUp: 'Move up',
+    moveDown: 'Move down',
   },
   validation: {
     dob: 'Please enter a real date.',
@@ -56,6 +58,21 @@ export const pending = {
     notConfigured: 'Videos are not set up in this build yet. You can read what the video says below.',
     retry: 'Try again',
     transcript: 'What the video says',
+  },
+  /** Lesson list step labels named in exercises_integration.md (not in the approved copy). */
+  stepLabels: {
+    slider: 'Slider',
+    chips: 'Chips',
+    rank: 'Rank',
+    timer: 'Timer',
+    checklist: 'Checklist',
+    planner: 'Planner',
+    guide: 'Guide',
+  },
+  /** Empty-state fallbacks from the exercises_integration.md placeholder table. */
+  fallbacks: {
+    event: 'your event',
+    notLogged: 'not logged',
   },
   calls: {
     noDialer: 'Calls are not available on this device. Please dial [number].',

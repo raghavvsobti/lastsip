@@ -87,3 +87,4 @@ jest.mock('react-native-safe-area-context', () => require('react-native-safe-are
 
 // Keep layout measurable in Jest. GPU rendering needs a device check.
 jest.mock('@shopify/react-native-skia', () => ({ Canvas: () => null, vec: (x: number, y: number) => ({ x, y }) }));
+jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn(async () => true) }));

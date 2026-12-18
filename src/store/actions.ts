@@ -8,7 +8,76 @@ import { localDateKey } from '@/logic/time';
 
 import { getState, setState } from './index';
 import { programState } from './derived';
-import type { DiaryRecord, Numbers } from './state';
+import type { AppState, DiaryRecord, ExerciseData, Numbers, TaskId, TaskStatus } from './state';
+
+const uid = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+
+/** Exercise data updates (content/exercises.md). All of it stays on the device. */
+export const exercise = {
+  patch(update: Partial<ExerciseData> | ((s: AppState) => Partial<ExerciseData>)) {
+    setState(update);
+  },
+  saveReadiness(patch: Partial<ExerciseData['readiness']>) {
+    setState((s) => ({ readiness: { ...s.readiness, ...patch, ratedAt: Date.now() } }));
+  },
+  answerTask(day: number, id: TaskId, status: TaskStatus, carriedToToday = false) {
+    setState((s) => ({ tasks: { ...s.tasks, [day]: { id, status, answeredAt: Date.now(), carriedToToday } } }));
+  },
+  logUrgeWait(before: number, after: number) {
+    setState((s) => ({ urgeWait: [...s.urgeWait, { before, after, at: Date.now() }].slice(-50) }));
+  },
+  addBodyCheck(snap: Omit<ExerciseData['bodyCheck'][number], 'at'>) {
+    setState((s) => ({ bodyCheck: [...s.bodyCheck, { ...snap, at: localDateKey(Date.now()) }] }));
+  },
+  addPlans(plans: Omit<ExerciseData['plans'][number], 'id'>[], replaceKind?: 'trigger' | 'worry') {
+    setState((s) => ({ plans: [...s.plans.filter((p) => p.kind !== replaceKind), ...plans.map((p) => ({ ...p, id: uid() }))] }));
+  },
+  addEvents(events: Omit<ExerciseData['events'][number], 'id'>[]) {
+    const ids = events.map(() => uid());
+    setState((s) => ({ events: [...s.events, ...events.map((e, i) => ({ ...e, id: ids[i] }))].slice(-60) }));
+    return ids;
+  },
+  updateEvent(id: string, patch: Partial<ExerciseData['events'][number]>) {
+    setState((s) => ({ events: s.events.map((e) => (e.id === id ? { ...e, ...patch } : e)) }));
+  },
+  logUrgeSurf(before: number, after: number, mode: 'real' | 'memory') {
+    setState((s) => ({ urgeSurf: [...s.urgeSurf, { before, after, mode, at: Date.now() }].slice(-200) }));
+  },
+  logSleep(entry: Omit<ExerciseData['sleepLog'][number], 'date'>) {
+    const date = localDateKey(Date.now());
+    setState((s) => ({ sleepLog: [...s.sleepLog.filter((l) => l.date !== date), { ...entry, date }].slice(-60) }));
+  },
+  addThought(t: Omit<ExerciseData['thoughts'][number], 'at'>) {
+    setState((s) => ({ thoughts: [...s.thoughts, { ...t, at: Date.now() }].slice(-50) }));
+  },
+  addGoodThings(items: Omit<ExerciseData['goodThings'][number], 'id' | 'enjoy' | 'meaning' | 'done'>[]) {
+    setState((s) => ({ goodThings: [...s.goodThings, ...items.map((i) => ({ ...i, id: uid(), enjoy: null, meaning: null, done: false }))].slice(-60) }));
+  },
+  reviewGoodThing(id: string, enjoy: number | null, meaning: number | null, done: boolean) {
+    setState((s) => ({ goodThings: s.goodThings.map((g) => (g.id === id ? { ...g, enjoy, meaning, done, reviewed: true } : g)) }));
+  },
+  addChain(chain: Omit<ExerciseData['chains'][number], 'at'>, planText: { ifText: string; thenText: string }) {
+    setState((s) => ({
+      chains: [...s.chains, { ...chain, at: Date.now() }].slice(-30),
+      plans: [...s.plans, { id: uid(), kind: 'chain' as const, ifText: planText.ifText, thenChips: [], thenText: planText.thenText, triggerId: null }],
+    }));
+  },
+  addProblem(p: Omit<ExerciseData['problems'][number], 'id' | 'review'>) {
+    setState((s) => ({ problems: [...s.problems, { ...p, id: uid(), review: null }].slice(-30) }));
+  },
+  updateProblem(id: string, patch: Partial<ExerciseData['problems'][number]>) {
+    setState((s) => ({ problems: s.problems.map((p) => (p.id === id ? { ...p, ...patch } : p)) }));
+  },
+  skip(stepId: string) {
+    setState((s) => ({ skipped: [...new Set([...s.skipped, stepId])] }));
+  },
+  unskip(stepId: string) {
+    setState((s) => ({ skipped: s.skipped.filter((x) => x !== stepId) }));
+  },
+  doctorCard(patch: Partial<ExerciseData['doctorCard']>) {
+    setState((s) => ({ doctorCard: { ...s.doctorCard, ...patch } }));
+  },
+};
 
 export const actions = {
   consent() {
@@ -96,7 +165,10 @@ export const actions = {
       const last = slips[slips.length - 1];
       if (last) slips[slips.length - 1] = { ...last, causes, other };
       const newTriggers = [...causes, ...(other ? [other] : [])];
-      return { slips, triggers: [...new Set([...s.triggers, ...newTriggers])] };
+      // Slip flow screen 3 adds new triggers to the map with source "slip".
+      const known = new Set(s.triggerMap.map((t) => t.label));
+      const added = newTriggers.filter((t) => !known.has(t)).map((label, i) => ({ id: label, label, strength: 0, rank: s.triggerMap.length + i + 1, when: [], feeling: [], next: [], source: 'slip' as const }));
+      return { slips, triggers: [...new Set([...s.triggers, ...newTriggers])], triggerMap: s.triggerMap.length ? [...s.triggerMap, ...added] : s.triggerMap };
     });
   },
   redoDays6And7() {

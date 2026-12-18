@@ -52,3 +52,42 @@ it('corrects the latest slip without restarting the counter or losing earlier sl
   actions.updateSlipAmount(2);
   expect(getState()).toEqual({ ...before, slips: [before.slips[0], { ...before.slips[1], amount: 2 }] });
 });
+
+it('loads a save from before the exercises with every new field defaulted', () => {
+  jest.isolateModules(() => {
+    const local = jest.requireMock<typeof import('./storage')>('./storage');
+    // An old save: no exercise fields at all, plus a few malformed ones.
+    jest.spyOn(local.storage, 'load').mockReturnValue(
+      JSON.stringify({ consentAt: 1, reasons: ['kids'], program: { completedAt: { 0: 1 }, stepReached: {} }, triggerMap: null, readiness: 'x', evening: { slots: null } }),
+    );
+    const store = jest.requireActual<typeof import('./index')>('./index');
+    const s = store.getState();
+    expect(s.reasons).toEqual(['kids']);
+    expect(s.readiness).toEqual({ helpChips: [] });
+    expect(s.diaryReminderOn).toBe(true);
+    expect(s.tasks).toEqual({});
+    expect(s.triggerMap).toEqual([]);
+    expect(s.evening).toEqual({ slots: [], windDown: [], setUp: [] });
+    for (const key of ['urgeWait', 'worries', 'bodyCheck', 'plans', 'events', 'urgeSurf', 'sleepLog', 'thoughts', 'interests', 'goodThings', 'chains', 'problems', 'proudest', 'skipped', 'readinessHistory'] as const) {
+      expect(s[key]).toEqual([]);
+    }
+    expect(s.doctorCard).toEqual({});
+    expect(s.sleepRules).toEqual({});
+    expect(s.beliefTest).toBeUndefined();
+    expect(s.plan24).toBeUndefined();
+  });
+});
+
+it('keeps saved exercise data through a reload', () => {
+  jest.isolateModules(() => {
+    const local = jest.requireMock<typeof import('./storage')>('./storage');
+    jest.spyOn(local.storage, 'load').mockReturnValue(
+      JSON.stringify({ consentAt: 1, diaryReminderOn: false, readiness: { importance: 7, helpChips: ['doctor'] }, triggerMap: [{ id: 'a', label: 'a', strength: 5, rank: 1, source: 'day1' }] }),
+    );
+    const store = jest.requireActual<typeof import('./index')>('./index');
+    const s = store.getState();
+    expect(s.diaryReminderOn).toBe(false);
+    expect(s.readiness).toEqual({ importance: 7, helpChips: ['doctor'] });
+    expect(s.triggerMap[0]).toMatchObject({ label: 'a', when: [], feeling: [], next: [] });
+  });
+});

@@ -38,6 +38,14 @@ describe('content fidelity', () => {
     expect(strings.length).toBeGreaterThan(300);
   });
 
+  it('covers the daily and ongoing exercises from content/exercises.md', () => {
+    const fromExercises = strings.filter((s) => s.path.startsWith('content.exercises.'));
+    expect(fromExercises.length).toBeGreaterThan(600);
+    for (const key of ['readiness', 'triggerMap', 'waitTimer', 'beliefTest', 'bodyCheck', 'supportCircle', 'home', 'plans', 'evening', 'day7Words', 'plan24', 'tasks', 'taskCheck', 'urgeSurf', 'sleepReset', 'thoughtCheck', 'goodThings', 'eventPlanner', 'decisionChain', 'problemSolver', 'lookBack', 'doctorCard', 'pregnancyLines']) {
+      expect(fromExercises.some((s) => s.path.startsWith(`content.exercises.${key}.`))).toBe(true);
+    }
+  });
+
   it.each(strings.map((s) => [s.path, s.text]))('%s is word for word from the approved copy', (_path, text) => {
     expect(md.includes(text)).toBe(true);
   });
