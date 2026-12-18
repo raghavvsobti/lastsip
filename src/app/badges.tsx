@@ -46,7 +46,7 @@ export default function Badges() {
               .map((x, index) => {
                 const earned = d.earned.has(x.id);
                 const lockedLabel =
-                  group === 'milestone' && d.afterMode ? fill(b.locked, { N: Math.max(1, x.day - d.daysFree) }) : pending.a11y.badgeLocked;
+                  group === 'milestone' && d.afterMode ? fill(b.locked, { N: Math.max(1, x.day - (x.total ? d.totalFreeDays : d.daysFree)) }) : pending.a11y.badgeLocked;
                 return (
                   <View
                     key={x.id}
@@ -56,7 +56,7 @@ export default function Badges() {
                       paddingHorizontal: spacing.xs, paddingVertical: spacing.md,
                       borderRadius: radius.lg, backgroundColor: earned ? c.winSoft : c.surface }}
                   >
-                    <BadgeArt earned={earned} artwork={(group === 'program' ? programArt : milestoneArt)[index]} size={64} />
+                    <BadgeArt earned={earned} artwork={(group === 'program' ? programArt : milestoneArt)[index % (group === 'program' ? programArt.length : milestoneArt.length)]} size={64} />
                     <Txt variant="label" style={{ textAlign: 'center' }}>
                       {x.name}
                     </Txt>

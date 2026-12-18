@@ -8,11 +8,15 @@ import { Card } from '@/components/card';
 import { Screen, TopBar } from '@/components/screen';
 import { ShareCard } from '@/components/share-card';
 import { Title, Txt } from '@/components/text';
-import { after } from '@/content';
+import { Field } from '@/components/controls';
+import { after, generated, later } from '@/content';
+import { useNow } from '@/hooks/use-now';
+import { fill } from '@/logic/copy';
+import { derive } from '@/store/derived';
 import { featureOn } from '@/config/features';
 import { showsYourThirtyDays } from '@/logic/promise';
 import { YourThirtyDays } from '@/screens/your-30-days';
-import { getState } from '@/store';
+import { getState, useApp } from '@/store';
 import { actions } from '@/store/actions';
 import { spacing, useColors, useTypography } from '@/theme';
 
@@ -22,13 +26,26 @@ export default function Milestone() {
   const c = useColors();
   const { day: raw } = useLocalSearchParams<{ day: string }>();
   const day = Number(raw);
-  const m = after.milestones.find((x) => x.day === day);
+  const now = useNow();
+  const d = useApp((s) => derive(s, now));
+  const yearRow = after.milestones.find((x) => !Number.isFinite(x.day));
+  const years = Math.round(day / 365);
+  // Rows by day; "Each year after 5" for 6 years and on; total-free-days badges (negative day) for users with a slip.
+  const total = day < 0 ? generated.badges.find((b) => b.total && b.day === -day) : undefined;
+  const m =
+    after.milestones.find((x) => x.day === day) ??
+    (day > 1825 && day % 365 === 0 && yearRow ? { day, badge: fill(yearRow.badge, { N: years }), title: fill(yearRow.title, { N: years }), message: fill(yearRow.message, { N: years }), button: yearRow.button } : undefined) ??
+    (total && yearRow ? { day, badge: total.name, title: total.name, message: total.message, button: yearRow.button } : undefined);
+  const importance = useApp((s) => s.readiness.importanceReason);
+  const [adding, setAdding] = useState(false);
+  const [goodThing, setGoodThing] = useState('');
   const [sharing, setSharing] = useState(false);
   // Decided once on opening: "Make it my promise for good" changes the promise while the card is still showing its reply.
   const [thirty, setThirty] = useState(() => showsYourThirtyDays(featureOn('thirtyDayPromise'), getState().promise, day));
+  const seenDay = m?.day;
   useEffect(() => {
-    if (m) actions.markMilestoneSeen(m.day);
-  }, [m]);
+    if (seenDay !== undefined) actions.markMilestoneSeen(seenDay);
+  }, [seenDay]);
   if (!m) return <Redirect href="/" />;
   const x = after.milestoneExtras;
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
@@ -43,8 +60,25 @@ export default function Milestone() {
       case 7:
         setSharing(true);
         return;
+      case 14:
+      case 270:
+        setAdding(true);
+        return;
+      case 60:
+        router.replace('/progress');
+        return;
       case 30:
         router.replace('/script?kind=main&version=D');
+        return;
+      case 180:
+        router.replace('/ongoing/thought-check?item=first');
+        return;
+      case 730:
+      case 1095:
+        router.replace('/story');
+        return;
+      case 1825:
+        router.replace('/reasons');
         return;
       case 90:
         router.replace('/story');
@@ -68,7 +102,7 @@ export default function Milestone() {
         </Txt>
         <Title style={{ textAlign: 'center' }}>{m.title}</Title>
         <Txt variant="bodyLarge" style={{ textAlign: 'center' }}>
-          {m.message}
+          {fill(m.message, { 'money saved': d.savedText, 'importance reason': importance ?? '' })}
         </Txt>
       </View>
       {m.day === 30 ? (
@@ -76,7 +110,19 @@ export default function Milestone() {
           <ShareCard text={`${x.day30Card.title} ${x.day30Card.line}`} badge={m.badge} />
         </Card>
       ) : null}
-      {sharing ? <ShareCard text={x.day7ShareText} badge={m.badge} /> : <Button title={m.button} onPress={primary} />}
+      {adding ? (
+        <View style={{ gap: spacing.sm }}>
+          <Field multiline placeholder={later.checkinQ5.placeholder} accessibilityLabel={later.checkinQ5.placeholder} value={goodThing} onChangeText={setGoodThing} maxLength={140} />
+          <Button
+            title={later.monthlyCards[2].saveButton ?? m.button}
+            disabled={!goodThing.trim()}
+            onPress={() => {
+              actions.addGoodThingDaily(goodThing.trim());
+              close();
+            }}
+          />
+        </View>
+      ) : sharing ? <ShareCard text={x.day7ShareText} badge={m.badge} /> : <Button title={m.button} onPress={primary} />}
       {m.day === 30 && !sharing ? <Button title={x.day30Sam} variant="secondary" icon="play" onPress={() => router.push('/sam?from=day30')} /> : null}
     </Screen>
   );

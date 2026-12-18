@@ -94,7 +94,7 @@ export function derive(s: AppState, now: number) {
     savedText: formatMoney(saved, region.currency, region.locale),
     drinksNotTaken: drinksNotTakenOnDrinkDays(dpw, s.numbers?.drinkDays, total, now),
     nextWin: nextWin(after.healthWins, best, free),
-    earned: earnedBadges(generated.badges, completedDays, best),
+    earned: earnedBadges(generated.badges, completedDays, best, { total, slipped: s.slips.length > 0 }),
     // Default line is "No thanks, I don't drink." ("I'm driving tonight" is never the default).
     noLine: s.noLine ?? days.day5.sayNo.lines[0],
   };

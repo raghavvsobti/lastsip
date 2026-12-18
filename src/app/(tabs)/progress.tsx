@@ -10,11 +10,14 @@ import { Icon, TIMELINE_ICONS } from '@/components/icon';
 import { PressableScale } from '@/components/pressable-scale';
 import { Screen } from '@/components/screen';
 import { Txt } from '@/components/text';
-import { after, app, exercises, generated } from '@/content';
+import { after, app, exercises, generated, later } from '@/content';
 import { useNow } from '@/hooks/use-now';
 import { Art } from '@/illustrations';
 import { fill } from '@/logic/copy';
+import { programDayNumber } from '@/logic/exercises';
 import { goalState } from '@/logic/money';
+import { goodThingsWeek, progressBigNumber, showsGoodThingsBlock } from '@/logic/progress-e';
+import { inSlipWindow } from '@/logic/slip';
 import { useApp } from '@/store';
 import { derive } from '@/store/derived';
 import { shadows, spacing, useColors, useTypography } from '@/theme';
@@ -29,6 +32,11 @@ export default function ProgressTab() {
   const p = after.progress;
   const goal = goalState(s.goal, d.saved);
   const dpw = s.numbers?.drinksPerWeek ?? 0;
+  const E = later.progressE;
+  const big = progressBigNumber({ daysFree: d.daysFree, totalFreeDays: d.totalFreeDays, inSlipWindow: inSlipWindow(s.slipLastAt, now) });
+  const day7 = s.program.completedAt[7];
+  const programDay = day7 !== undefined ? programDayNumber(day7, now) : undefined;
+  const week = goodThingsWeek(s.goodThingsDaily, now);
 
   const nextWinLine = d.nextWin
     ? fill(p.healing.line, { N: d.nextWin.inDays, 'next win title': fill(d.nextWin.win.text, { 'money saved': d.savedText }) })
@@ -44,11 +52,18 @@ export default function ProgressTab() {
         <View accessible style={{ padding: spacing.lg, paddingBottom: 64, gap: spacing.xxs }}>
           <Contours />
           <Txt variant="bigNumber" numberOfLines={1} adjustsFontSizeToFit tone="onHero" style={{ fontSize: 64, lineHeight: 72, letterSpacing: -2 }}>
-            {d.daysFree}
+            {big.value}
           </Txt>
-          <Txt variant="heading" tone="onHero">{p.days.label}</Txt>
-          {d.daysFree === 0 ? <Txt variant="callout" tone="onHero">{p.days.zero}</Txt> : null}
-          {d.hasSlipped ? <Txt variant="callout" tone="onHero">{fill(p.days.total, { 'total free days': d.totalFreeDays })}</Txt> : null}
+          <Txt variant="heading" tone="onHero">{big.slip ? E.slipLabel : p.days.label}</Txt>
+          {big.slip ? (
+            <Txt variant="callout" tone="onHero">{d.daysFree === 0 ? E.slipRunZero : fill(E.slipRun, { 'day X': d.daysFree })}</Txt>
+          ) : (
+            <>
+              {d.daysFree === 0 ? <Txt variant="callout" tone="onHero">{p.days.zero}</Txt> : null}
+              {d.hasSlipped ? <Txt variant="callout" tone="onHero">{fill(p.days.total, { 'total free days': d.totalFreeDays })}</Txt> : null}
+            </>
+          )}
+          {s.identityLine ? <Txt variant="callout" tone="onHero">{fill(E.identity, { 'identity line': s.identityLine })}</Txt> : null}
         </View>
         <View style={{ padding: spacing.md, gap: spacing.md, backgroundColor: c.surface }}>
           <View style={{ flexDirection: Math.min(width, 640) / fontScale < 370 ? 'column' : 'row', gap: spacing.md }}>
@@ -124,6 +139,21 @@ export default function ProgressTab() {
           </Txt>
         </View>
       </PressableScale>
+
+      {showsGoodThingsBlock(s.goodThingsDaily, programDay) ? (
+        <Card style={{ gap: spacing.sm, padding: spacing.lg }}>
+          <Txt variant="heading">{E.goodThingsTitle}</Txt>
+          {week.length ? (
+            week.map((g) => (
+              <Txt key={g.at} variant="callout">
+                {`${new Intl.DateTimeFormat(undefined, { weekday: 'long' }).format(g.at)}: ${g.text}`}
+              </Txt>
+            ))
+          ) : (
+            <Txt variant="callout" tone="soft">{E.goodThingsEmpty}</Txt>
+          )}
+        </Card>
+      ) : null}
 
       <PressableScale
         scaleTo={0.99}

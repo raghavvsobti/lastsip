@@ -402,7 +402,7 @@ export function Home() {
       const s = getState();
       const d = derive(s, Date.now());
       if (!d.afterMode) return;
-      const due = pendingMilestones(d.bestStreak, s.milestonesSeen);
+      const due = pendingMilestones(d.bestStreak, s.milestonesSeen, { total: d.totalFreeDays, slipped: d.hasSlipped });
       if (due.length) router.push(`/milestone?day=${due[0]}`);
     }, []),
   );

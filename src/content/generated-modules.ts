@@ -17,8 +17,10 @@ export const badgesScreen = {
 export interface BadgeDef {
   id: string;
   group: 'program' | 'milestone';
-  /** Program day (1-7) or milestone day free (1, 3, 7, 30, 90, 365). */
+  /** Program day (1-7) or milestone day free (1, 3, 7, 14, 30 ... 1825). For `total` badges: total free days (100, 365). */
   day: number;
+  /** Total-free-days badge (users with a slip). */
+  total?: boolean;
   name: string;
   message: string;
 }
@@ -31,13 +33,18 @@ export const badges: BadgeDef[] = [
     name: r['Name'],
     message: r['One-line message'],
   })),
-  ...table('Badges > Milestone badges').map((r) => ({
-    id: `milestone-${r['Milestone'].replace('Day ', '')}`,
-    group: 'milestone' as const,
-    day: Number(r['Milestone'].replace('Day ', '')),
-    name: r['Name'],
-    message: r['One-line message'],
-  })),
+  ...table('Badges > Milestone badges').map((r) => {
+    const total = /^Total /.test(r['Milestone']);
+    const n = Number(r['Milestone'].replace(/^(Day|Total) /, ''));
+    return {
+      id: total ? `milestone-total-${n}` : `milestone-${n}`,
+      group: 'milestone' as const,
+      day: n,
+      ...(total ? { total: true } : {}),
+      name: r['Name'],
+      message: r['One-line message'],
+    };
+  }),
 ];
 
 // ---------------------------------------------------------------- Push

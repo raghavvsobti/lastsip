@@ -332,3 +332,16 @@ export const mentorInvite = {
   buttons: list(field(MI, 'Buttons')),
   reply: unquote(field(MI, 'Reply after "Yes, tell me more"')),
 } as const;
+
+/* ---------------------------------------------------------------- Progress tab (after a slip, identity line, Block 6) */
+
+const PG = 'After Day 7 > Progress tab';
+const slipLine = field(PG, 'Line under it for 30 days after a slip');
+export const progressE = {
+  slipLabel: field(PG, 'Label for 30 days after a slip'),
+  slipRun: /This run: \[day X\] days/.exec(slipLine)![0],
+  slipRunZero: /"([^"]+)"\s*\.?$/.exec(slipLine)![1],
+  identity: field(PG, 'Line under Block 1 once M6 is saved'),
+  goodThingsTitle: field(PG, 'Block 6 title'),
+  goodThingsEmpty: field(PG, 'Block 6 empty state'),
+} as const;

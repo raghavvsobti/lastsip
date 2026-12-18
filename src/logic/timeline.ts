@@ -36,19 +36,31 @@ export function groupWins<T extends WinLike & { when: string }>(wins: readonly T
   return [...groups.values()].sort((a, b) => a.days - b.days);
 }
 
-export const MILESTONE_DAYS = [1, 3, 7, 30, 90, 365] as const;
+export const MILESTONE_DAYS = [1, 3, 7, 14, 30, 60, 90, 180, 270, 365, 730, 1095, 1825] as const;
+/** Total-free-days milestones (users with a slip). Stored in `milestonesSeen` as the negative number. */
+export const TOTAL_MILESTONE_DAYS = [100, 365] as const;
 
 /** Program badges come from finished days; milestone badges from the best run. */
 export function earnedBadges(
-  badges: readonly { id: string; group: 'program' | 'milestone'; day: number }[],
+  badges: readonly { id: string; group: 'program' | 'milestone'; day: number; total?: boolean }[],
   completedDays: readonly number[],
   best: number,
+  totals?: { total: number; slipped: boolean },
 ): Set<string> {
   const done = new Set(completedDays);
-  return new Set(badges.filter((b) => (b.group === 'program' ? done.has(b.day) : best >= b.day)).map((b) => b.id));
+  return new Set(
+    badges
+      .filter((b) => (b.group === 'program' ? done.has(b.day) : b.total ? Boolean(totals?.slipped) && (totals?.total ?? 0) >= b.day : best >= b.day))
+      .map((b) => b.id),
+  );
 }
 
 /** Milestones reached but not yet shown ("Each opens the first time the app is opened after the milestone"). */
-export function pendingMilestones(best: number, seen: readonly number[]): number[] {
-  return MILESTONE_DAYS.filter((d) => best >= d && !seen.includes(d));
+export function pendingMilestones(best: number, seen: readonly number[], totals?: { total: number; slipped: boolean }): number[] {
+  const days: number[] = [...MILESTONE_DAYS];
+  // Each year after 5.
+  for (let y = 6; y * 365 <= best; y++) days.push(y * 365);
+  const out = days.filter((d) => best >= d && !seen.includes(d));
+  if (totals?.slipped) out.push(...TOTAL_MILESTONE_DAYS.filter((d) => totals.total >= d && !seen.includes(-d)).map((d) => -d));
+  return out;
 }
