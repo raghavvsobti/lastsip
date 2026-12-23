@@ -12,6 +12,10 @@ v1 is offline-first. Users sign in with Google. The app works fully offline and 
 - **After Day 7**: daily check-in, slip flow, Progress (days free, money saved, drinks not taken, goal bar), body healing timeline with countdowns, 13 badges, milestone screens, local notifications with Private notifications on by default, share cards with the app name off by default.
 - **Tools, Community, Profile**: script recording in your own voice, evening plan, no line, sleep help, coach chat (stub service), book a call, WhatsApp join (opens only after the consent tick), delete all data.
 
+## Marketing site
+
+`site/` is a static page with no build step. On Vercel, import this repo and set Root Directory to `site`. three.js draws the rope (`site/js/rope.js`), CanvasKit (Skia) draws the wave and the glasses (`site/js/skia.js`). Put the download link in `DOWNLOAD_URL` near the end of `site/index.html` when the app is public. The Day 1 film there is the no-drink cut, because anyone sees it before the safety check.
+
 ## Getting started
 
 Requirements: Node 22, npm 10. For device builds: Android Studio (Android) or Xcode 16+ on a Mac (iOS).

@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LastSip, the 7-day app to stop drinking</title>
+<meta name="claude:search" content="A one-page website for LastSip, a phone app that helps adults stop drinking in seven short lessons. A 3D rope with seven crossings comes undone as you scroll, one crossing a day, and ends as a horizon with a sunrise. Includes the full Day 1 film, a breathing wave you play, a yearly drink calculator, real app screens, safety advice and questions. Landing page, product site.">
+<meta name="description" content="One 20-minute lesson a day for seven days. Films, exercises and a craving button, then one last drink or none. With a safety check before you start.">
+<meta property="og:title" content="LastSip, the 7-day app to stop drinking">
+<meta property="og:description" content="Seven short lessons take alcohol apart. On Day 7 you stop.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="img/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#2b1024">
+<link rel="icon" href="img/favicon.png">
+<link rel="apple-touch-icon" href="img/icon-192.png">
+<link rel="preload" href="fonts/display.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"Funnel Display";src:url(fonts/display.woff2) format("woff2");font-weight:300 800;font-display:swap}
+@font-face{font-family:"Funnel Sans";src:url(fonts/sans.woff2) format("woff2");font-weight:300 800;font-display:swap}
+:root{color-scheme:light;--plum:#2b1024;--teal:#0b5a56;--deep:#06403f;--peach:#ffd8bd;--blush:#fff3ea;--sun:#ff9d57;--wine:#8c2f3b;--g:clamp(20px,5vw,72px);--ease:cubic-bezier(.2,.8,.2,1)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--plum);color:var(--plum);font:400 18px/1.55 "Funnel Sans",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:"Funnel Display",system-ui,sans-serif;font-weight:500;line-height:1.02;letter-spacing:-.035em;margin:0;text-wrap:balance}
+h2{font-size:clamp(38px,5.6vw,84px)}
+h3{font-size:clamp(23px,2vw,30px);line-height:1.12;letter-spacing:-.02em}
+p{margin:0;text-wrap:pretty}
+a{color:inherit;text-underline-offset:.22em;text-decoration-thickness:1px}
+img,canvas,video{display:block;max-width:100%}
+.wrap{width:min(1320px,100% - 2*var(--g));margin-inline:auto}
+.lead{font-size:clamp(18px,1.45vw,22px);line-height:1.5;max-width:34em}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:0 26px;border-radius:14px;border:0;background:var(--sun);color:var(--plum);font:600 17px/1 "Funnel Sans",system-ui,sans-serif;text-decoration:none;cursor:pointer;transition:transform .25s var(--ease),background .2s}
+.btn:hover{transform:translateY(-2px);background:#ffb27a}.btn:active{transform:translateY(1px)}
+.btn.line{background:none;color:inherit;box-shadow:inset 0 0 0 1.5px currentColor}.btn.line:hover{background:rgb(255 255 255/.12)}
+:focus-visible{outline:3px solid var(--sun);outline-offset:3px;border-radius:8px}
+.skip{position:absolute;left:12px;top:-80px;z-index:50;background:#fff;color:var(--plum);padding:12px 18px;border-radius:10px}.skip:focus{top:12px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<style>
+.nav{position:fixed;inset:0 0 auto;z-index:20;color:#fff;transition:transform .4s var(--ease),background .3s}
+.nav .wrap{display:flex;align-items:center;gap:30px;height:76px}
+.nav.up{transform:translateY(-100%)}
+.nav.solid{background:var(--plum)}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto;font:600 24px/1 "Funnel Display",sans-serif;letter-spacing:-.03em;text-decoration:none;min-height:44px}
+.brand svg{height:32px;width:auto}
+.nav nav{display:flex;gap:28px}
+.nav nav a{text-decoration:none;font-size:16px;padding:10px 0;background:linear-gradient(currentColor,currentColor) 0 80%/0 1.5px no-repeat;transition:background-size .3s var(--ease)}
+.nav nav a:hover{background-size:100% 1.5px}
+.nav .btn{min-height:44px;padding:0 18px;font-size:16px;border-radius:12px}
+@media(max-width:860px){.nav nav{display:none}.nav .wrap{height:66px}}
+</style>
+<header class="nav" id="nav"><div class="wrap">
+  <a class="brand" href="#main" aria-label="LastSip, back to the top"><svg viewBox="0 0 114 160" aria-hidden="true"><path d="M57 0C57 0 0 62 0 103a57 57 0 0 0 114 0C114 62 57 0 57 0Z" fill="#0f7a73"/><path d="M30 103a27 27 0 0 1 54 0Z" fill="#ff9d57"/><rect x="12" y="103" width="90" height="9" rx="4.5" fill="#fff"/><rect x="32" y="125" width="50" height="8" rx="4" fill="#9fc6c0"/></svg>LastSip</a>
+  <nav aria-label="Main"><a href="#days">Seven days</a><a href="#film">Day 1 film</a><a href="#wave">Cravings</a><a href="#safety">Safety</a><a href="#questions">Questions</a></nav>
+  <a class="btn" href="#film">Watch Day 1</a>
+</div></header>
+
+<main id="main">
+<style>
+.story{display:grid;background:var(--bg,#2b1024);color:#fdeee6;--ink:#fdeee6}
+.story.day{color:var(--plum)}
+.story>*{grid-area:1/1}
+.stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+.stage canvas{width:100%;height:100%}
+.stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:100% 50%;display:none}
+.nogl .stage img{display:block}.nogl .stage canvas{display:none}
+.steps{position:relative;z-index:1;pointer-events:none}
+.steps a,.steps button{pointer-events:auto}
+.step{min-height:100vh;min-height:100svh;display:flex;align-items:center}
+.step>.wrap>*{max-width:min(620px,46vw)}
+.hero h1{font-size:clamp(50px,8vw,128px);line-height:.93;max-width:min(760px,56vw);font-weight:500}
+.hero .lead{margin-top:28px;max-width:min(500px,42vw)}
+.acts{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
+.hero small{display:block;margin-top:22px;font-size:16px;opacity:.86;max-width:min(430px,42vw)}
+.step h2{font-size:clamp(42px,5.8vw,92px)}
+.step .n{font:500 clamp(21px,1.7vw,26px)/1.2 "Funnel Display",sans-serif;margin-bottom:16px;letter-spacing:-.01em}
+.step .lead{margin-top:22px;max-width:min(450px,40vw)}
+.step.last{align-items:flex-start;color:var(--plum);min-height:165vh;min-height:165svh}
+.last .wrap{padding-top:14vh;text-align:center;position:sticky;top:0}
+.last .wrap>*{max-width:none!important;margin-inline:auto}
+.last .lead{max-width:32em!important}
+@media(max-width:800px){
+ .step{align-items:flex-end;padding-bottom:8svh}
+ .step>.wrap>*,.hero h1,.hero .lead,.hero small,.step .lead{max-width:none}
+ .hero h1{font-size:clamp(46px,13.4vw,76px)}
+ .hero .lead{margin-top:18px}.acts{margin-top:22px}.hero small{margin-top:16px;font-size:15px}
+ .hero .acts .btn{flex:1 1 auto;padding:0 16px}
+ .step.last{align-items:flex-start;padding:0}.last .wrap{padding-top:13svh}
+}
+</style>
+<section class="story" id="story" aria-label="Seven days">
+  <div class="stage"><canvas id="rope" aria-hidden="true"></canvas><img src="img/rope.webp" alt="" loading="lazy"></div>
+  <div class="steps">
+    <div class="step hero"><div class="wrap">
+      <h1>Seven days to your last drink.</h1>
+      <p class="lead">LastSip is a phone app. You do one 20-minute lesson a day and leave your drinking as it is. On Day 7 you have one last drink, or none, and stop.</p>
+      <div class="acts"><a class="btn" href="#film">Watch the Day 1 film</a><a class="btn line" href="#days">See the seven days</a></div>
+      <small>Shakes, sweats or fits when you go without? <a href="#safety">See a doctor before you stop.</a></small>
+    </div></div>
+    <div class="step" id="days"><div class="wrap"><p class="n">Day 1</p><h2>Why do I drink?</h2><p class="lead">Tonight&rsquo;s drink calms the nerves last night&rsquo;s drink left behind. You meet Sam, see the loop, and write down what sets off yours.</p></div></div>
+    <div class="step"><div class="wrap"><p class="n">Day 2</p><h2>Myths about alcohol</h2><p class="lead">It helps me sleep. I need it at parties. Seven beliefs go on a scale, and you decide which side is heavier.</p></div></div>
+    <div class="step"><div class="wrap"><p class="n">Day 3</p><h2>What alcohol does to your body</h2><p class="lead">You follow a drink from the mouth to the liver to the brain. Then you see what starts to heal once you stop, with the source under each fact.</p></div></div>
+    <div class="step"><div class="wrap"><p class="n">Day 4</p><h2>Money and time</h2><p class="lead">You type in a normal week. The app adds up the year, taxis and late food included. Then a film about Saturday at 9 am.</p></div></div>
+    <div class="step"><div class="wrap"><p class="n">Day 5</p><h2>Saying no</h2><p class="lead">Six ways to turn down a drink, and three real situations to try them in. You keep the line which sounds most like you.</p></div></div>
+    <div class="step"><div class="wrap"><p class="n">Day 6</p><h2>Cravings and sleep</h2><p class="lead">You learn to ride a craving, plan your first free evening, and record a message in your own voice for the hard minutes.</p></div></div>
+    <div class="step"><div class="wrap"><p class="n">Day 7</p><h2>The last sip</h2><p class="lead">You notice how the drink tastes, pour the rest away and sign a promise. Pregnant, on medicine or already stopped? Your Day 7 has no drink in it.</p></div></div>
+    <div class="step last"><div class="wrap"><h2>Then it&rsquo;s morning.</h2><p class="lead">No fog, no checking your phone to see what you said.</p></div></div>
+  </div>
+</section>
+
+<style>
+.film{background:var(--teal);color:#fff;padding:clamp(70px,9vw,140px) 0}
+.film .top{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(32px,6vw,100px);align-items:center}
+.film .lead{margin-top:24px}
+.film ul{list-style:none;margin:34px 0 0;padding:0;display:grid;gap:0}
+.film li{border-top:1px solid rgb(255 255 255/.24)}
+.film li button{all:unset;box-sizing:border-box;width:100%;display:flex;justify-content:space-between;gap:16px;padding:12px 0;min-height:48px;align-items:center;font:500 clamp(18px,1.4vw,21px)/1.2 "Funnel Display",sans-serif;cursor:pointer;transition:padding .3s var(--ease),color .2s}
+.film li span{font:400 16px/1.2 "Funnel Sans",sans-serif;opacity:.8}
+.film li button:hover,.film li button[aria-pressed=true]{padding-left:14px;color:#ffc79c}
+.film li button:focus-visible{outline:3px solid var(--sun);outline-offset:-3px}
+.screen{position:relative;justify-self:center;width:min(430px,100%);aspect-ratio:9/16;border-radius:28px;overflow:hidden;background:var(--deep);box-shadow:0 40px 80px -30px rgb(0 0 0/.55)}
+.screen video,.screen img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+.screen img{transition:opacity .35s}
+.play{position:absolute;left:50%;bottom:14px;translate:-50% 0;white-space:nowrap;box-shadow:0 10px 30px rgb(0 0 0/.35)}
+.play svg{width:18px;height:18px}
+.playing .play,.playing img{opacity:0;pointer-events:none;visibility:hidden}
+@media(max-width:860px){.film .top{display:flex;flex-direction:column;align-items:stretch}.film .txt{display:contents}.film .txt .lead{margin-top:-12px}.film ul{order:3;margin-top:0}.screen{order:2;align-self:center}}
+</style>
+<section class="film" id="film"><div class="wrap top">
+  <div class="txt">
+    <h2>Day 1 is three minutes. Watch all of it here.</h2>
+    <p class="lead">Eight hand-drawn films follow Sam, who says &ldquo;only one tonight&rdquo; and has four. Nobody gets shamed, and Sam never looks like a warning poster.</p>
+    <ul id="films"></ul>
+  </div>
+  <div class="screen" id="screen"><video id="video" playsinline preload="none" poster="img/film1.webp" src="video/day1.mp4"></video><img id="still" src="img/film1.webp" alt="Sam in a dark kitchen, hands on his head, four empty bottles on the counter"><button class="btn play" id="play" type="button"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M4 2.2v13.6a1 1 0 0 0 1.5.9l11-6.8a1 1 0 0 0 0-1.8l-11-6.8A1 1 0 0 0 4 2.2Z" fill="currentColor"/></svg><span>Play Day 1, 3:16</span></button></div>
+</div></section>
+
+<style>
+.sum{background:var(--peach);padding:clamp(70px,9vw,130px) 0}
+.sum .cols{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(32px,5vw,90px);margin-top:clamp(32px,4vw,64px);align-items:stretch}
+.sum label{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:18px}
+.sum output{font:500 34px/1 "Funnel Display",sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.sum .ctl+.ctl{margin-top:22px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;margin:0;background:none;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:6px;background:linear-gradient(var(--wine),var(--wine)) 0/var(--v,30%) 100% no-repeat,rgb(43 16 36/.18)}
+input[type=range]::-moz-range-track{height:6px;border-radius:6px;background:rgb(43 16 36/.18)}input[type=range]::-moz-range-progress{height:6px;border-radius:6px;background:var(--wine)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-12px;border-radius:50%;background:var(--plum);border:0;transition:transform .2s var(--ease)}
+input[type=range]::-moz-range-thumb{width:30px;height:30px;border-radius:50%;background:var(--plum);border:0}
+input[type=range]:active::-webkit-slider-thumb{transform:scale(1.18)}
+.sum select{font:500 17px/1 "Funnel Sans",sans-serif;color:inherit;background:transparent;border:1.5px solid rgb(43 16 36/.45);border-radius:12px;min-height:46px;padding:0 12px;margin-top:20px}
+.total{margin-top:30px;padding-top:26px;border-top:1.5px solid rgb(43 16 36/.25)}
+.total strong{display:block;font:500 clamp(58px,7.6vw,122px)/.95 "Funnel Display",sans-serif;letter-spacing:-.05em;color:var(--wine);font-variant-numeric:tabular-nums}
+.total p{margin-top:12px;max-width:26em}
+.total .btn{margin-top:24px;background:var(--plum);color:#fff}.total .btn:hover{background:#4a2140}
+.glasses{position:relative;min-height:480px}
+.glasses canvas{position:absolute;inset:0;width:100%;height:100%}
+@media(max-width:860px){.sum .cols{grid-template-columns:minmax(0,1fr)}.glasses{min-height:0;height:380px}}
+</style>
+<section class="sum" id="cost"><div class="wrap">
+  <h2>Put a normal week in. Look at the year.</h2>
+  <div class="cols">
+    <div>
+      <div class="ctl"><label for="drinks">Drinks in a normal week <output id="dOut" for="drinks">14</output></label><input type="range" id="drinks" min="1" max="50" value="14"></div>
+      <div class="ctl"><label for="price">Price of one drink <output id="pOut" for="price">$7</output></label><input type="range" id="price" min="1" max="80" value="7"></div>
+      <label class="cur" for="cur" style="justify-content:flex-start;align-items:center"><span style="margin-top:20px">Currency</span><select id="cur"><option value="USD">US dollar</option><option value="AED">UAE dirham</option><option value="EUR">Euro</option><option value="GBP">British pound</option><option value="INR">Indian rupee</option></select></label>
+      <div class="total" aria-live="polite"><strong id="sum">$5,110</strong><p id="sumText">and 730 drinks in one year. Every glass here is one of them.</p><button class="btn" id="clear" type="button">Clear the table</button></div>
+    </div>
+    <div class="glasses"><canvas id="glasses" role="img" aria-label="One small glass drawn for every drink in the year"></canvas></div>
+  </div>
+</div></section>
+
+<style>
+.wave{position:relative;min-height:100vh;min-height:100svh;background:linear-gradient(#f3a57e,#fddbb5 58%,#187a77 58%,#06403f);overflow:hidden;display:flex;flex-direction:column;justify-content:space-between}
+.wave canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .6s;touch-action:pan-y}.wave canvas.on{opacity:1}
+.wave .wrap{position:relative;pointer-events:none}.wave button{pointer-events:auto}
+.wave .hd{padding-top:clamp(72px,8vw,110px);display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:24px 60px;align-items:end}
+.wave .ft{padding-bottom:clamp(36px,5vw,64px);color:#fff;display:flex;justify-content:space-between;align-items:end;gap:24px;flex-wrap:wrap}
+.phase{font:500 clamp(40px,6vw,92px)/1 "Funnel Display",sans-serif;letter-spacing:-.04em}
+.phase small{display:block;font:400 18px/1.4 "Funnel Sans",sans-serif;letter-spacing:0;margin-top:10px}
+@media(max-width:860px){.wave .hd{grid-template-columns:minmax(0,1fr)}.wave .ft .btn{width:100%}}
+</style>
+<section class="wave" id="wave">
+  <canvas id="sea" aria-hidden="true"></canvas>
+  <div class="wrap hd"><h2>A craving is a wave. Ride this one.</h2><p class="lead">It climbs, it peaks and it drops, even when you do nothing. The app&rsquo;s SOS button plays your script, then breathes with you: 5 in, 5 hold, 5 out.</p></div>
+  <div class="wrap ft"><p class="phase" aria-live="polite"><span id="phase">Ready?</span><small id="round">Five rounds, 75 seconds</small></p><button class="btn" id="breathe" type="button">Start breathing</button></div>
+</section>
+
+<style>
+.after{background:var(--blush);padding:clamp(70px,9vw,140px) 0 clamp(60px,8vw,120px)}
+.after .lead{margin-top:22px}
+.rail{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(18px,2.4vw,40px);margin-top:clamp(40px,5vw,72px)}
+.rail article{display:flex;flex-direction:column;gap:12px}
+.phone{border-radius:14%/6.6%;padding:3%;background:var(--plum);margin-bottom:14px;overflow:hidden;transition:transform .5s var(--ease)}
+.phone img{width:100%;height:auto;border-radius:11.5%/5.3%;}
+.rail article:hover .phone{transform:translateY(-8px)}
+.rail article:nth-child(even){padding-top:clamp(0px,4vw,64px)}
+@media(max-width:860px){.rail{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:calc(-1*var(--g));padding-inline:var(--g);scroll-padding-inline:var(--g);scrollbar-width:none}.rail::-webkit-scrollbar{display:none}.rail article{flex:0 0 72%;scroll-snap-align:start}.rail article:nth-child(even){padding-top:0}}
+</style>
+<section class="after" id="after"><div class="wrap">
+  <h2>The cravings come back. The app stays.</h2>
+  <p class="lead">The course ends on Day 7. These four stay on your phone for as long as you want them.</p>
+  <div class="rail" tabindex="0" role="group" aria-label="App screens">
+    <article><div class="phone"><img src="img/sos.webp" width="780" height="1688" loading="lazy" alt="SOS screen reading: I am a non-drinker now. Some days, I still feel the pull."></div><h3>An SOS button</h3><p>One tap plays your craving script. &ldquo;I feel unwell&rdquo; sits right under it.</p></article>
+    <article><div class="phone"><img src="img/record.webp" width="780" height="1688" loading="lazy" alt="Record your script screen"></div><h3>Your own voice</h3><p>You record the script on Day 6. At 9 pm on a bad Friday, you hear yourself.</p></article>
+    <article><div class="phone"><img src="img/progress.webp" width="780" height="1688" loading="lazy" alt="Progress screen showing 12 days alcohol-free and money saved"></div><h3>What you got back</h3><p>Free days, money kept and drinks not taken, worked out from your own numbers.</p></article>
+    <article><div class="phone"><img src="img/timeline.webp" width="780" height="1688" loading="lazy" alt="Body healing timeline with sources"></div><h3>A healing timeline</h3><p>From the first full day to five years, with a source link under each card.</p></article>
+  </div>
+</div></section>
+
+<style>
+.safety{background:var(--plum);color:#fdeee6;padding:clamp(70px,9vw,140px) 0}
+.safety .cols{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:clamp(32px,6vw,100px)}
+.safety .lead{margin-top:24px}
+.safety ul{list-style:none;margin:0;padding:0}
+.safety li{padding:20px 0;border-bottom:1px solid rgb(253 238 230/.24);font:500 clamp(20px,1.7vw,26px)/1.25 "Funnel Display",sans-serif;letter-spacing:-.01em}
+.safety li:first-child{border-top:1px solid rgb(253 238 230/.24)}
+.now{margin-top:32px;background:#ffcfb8;color:var(--plum);border-radius:18px;padding:22px 24px}
+.now b{font-weight:650}
+@media(max-width:860px){.safety .cols{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="safety" id="safety"><div class="wrap cols">
+  <div><h2>Some people must not stop on their own.</h2><p class="lead">For most people, stopping is safe. For some, stopping all at once is dangerous. The app asks these questions on Day 0. A yes keeps Day 7 shut until a doctor has made a plan with you.</p>
+  <p class="now"><b>Confused, shaking badly, seeing things or having a fit?</b> Call your local emergency number now.</p></div>
+  <ul>
+    <li>You drink in the morning to feel normal or steady your nerves.</li>
+    <li>Your hands shake or you sweat a lot without a drink.</li>
+    <li>You have had a fit, or seen or heard things, after stopping.</li>
+    <li>You have needed a detox or a hospital because you stopped.</li>
+    <li>You are pregnant, or you take medicine for sleep, nerves or pain.</li>
+  </ul>
+</div></section>
+
+<style>
+.faq{background:#fff;padding:clamp(70px,9vw,130px) 0}
+.faq .cols{display:grid;grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr);gap:clamp(28px,6vw,100px)}
+.faq details{border-bottom:1.5px solid rgb(43 16 36/.16)}
+.faq details:first-child{border-top:1.5px solid rgb(43 16 36/.16)}
+.faq summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;gap:20px;align-items:center;padding:22px 0;min-height:44px;font:500 clamp(20px,1.8vw,27px)/1.2 "Funnel Display",sans-serif;letter-spacing:-.02em}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"";flex:none;width:18px;height:18px;background:linear-gradient(currentColor,currentColor) 50%/100% 2px no-repeat,linear-gradient(currentColor,currentColor) 50%/2px 100% no-repeat;transition:transform .3s var(--ease)}
+.faq details[open] summary::after{transform:rotate(45deg)}
+.faq details p{padding:0 40px 26px 0;max-width:40em}
+@media(max-width:860px){.faq .cols{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="faq" id="questions"><div class="wrap cols">
+  <h2>Fair questions</h2>
+  <div>
+    <details open><summary>Do I have to stop on Day 1?</summary><p>No. You leave your drinking as it is until Day 7, and you don&rsquo;t drink more either. If you&rsquo;re pregnant or you&rsquo;ve already stopped, the app switches to lessons with no drinking in them.</p></details>
+    <details><summary>I&rsquo;m not sure I want to quit. Is this for me?</summary><p>Not sure is a fine place to start. Each day you check one claim against your own life. You make the choice on Day 7.</p></details>
+    <details><summary>What happens if I drink after Day 7?</summary><p>You tap &ldquo;I had a drink&rdquo;. The free days you earned stay counted. You look at what set it off, make a 24-hour plan and redo two lessons. If you drank a lot over several days, the app sends you to a doctor first.</p></details>
+    <details><summary>Where do my answers go?</summary><p>They live on your phone, and the app works with no internet. When you sign in with Google, a copy is saved to your account, so a new phone picks up where the old one stopped. The app has no analytics trackers.</p></details>
+    <details><summary>Is LastSip a treatment?</summary><p>No. It&rsquo;s a self-help course for adults over 18. It doesn&rsquo;t replace a doctor, a therapist or a detox clinic, and it tells you when you need one.</p></details>
+  </div>
+</div></section>
+</main>
+
+<style>
+.end{background:linear-gradient(#ffd8bd,#ffb98c);color:var(--plum);overflow-x:clip;position:relative;z-index:1}
+.end .hd{padding:clamp(70px,9vw,140px) 0 0;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:24px 80px;align-items:end}
+.end .acts{margin-top:26px}.end .btn{background:var(--plum);color:#fff}.end .btn:hover{background:#4a2140}
+.sunset{position:relative;margin-top:clamp(36px,5vw,70px);height:clamp(170px,30vw,620px)}
+.sunset i{position:absolute;left:50%;bottom:0;width:clamp(260px,44vw,700px);aspect-ratio:2/1;translate:-50% 0;border-radius:999px 999px 0 0;background:#ff7d3f}
+.sunset b{position:absolute;inset:auto 0 0;text-align:center;font:600 clamp(82px,26.4vw,560px)/.74 "Funnel Display",sans-serif;letter-spacing:-.045em;color:var(--teal);pointer-events:none;white-space:nowrap;translate:0 1.2%;user-select:none}
+.foot{background:var(--teal);color:#fff;padding:clamp(48px,8vw,150px) 0 40px;border-top:8px solid #fff3e2}
+.foot .wrap{display:flex;flex-wrap:wrap;gap:12px 34px;align-items:center;font-size:16px}
+.foot p{margin-right:auto}.foot a{display:inline-flex;min-height:44px;align-items:center}
+@media(max-width:860px){.end .hd{grid-template-columns:minmax(0,1fr)}.foot p{width:100%}}
+</style>
+<section class="end" id="get">
+  <div class="wrap hd"><h2>Start with three minutes tonight.</h2><div><p class="lead" id="status">The Android app is in testing now. Before it opens to everyone, a doctor reviews every line of health advice in it.</p><div class="acts"><a class="btn" id="cta" href="#film">Watch the Day 1 film</a></div></div></div>
+  <div class="sunset" aria-hidden="true"><i></i><b>LastSip</b></div>
+</section>
+<footer class="foot"><div class="wrap"><p>Built by Raghav Sobti</p><a href="https://swipewipe-landing.vercel.app">SwipeWipe</a><a href="https://lokin-site.vercel.app">Betterish</a><a href="#main">Back to the top</a></div></footer>
+
+<script type="module">
+{
+/* When the app is public, put its link here. The last button turns into a download button. */
+const DOWNLOAD_URL = '';
+
+const $ = (s) => document.querySelector(s), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clamp = (x) => Math.min(1, Math.max(0, x));
+if (DOWNLOAD_URL) { $('#cta').href = DOWNLOAD_URL; $('#cta').textContent = 'Download for Android'; $('#status').textContent = 'The Android app is ready.'; }
+
+/* ---------- story: ground colour, ink, rope ---------- */
+const story = $('#story'), steps = [...document.querySelectorAll('.step')], nav = $('#nav');
+const GROUND = ['#2b1024', '#3a132c', '#501930', '#6a2136', '#7f2b39', '#f6b596', '#fbc8a9', '#fdd8bf', '#ffd9b8'].map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)));
+function progress() {
+  let p = 0;
+  for (let i = 0; i < steps.length; i++) {
+    const top = steps[i].getBoundingClientRect().top;
+    if (top > 0.5) { if (i) { const a = steps[i - 1].getBoundingClientRect().top; p = i - 1 + clamp(-a / (top - a)); } break; }
+    p = i;
+  }
+  return Math.max(0, p);
+}
+let lastY = scrollY, rope;
+function onScroll() {
+  const p = progress(), i = Math.min(Math.floor(p), 7), f = clamp((p - i - 0.3) / 0.4), k = f * f * (3 - 2 * f);
+  const c = GROUND[i].map((v, j) => Math.round(v + (GROUND[i + 1][j] - v) * k));
+  story.style.setProperty('--bg', `rgb(${c})`);
+  story.classList.toggle('day', p > 4.5);
+  steps[7].style.opacity = p > 7 ? 1 - clamp((p - 7.08) / 0.2) : 1; steps[8].style.opacity = clamp((p - 7.84) / 0.14);
+  const y = scrollY;
+  if (rope) { rope.state.p = p; rope.state.kick = Math.min(1, rope.state.kick + Math.abs(y - lastY) / 1600); }
+  nav.classList.toggle('up', y > lastY && y > 300);
+  nav.classList.toggle('solid', y > 120);
+  lastY = y;
+}
+addEventListener('scroll', onScroll, { passive: true }); addEventListener('resize', onScroll); onScroll();
+
+try {
+  const { createRope } = await import('./js/rope.js');
+  rope = createRope($('#rope'));
+  let on = true, shown = -1;
+  const frame = (ms) => { if (!on) return; if (!still || rope.state.p !== shown) { shown = rope.state.p; rope.render(ms / 1000, still); } requestAnimationFrame(frame); };
+  new IntersectionObserver(([e]) => { const was = on; on = e.isIntersecting; if (on && !was) requestAnimationFrame(frame); }).observe(story);
+  addEventListener('resize', () => { rope.resize(); shown = -1; });
+  addEventListener('pointermove', (e) => { rope.state.tx = (e.clientX / innerWidth) * 2 - 1; rope.state.ty = (e.clientY / innerHeight) * 2 - 1; }, { passive: true });
+  onScroll(); requestAnimationFrame(frame);
+} catch (e) { console.warn(e); document.documentElement.classList.add('nogl'); }
+
+/* ---------- films ---------- */
+const FILMS = [['The trap', 'Day 1', 'Sam in a dark kitchen, hands on his head, four empty bottles on the counter'], ['What alcohol gives you', 'Day 2', 'A brass scale with a feather side and a heavy side'], ['Inside your body', 'Day 3', 'A glowing body outline with seven labelled places'], ['The lost mornings', 'Day 4', 'Sam walks in a park on Saturday at 9 am'], ['Your first no', 'Day 5', 'Five friends at a restaurant table'], ['Ride the wave', 'Day 6', 'Sam surfs a wave at sunrise'], ['The last sip', 'Day 7', 'Sam at home, eyes closed'], ['Your script', 'Day 7', 'Sam and a friend by the sea']];
+const still1 = $('#still'), video = $('#video'), screen_ = $('#screen'), list = $('#films');
+list.innerHTML = FILMS.map(([n, d], i) => `<li><button type="button" aria-pressed="${!i}" data-i="${i}">${n}<span>${d}</span></button></li>`).join('');
+const pick = (i) => { if (!video.paused) return; screen_.classList.remove('playing'); still1.src = `img/film${i + 1}.webp`; still1.alt = FILMS[i][2]; list.querySelectorAll('button').forEach((b, j) => b.setAttribute('aria-pressed', i === j)); $('#play').hidden = i > 0; };
+list.addEventListener('pointerover', (e) => { const b = e.target.closest('button'); if (b && e.pointerType === 'mouse') pick(+b.dataset.i); });
+list.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { video.pause(); pick(+b.dataset.i); } });
+list.addEventListener('pointerleave', () => pick(0));
+$('#play').addEventListener('click', () => { screen_.classList.add('playing'); video.controls = true; video.play().catch(() => {}); });
+video.addEventListener('ended', () => { video.controls = false; screen_.classList.remove('playing'); });
+
+/* ---------- the year ---------- */
+const near = (el, fn) => { const o = new IntersectionObserver(([e]) => { if (e.isIntersecting) { o.disconnect(); fn(); } }, { rootMargin: '900px' }); o.observe(el); };
+const D = $('#drinks'), P = $('#price'), C = $('#cur'); let table;
+const RATE = { USD: 1, EUR: 1, GBP: 1, AED: 5, INR: 40 };
+function sums(first) {
+  const n = Math.round(D.value * 52.14), unit = P.value * RATE[C.value], money = (v) => new Intl.NumberFormat('en', { style: 'currency', currency: C.value, maximumFractionDigits: 0 }).format(v);
+  $('#dOut').textContent = D.value; $('#pOut').textContent = money(unit); $('#sum').textContent = money(Math.round(D.value * 52.14 * unit / 10) * 10);
+  $('#sumText').textContent = `and ${n.toLocaleString('en')} drinks in one year. Every glass here is one of them.`;
+  for (const r of [D, P]) r.style.setProperty('--v', ((r.value - r.min) / (r.max - r.min)) * 100 + '%');
+  $('#clear').textContent = 'Clear the table'; table?.set(n);
+}
+[D, P, C].forEach((e) => e.addEventListener('input', () => sums())); sums();
+$('#clear').addEventListener('click', () => { if ($('#clear').textContent === 'Put them back') return sums(); table?.clear(); $('#sumText').textContent = 'stays with you, every year you leave the table clear.'; $('#clear').textContent = 'Put them back'; });
+near($('#glasses'), async () => { try { table = await (await import('./js/skia.js')).year($('#glasses'), still); sums(); } catch (e) { console.warn(e); } });
+
+/* ---------- the wave ---------- */
+let start = 0, base = 0.22;
+const ROUND = 15, LABEL = ['Breathe in', 'Hold', 'Breathe out'], ez = (x) => x * x * (3 - 2 * x);
+const lift = (ms) => {
+  let goal = still ? 0.45 : 0.24 + 0.06 * Math.sin(ms / 1900);
+  if (start) { const s = ((ms - start) / 1000) % ROUND; goal = s < 5 ? 0.12 + 0.88 * ez(s / 5) : s < 10 ? 1 : 1 - 0.88 * ez((s - 10) / 5); }
+  return (base += (goal - base) * (still ? 1 : 0.06));
+};
+let timer;
+function stop(done) { start = 0; clearInterval(timer); $('#breathe').textContent = done ? 'Go again' : 'Start breathing'; $('#phase').textContent = done ? 'It passed.' : 'Ready?'; $('#round').textContent = done ? 'The next one passes too.' : 'Five rounds, 75 seconds'; }
+$('#breathe').addEventListener('click', () => {
+  if (start) return stop(false);
+  start = performance.now(); $('#breathe').textContent = 'Stop'; let was = '';
+  const step = () => { const s = (performance.now() - start) / 1000, r = Math.floor(s / ROUND); if (r > 4) return stop(true); const l = LABEL[Math.floor((s % ROUND) / 5)]; if (l !== was) { was = l; $('#phase').textContent = l; } $('#round').textContent = `Round ${r + 1} of 5, ${5 - Math.floor(s % 5)}`; };
+  step(); timer = setInterval(step, 200);
+});
+near($('#sea'), async () => { try { await (await import('./js/skia.js')).wave($('#sea'), { lift, still }); } catch (e) { console.warn(e); } });
+}
+</script>
+</body>
+</html>
