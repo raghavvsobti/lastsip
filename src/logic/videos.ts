@@ -30,6 +30,7 @@ export const VIDEO_KEYS: readonly VideoKey[] = [
 /** The only files in assets/videos. Keep in step with src/config/videos.ts (a test checks both). */
 export const BUNDLED_FILES: readonly string[] = [
   'Day1_The_trap.mp4',
+  'Day1_The_trap__nodrink.mp4',
   'Day2_What_alcohol_gives_you.mp4',
   'Day3_Inside_your_body.mp4',
   'Day4_The_lost_mornings.mp4',
@@ -45,7 +46,6 @@ export const BUNDLED_FILES: readonly string[] = [
 export const HOSTED_FILES: readonly string[] = [
   ...BUNDLED_FILES,
   'Day1_The_trap__withdrawal.mp4',
-  'Day1_The_trap__nodrink.mp4',
   'Day2_What_alcohol_gives_you__nodrink.mp4',
   'Day3_Inside_your_body__doctor.mp4',
   'Day3_Inside_your_body__stopnow.mp4',
@@ -138,7 +138,6 @@ function detailFor(input: SafetyInput | undefined, key: VideoKey): Detail {
  * - 7.3 no-drink taper: the default says "Right after this, you clear it"; a taper keeps a supply.
  */
 const NO_SAFE_FALLBACK = new Set<string>([
-  'Day1_The_trap__nodrink.mp4',
   'Day2_What_alcohol_gives_you__nodrink.mp4',
   'Day4_The_lost_mornings__withdrawal.mp4',
   'Day7_The_last_sip_no_drink__taper.mp4',

@@ -1,6 +1,6 @@
 # Lesson videos
 
-Version 3 has 34 video files (720 x 1280, H.264 CRF 30, mono AAC 64k, 2.5 to 5.1 MB each, about 126 MB in total). **Ten of them are bundled in the app** from `assets/videos/` (about 36 MB): the 8 default lesson videos, `Day5_Your_first_no.mp4` and `Sams_slip.mp4`. They play offline with no hosting. The other 24 files are variants that load from `EXPO_PUBLIC_VIDEO_BASE_URL`. Posters (`assets/posters/*.jpg`, one per lesson, 720 px wide) are bundled too.
+Version 4 has 34 video files (720 x 1280, H.264 CRF 33, mono AAC 56k, 4 to 11 MB each). The art, voice, music and sounds are new; scripts and scene times are the same as version 3. **Eleven of them are bundled in the app** from `assets/videos/` (about 76 MB): the 8 default lesson videos, `Day5_Your_first_no.mp4`, `Sams_slip.mp4` and `Day1_The_trap__nodrink.mp4`. They play offline with no hosting. The other 23 files are variants that load from `EXPO_PUBLIC_VIDEO_BASE_URL`. Posters (`assets/posters/*.jpg`, one per lesson, 720 px wide) are bundled too.
 
 ## Which file a user gets
 
@@ -15,25 +15,24 @@ Only `__withdrawal` files say "have your drink as normal", "keep your drinking a
 
 ## What plays without hosting (or when streaming fails)
 
-A file that is not bundled streams from `${EXPO_PUBLIC_VIDEO_BASE_URL}/<file>`. If no URL is set, the device is offline, or streaming errors or stalls for 15 seconds, the app plays the bundled default of the same lesson (Sam's variants play `Sams_slip.mp4`). Four variants have **no safe bundled stand-in** and show the poster, a short note and the full transcript instead of a video:
+A file that is not bundled streams from `${EXPO_PUBLIC_VIDEO_BASE_URL}/<file>`. If no URL is set, the device is offline, or streaming errors or stalls for 15 seconds, the app plays the bundled default of the same lesson (Sam's variants play `Sams_slip.mp4`). These variants have **no safe bundled stand-in** and show the poster, a short note and the full transcript instead of a video:
 
 | Hosted file | Why the default must not stand in |
 |---|---|
-| `Day1_The_trap__nodrink.mp4` | Default scene 3 says "Today, you keep drinking as normal". |
 | `Day2_What_alcohol_gives_you__nodrink.mp4` | Default scene 12 asks for a rating one hour after the first drink. |
 | `Day4_The_lost_mornings__withdrawal.mp4` | Default says "Tonight, clear it"; withdrawal users must not clear alcohol yet. |
 | `Day7_The_last_sip_no_drink__taper.mp4`, `__redo_taper`, `__baby_taper` | Default says "Right after this, you clear it"; a taper keeps a supply. |
 
-So **upload at least these six files** (they are on the list below as well) before a store release that has no video host: without them, baby-flag, already-stopped, 4.3 withdrawal and taper users get a transcript, not a video. Done always works. The rule lives in `NO_SAFE_FALLBACK` in `src/logic/videos.ts`, and a test checks every fallback against the approved copy.
+So **upload at least these five files** (they are on the list below as well) before a store release that has no video host: without them, baby-flag, already-stopped, 4.3 withdrawal and taper users get a transcript, not a video. Done always works. The rule lives in `NO_SAFE_FALLBACK` in `src/logic/videos.ts`, and a test checks every fallback against the approved copy.
 
 ## Files to upload to the host
 
-Upload all 34 files, names exactly as listed (the app never renames them). Bundled files are listed too: when a URL is set the app streams them and uses the bundled copy only as the offline fallback. At minimum, upload the 24 variants.
+Upload all 34 files, names exactly as listed (the app never renames them). Bundled files are listed too: when a URL is set the app streams them and uses the bundled copy only as the offline fallback. At minimum, upload the 23 variants.
 
 | Group | Files |
 |---|---|
-| Bundled (10) | `Day1_The_trap.mp4`, `Day2_What_alcohol_gives_you.mp4`, `Day3_Inside_your_body.mp4`, `Day4_The_lost_mornings.mp4`, `Day5_Your_first_no.mp4`, `Day6_Ride_the_wave.mp4`, `Day7_The_last_sip.mp4`, `Day7_The_last_sip_no_drink.mp4`, `Day7_Final_script.mp4`, `Sams_slip.mp4` |
-| Day 1 (2) | `Day1_The_trap__withdrawal.mp4`, `Day1_The_trap__nodrink.mp4` |
+| Bundled (11) | `Day1_The_trap.mp4`, `Day1_The_trap__nodrink.mp4`, `Day2_What_alcohol_gives_you.mp4`, `Day3_Inside_your_body.mp4`, `Day4_The_lost_mornings.mp4`, `Day5_Your_first_no.mp4`, `Day6_Ride_the_wave.mp4`, `Day7_The_last_sip.mp4`, `Day7_The_last_sip_no_drink.mp4`, `Day7_Final_script.mp4`, `Sams_slip.mp4` |
+| Day 1 (1) | `Day1_The_trap__withdrawal.mp4` |
 | Day 2 (1) | `Day2_What_alcohol_gives_you__nodrink.mp4` |
 | Day 3 (4) | `Day3_Inside_your_body__doctor.mp4`, `__stopnow`, `__pregnant_doctor`, `__pregnant_stopnow` (all `.mp4`) |
 | Day 4 (3) | `Day4_The_lost_mornings__withdrawal.mp4`, `__doctor`, `__stopnow` |
@@ -42,14 +41,14 @@ Upload all 34 files, names exactly as listed (the app never renames them). Bundl
 | Day 7 no-drink (5) | `Day7_The_last_sip_no_drink__redo.mp4`, `__baby`, `__taper`, `__redo_taper`, `__baby_taper` |
 | Sam (2) | `Sams_slip__day30.mp4`, `Sams_slip__heavy.mp4` |
 
-The source files are in the `videos_v3/720/` folder of the render. The full list is `HOSTED_FILES` in `src/logic/videos.ts`.
+The source files are in the `videos_v4/720/` folder of the render. The full list is `HOSTED_FILES` in `src/logic/videos.ts`.
 
 ## Updating the bundled videos
 
-Compress a new render the same way and replace the file in `assets/videos/` (new build or OTA update). Do not add more files to `assets/videos/` without updating `BUNDLED_FILES` (`src/logic/videos.ts`) and `BUNDLED` (`src/config/videos.ts`); a test fails if the folder and the list differ, or if the bundle passes 45 MB.
+Compress a new render the same way and replace the file in `assets/videos/` (new build or OTA update). Do not add more files to `assets/videos/` without updating `BUNDLED_FILES` (`src/logic/videos.ts`) and `BUNDLED` (`src/config/videos.ts`); a test fails if the folder and the list differ, or if the bundle passes 90 MB.
 
 ```bash
-ffmpeg -i in.mp4 -vf scale=720:1280 -c:v libx264 -preset veryfast -crf 30 -tune animation -pix_fmt yuv420p -c:a aac -b:a 64k -ac 1 -movflags +faststart assets/videos/Day1_The_trap.mp4
+ffmpeg -i in.mp4 -vf scale=720:1280 -c:v libx264 -preset slow -crf 33 -tune animation -pix_fmt yuv420p -c:a aac -b:a 56k -ac 1 -movflags +faststart assets/videos/Day1_The_trap.mp4
 ```
 
 Re-rendering a hosted video needs no app release: upload the new file under the same name. To rename a file, change `src/logic/videos.ts` and `src/config/videos.ts` and ship it (OTA is enough, see docs/OTA.md).

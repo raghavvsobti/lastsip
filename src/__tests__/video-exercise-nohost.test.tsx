@@ -3,7 +3,7 @@ import { useNetworkState } from 'expo-network';
 import { useVideoPlayer } from 'expo-video';
 
 import { VideoExercise } from '@/components/video-exercise';
-import { VIDEO_FILES } from '@/config/videos';
+import { BUNDLED, VIDEO_FILES } from '@/config/videos';
 import { pending } from '@/content/app-strings';
 import { emptyAnswers } from '@/logic/safety';
 
@@ -28,9 +28,15 @@ it('plays the bundled default for a 3.1 doctor variant', async () => {
   expect(useVideoPlayer).toHaveBeenLastCalledWith(VIDEO_FILES.body.bundled, expect.any(Function));
 });
 
-it('shows the transcript, not the default 1.1, to a pregnant user', async () => {
+it('plays the bundled no-drink cut of 1.1 to a pregnant user', async () => {
   const context = { input: { audit: audit([3, 1, 0]), answers: { ...emptyAnswers(), s7: ['pregnant' as const] } } };
   await render(<VideoExercise id="trap" context={context} vars={{}} onDone={jest.fn()} />);
+  expect(useVideoPlayer).toHaveBeenLastCalledWith(BUNDLED['Day1_The_trap__nodrink.mp4'], expect.any(Function));
+});
+
+it('shows the transcript, not the default 2.2, to a pregnant user', async () => {
+  const context = { input: { audit: audit([3, 1, 0]), answers: { ...emptyAnswers(), s7: ['pregnant' as const] } } };
+  await render(<VideoExercise id="gives" context={context} vars={{}} onDone={jest.fn()} />);
   expect(useVideoPlayer).not.toHaveBeenCalled();
   expect(screen.getByText(pending.video.notConfigured)).toBeTruthy();
   expect(screen.getByText('0:00')).toBeTruthy();

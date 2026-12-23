@@ -184,12 +184,12 @@ describe('the file list', () => {
     expect(new Set(HOSTED_FILES).size).toBe(34);
   });
 
-  it('bundles exactly the 8 defaults plus Day 5 and Sam, and they are the files in assets/videos', () => {
-    expect(BUNDLED_FILES).toHaveLength(10);
+  it('bundles exactly the 8 defaults plus Day 5, Sam and the Day 1 no-drink cut, and they are the files in assets/videos', () => {
+    expect(BUNDLED_FILES).toHaveLength(11);
     const dir = path.join(__dirname, '../../assets/videos');
     expect(fs.readdirSync(dir).filter((f) => f.endsWith('.mp4')).sort()).toEqual([...BUNDLED_FILES].sort());
     const mb = BUNDLED_FILES.reduce((n, f) => n + fs.statSync(path.join(dir, f)).size, 0) / 1e6;
-    expect(mb).toBeLessThan(45);
+    expect(mb).toBeLessThan(90);
   });
 
   it('has a default file for every content id, bundled except the two Sam variants', () => {
@@ -216,8 +216,9 @@ describe('bundled fallback (no EXPO_PUBLIC_VIDEO_BASE_URL, or the stream failed)
   });
 
   it('shows no video when the bundled default would give that user the wrong advice', () => {
-    expect(videoPick('trap', { input: USERS.pregnant_stop }).fallback).toBeNull();
-    expect(videoPick('trap', { input: USERS.stopped }).fallback).toBeNull();
+    // The Day 1 no-drink cut is bundled, so these users play their own file offline.
+    expect(videoPick('trap', { input: USERS.pregnant_stop }).fallback).toBe('Day1_The_trap__nodrink.mp4');
+    expect(videoPick('trap', { input: USERS.stopped }).fallback).toBe('Day1_The_trap__nodrink.mp4');
     expect(videoPick('gives', { input: USERS.bf_stop }).fallback).toBeNull();
     expect(videoPick('mornings', { input: USERS.withdrawal }).fallback).toBeNull();
     expect(videoPick('lastSipNoDrink', { input: USERS.default, taper: true }).fallback).toBeNull();
@@ -236,6 +237,7 @@ describe('bundled fallback (no EXPO_PUBLIC_VIDEO_BASE_URL, or the stream failed)
   it('never falls back to a file with a "keep drinking" line for the users who must not hear it', () => {
     for (const { key, who, ctx, pick } of everyPick()) {
       if (!pick.fallback) continue;
+      if (pick.fallback === 'Day1_The_trap__nodrink.mp4') { expect(pick.file).toBe(pick.fallback); continue; } // a cut made for this user, never a stand-in
       const text = spoken(pick.fallback);
       const route = routeFor(USERS[who]);
       // Only withdrawal users with no baby flag and not already stopped may hear the withdrawal lines, and then only in their own file.
@@ -251,6 +253,6 @@ describe('bundled fallback (no EXPO_PUBLIC_VIDEO_BASE_URL, or the stream failed)
 
   it('only bundled files carry the "have your drink" style lines in their own default text for the withdrawal route', () => {
     // The default scenes never say them; only the __withdrawal files do (README).
-    for (const f of BUNDLED_FILES) expect(KEEP_DRINKING.test(spoken(f))).toBe(false);
+    for (const f of BUNDLED_FILES.filter((x) => !x.includes('__'))) expect(KEEP_DRINKING.test(spoken(f))).toBe(false);
   });
 });

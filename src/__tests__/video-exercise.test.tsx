@@ -91,9 +91,9 @@ describe('variant files', () => {
     expect(useVideoPlayer).toHaveBeenLastCalledWith(VIDEO_FILES.firstNo.bundled, expect.any(Function));
   });
 
-  it('shows the transcript and no player when a pregnant user has no safe bundled 1.1 and the stream fails', async () => {
-    await render(<VideoExercise id="trap" context={pregnant} vars={{}} onDone={jest.fn()} />);
-    expect(useVideoPlayer).toHaveBeenLastCalledWith('https://cdn.example.org/Day1_The_trap__nodrink.mp4', expect.any(Function));
+  it('shows the transcript and no player when a pregnant user has no safe bundled 2.2 and the stream fails', async () => {
+    await render(<VideoExercise id="gives" context={pregnant} vars={{}} onDone={jest.fn()} />);
+    expect(useVideoPlayer).toHaveBeenLastCalledWith('https://cdn.example.org/Day2_What_alcohol_gives_you__nodrink.mp4', expect.any(Function));
     await act(() => listeners.get('statusChange')!({ status: 'error' }));
     expect(screen.getByText(pending.video.offlineTitle)).toBeTruthy();
     expect(screen.getByText('0:00')).toBeTruthy();

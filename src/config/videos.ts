@@ -1,6 +1,6 @@
 /**
- * Lesson videos (720x1280). Ten files are bundled in the app (assets/videos, about 36 MB), so
- * the default of every lesson and Sam's slip play offline. The other 24 variants load from
+ * Lesson videos (720x1280). Eleven files are bundled in the app (assets/videos, about 80 MB): the
+ * default of every lesson, Sam's slip and the Day 1 no-drink cut. The other 23 variants load from
  * EXPO_PUBLIC_VIDEO_BASE_URL; without it a variant uses a safe bundled file (src/logic/videos.ts,
  * docs/VIDEOS.md). Posters (one per lesson) are bundled for thumbnails.
  */
@@ -12,6 +12,7 @@ import { env } from './env';
 /** Bundled files by name. Metro needs literal require() paths, so every bundled file is listed here. */
 export const BUNDLED: Record<string, number> = {
   'Day1_The_trap.mp4': require('@/assets/videos/Day1_The_trap.mp4'),
+  'Day1_The_trap__nodrink.mp4': require('@/assets/videos/Day1_The_trap__nodrink.mp4'),
   'Day2_What_alcohol_gives_you.mp4': require('@/assets/videos/Day2_What_alcohol_gives_you.mp4'),
   'Day3_Inside_your_body.mp4': require('@/assets/videos/Day3_Inside_your_body.mp4'),
   'Day4_The_lost_mornings.mp4': require('@/assets/videos/Day4_The_lost_mornings.mp4'),
