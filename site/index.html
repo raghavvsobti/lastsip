@@ -272,19 +272,18 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.18)}
 @media(max-width:860px){.end .hd{grid-template-columns:minmax(0,1fr)}.foot p{width:100%}}
 </style>
 <section class="end" id="get">
-  <div class="wrap hd"><h2>Start with three minutes tonight.</h2><div><p class="lead" id="status">The Android app is in testing now. Before it opens to everyone, a doctor reviews every line of health advice in it.</p><div class="acts"><a class="btn" id="cta" href="#film">Watch the Day 1 film</a></div></div></div>
+  <div class="wrap hd"><h2>Start with three minutes tonight.</h2><div><p class="lead" id="status">The Android app is in testing now. Before it opens to everyone, a doctor reviews every line of health advice in it.</p><div class="acts"><a class="btn" id="cta" data-download="android" href="#film">Watch the Day 1 film</a></div></div></div>
   <div class="sunset" aria-hidden="true"><i></i><b>LastSip</b></div>
 </section>
 <footer class="foot"><div class="wrap"><p>Built by Raghav Sobti</p><a href="https://swipewipe-landing.vercel.app">SwipeWipe</a><a href="https://lokin-site.vercel.app">Betterish</a><a href="#main">Back to the top</a></div></footer>
 
 <script type="module">
 {
-/* When the app is public, put its link here. The last button turns into a download button. */
-const DOWNLOAD_URL = '';
+/* download.js finds the newest public release and sets the address. Then the last button turns into a download button. */
 
 const $ = (s) => document.querySelector(s), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (x) => Math.min(1, Math.max(0, x));
-if (DOWNLOAD_URL) { $('#cta').href = DOWNLOAD_URL; $('#cta').textContent = 'Download for Android'; $('#status').textContent = 'The Android app is ready.'; }
+document.addEventListener('app-download', () => { $('#cta').textContent = 'Download for Android'; $('#status').textContent = 'The Android app is ready.'; });
 
 /* ---------- story: ground colour, ink, rope ---------- */
 const story = $('#story'), steps = [...document.querySelectorAll('.step')], nav = $('#nav');
@@ -369,5 +368,6 @@ $('#breathe').addEventListener('click', () => {
 near($('#sea'), async () => { try { await (await import('./js/skia.js')).wave($('#sea'), { lift, still }); } catch (e) { console.warn(e); } });
 }
 </script>
+<script defer src="download.js"></script>
 </body>
 </html>

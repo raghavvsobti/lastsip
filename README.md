@@ -14,7 +14,7 @@ v1 is offline-first. Users sign in with Google. The app works fully offline and 
 
 ## Marketing site
 
-`site/` is a static page with no build step. On Vercel, import this repo and set Root Directory to `site`. three.js draws the rope (`site/js/rope.js`), CanvasKit (Skia) draws the wave and the glasses (`site/js/skia.js`). Put the download link in `DOWNLOAD_URL` near the end of `site/index.html` when the app is public. The Day 1 film there is the no-drink cut, because anyone sees it before the safety check.
+`site/` is a static page with no build step. On Vercel, import this repo and set Root Directory to `site`. three.js draws the rope (`site/js/rope.js`), CanvasKit (Skia) draws the wave and the glasses (`site/js/skia.js`). The download button turns on by itself when the repo has a `v*` release with an APK. Set a store link in `site/download.js` instead if you need one. The Day 1 film there is the no-drink cut, because anyone sees it before the safety check.
 
 ## Getting started
 
