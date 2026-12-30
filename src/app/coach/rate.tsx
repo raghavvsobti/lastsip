@@ -2,11 +2,13 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { Button } from '@/components/button';
+import { CoachUnavailable } from '@/components/coach-unavailable';
 import { Field, Reply } from '@/components/controls';
 import { Icon } from '@/components/icon';
 import { Screen, TopBar } from '@/components/screen';
 import { Title } from '@/components/text';
 import { support } from '@/content';
+import { env } from '@/config/env';
 import { pending } from '@/content/app-strings';
 import { fill } from '@/logic/copy';
 import { coachService } from '@/services/coach';
@@ -14,6 +16,10 @@ import { spacing, useColors, useTypography } from '@/theme';
 
 /** After a chat or call: 1 to 5 stars. */
 export default function RateChat() {
+  return env.playBuild ? <CoachUnavailable /> : <RateChatStub />;
+}
+
+function RateChatStub() {
   const { radius } = useTypography();
   const R = support.coach.rate;
   const c = useColors();

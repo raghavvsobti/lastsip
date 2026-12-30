@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Button } from '@/components/button';
+import { CoachUnavailable } from '@/components/coach-unavailable';
 import { Card } from '@/components/card';
 import { Choice, Reply } from '@/components/controls';
 import { Screen, TopBar } from '@/components/screen';
@@ -17,6 +18,10 @@ const SLOTS = [9 * 60, 11 * 60 + 30, 17 * 60, 18 * 60 + 30, 20 * 60, 21 * 60];
 
 /** Book a call: 15 or 30 minutes, a day in the next 5 days, a time slot. Stored locally (stub). */
 export default function BookCall() {
+  return env.playBuild ? <CoachUnavailable /> : <BookCallStub />;
+}
+
+function BookCallStub() {
   const B = support.coach.book;
   const [len, setLen] = useState(0);
   const [dayIdx, setDayIdx] = useState(0);

@@ -6,8 +6,46 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
  * OTA updates (expo-updates) are configured but stay OFF until an EAS project
  * ID is provided through the EAS_PROJECT_ID environment variable. See docs/OTA.md.
  */
-const EAS_PROJECT_ID = process.env.EAS_PROJECT_ID?.trim() || undefined;
-const UPDATES_ENABLED = Boolean(EAS_PROJECT_ID);
+/** Public publishable keys and legacy JWTs with exactly the anon role are safe to embed.
+ * This is classification only; authorization still depends on the provider and RLS.
+ */
+function isPublicSupabaseKey(key: string): boolean {
+  if (/^sb_publishable_[A-Za-z0-9_-]+$/.test(key)) return true;
+  const parts = key.split('.');
+  if (parts.length !== 3 || !parts.every((part) => /^[A-Za-z0-9_-]+$/.test(part))) return false;
+  try {
+    const payload: unknown = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
+    return typeof payload === 'object' && payload !== null && 'role' in payload && payload.role === 'anon';
+  } catch {
+    return false;
+  }
+}
+
+// Expo evaluates this file in Node. Pass the environment explicitly so it is evaluated per build,
+// rather than relying on Expo's public-variable inlining or cached module evaluation.
+export function validatePlayEnvironment(buildEnv: NodeJS.ProcessEnv) {
+  if (buildEnv.EXPO_PUBLIC_PLAY_BUILD !== 'true') return;
+  if (buildEnv.EXPO_PUBLIC_DEV_TOOLS !== 'false' || (buildEnv.EXPO_PUBLIC_SMOKE_SEED && buildEnv.EXPO_PUBLIC_SMOKE_SEED !== '0')) {
+    throw new Error('Play builds require developer shortcuts and smoke seeding to be disabled.');
+  }
+  if (!/^https:\/\/[^\s]+$/i.test(buildEnv.EXPO_PUBLIC_PRIVACY_URL?.trim() ?? '')) {
+    throw new Error('Play builds require an HTTPS public privacy policy URL.');
+  }
+  const authSettings = [buildEnv.EXPO_PUBLIC_SUPABASE_URL, buildEnv.EXPO_PUBLIC_SUPABASE_ANON_KEY, buildEnv.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID];
+  if (!authSettings.every((value) => Boolean(value?.trim()))) {
+    throw new Error('Configure the complete Google sign-in/Supabase settings for this Play build.');
+  }
+  try {
+    const url = new URL(buildEnv.EXPO_PUBLIC_SUPABASE_URL!.trim());
+    if (url.protocol !== 'https:' || !url.hostname || url.username || url.password) throw new Error('unsafe URL');
+  } catch {
+    throw new Error('Play cloud sync requires an HTTPS Supabase URL without credentials.');
+  }
+  if (!isPublicSupabaseKey(buildEnv.EXPO_PUBLIC_SUPABASE_ANON_KEY!.trim())) {
+    throw new Error('Play cloud sync accepts only a Supabase publishable key or legacy anon JWT, never a privileged key.');
+  }
+}
+
 
 /**
  * Google sign-in on iPhone needs the reversed iOS client ID as a URL scheme
@@ -23,7 +61,13 @@ const BRAND = {
   ink: '#0B1D1E',
 };
 
-export default ({ config }: ConfigContext): ExpoConfig => ({
+export default ({ config }: ConfigContext): ExpoConfig => {
+  const buildEnv = process.env;
+  validatePlayEnvironment(buildEnv);
+  const EAS_PROJECT_ID = buildEnv.EAS_PROJECT_ID?.trim() || undefined;
+  const PLAY_BUILD = buildEnv.EXPO_PUBLIC_PLAY_BUILD === 'true';
+  const UPDATES_ENABLED = !PLAY_BUILD && Boolean(EAS_PROJECT_ID);
+  return ({
   ...config,
   name: 'LastSip',
   slug: 'lastsip',
@@ -103,7 +147,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-secure-store',
     ['@react-native-google-signin/google-signin', { iosUrlScheme: GOOGLE_IOS_URL_SCHEME }],
     '@react-native-community/datetimepicker',
-    './plugins/with-android-release',
+    // EAS handles upload-key signing for the dedicated Play profile. Keep local APK signing unchanged.
+    ...(PLAY_BUILD ? [] : ['./plugins/with-android-release']),
   ],
   experiments: {
     typedRoutes: true,
@@ -112,4 +157,5 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   extra: {
     ...(EAS_PROJECT_ID ? { eas: { projectId: EAS_PROJECT_ID } } : {}),
   },
-});
+  });
+};
