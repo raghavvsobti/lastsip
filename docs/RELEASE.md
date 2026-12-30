@@ -64,10 +64,9 @@ The file name shows the version, commit, ABIs and which key signed it, e.g. `las
 
 ## 2. Android: Play Console
 
-The Play Store needs an **Android App Bundle (AAB)**, not an APK. Read [Google Play release preflight](GOOGLE_PLAY.md) first. The dedicated EAS Play profile is the supported store path; local output without verified release credentials is not upload-ready. Two ways to make one:
+The Play Store needs an **Android App Bundle (AAB)**, not an APK. Read [Google Play release preflight](GOOGLE_PLAY.md) first. The dedicated EAS Play profile is the supported store path; use local Gradle builds only for testing until their release configuration and signing are independently verified.
 
 - EAS (recommended): `npx eas-cli@latest build --platform android --profile play` builds a signed AAB in the cloud. On the first run choose "Upload keystore" in `eas credentials` and give it the same `lastsip-upload.jks`, so EAS and GitHub sign with the same key.
-- Local: `npx expo prebuild --platform android`, then `cd android && ./gradlew bundleRelease` with the four `LASTSIP_UPLOAD_*` variables set. The AAB is in `android/app/build/outputs/bundle/release/`.
 
 **Owner steps in Play Console** (play.google.com/console):
 
@@ -79,7 +78,7 @@ The Play Store needs an **Android App Bundle (AAB)**, not an APK. Read [Google P
 6. Testing > Internal testing > Create release > upload the AAB > add testers > roll out.
 7. Promote to closed, open and production tracks when ready.
 
-Optional automation: create a Google Cloud service account with Play Console access, download its JSON key (never commit it), and run `npx eas-cli@latest submit --platform android --profile production`. `eas.json` already submits to the `internal` track.
+Submit manually only after the owner approves the verified AAB and completes the Console gates in docs/GOOGLE_PLAY.md. Do not use auto-submit during preparation.
 
 ## 3. iOS with EAS
 
