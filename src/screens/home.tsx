@@ -387,6 +387,7 @@ function AfterHome({ now }: { now: number }) {
         </PressableScale>
       ) : null}
 
+      {!env.playBuild ? <>
       <Card style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg }}>
         <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: c.winSoft, alignItems: 'center', justifyContent: 'center' }}>
           <Txt variant="heading" style={{ color: c.onWinSoft }}>
@@ -411,6 +412,7 @@ function AfterHome({ now }: { now: number }) {
       <Txt variant="caption" tone="muted" style={{ paddingHorizontal: spacing.xs }}>
         {support.coach.card.smallPrint}
       </Txt>
+      </> : null}
     </>
   );
 }
