@@ -52,6 +52,22 @@
       "env": {
         "EXPO_PUBLIC_DEV_TOOLS": "false"
       }
+    },
+    "play": {
+      "extends": "base",
+      "autoIncrement": true,
+      "channel": "play",
+      "distribution": "store",
+      "credentialsSource": "remote",
+      "environment": "production",
+      "android": {
+        "buildType": "app-bundle"
+      },
+      "env": {
+        "EXPO_PUBLIC_PLAY_BUILD": "true",
+        "EXPO_PUBLIC_DEV_TOOLS": "false",
+        "EXPO_PUBLIC_SMOKE_SEED": "0"
+      }
     }
   },
   "submit": {
