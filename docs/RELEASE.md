@@ -64,9 +64,9 @@ The file name shows the version, commit, ABIs and which key signed it, e.g. `las
 
 ## 2. Android: Play Console
 
-The Play Store needs an **Android App Bundle (AAB)**, not an APK. Two ways to make one:
+The Play Store needs an **Android App Bundle (AAB)**, not an APK. Read [Google Play release preflight](GOOGLE_PLAY.md) first. The dedicated EAS Play profile is the supported store path; local output without verified release credentials is not upload-ready. Two ways to make one:
 
-- EAS (recommended): `npx eas-cli@latest build --platform android --profile production` builds a signed AAB in the cloud. On the first run choose "Upload keystore" in `eas credentials` and give it the same `lastsip-upload.jks`, so EAS and GitHub sign with the same key.
+- EAS (recommended): `npx eas-cli@latest build --platform android --profile play` builds a signed AAB in the cloud. On the first run choose "Upload keystore" in `eas credentials` and give it the same `lastsip-upload.jks`, so EAS and GitHub sign with the same key.
 - Local: `npx expo prebuild --platform android`, then `cd android && ./gradlew bundleRelease` with the four `LASTSIP_UPLOAD_*` variables set. The AAB is in `android/app/build/outputs/bundle/release/`.
 
 **Owner steps in Play Console** (play.google.com/console):
@@ -74,7 +74,7 @@ The Play Store needs an **Android App Bundle (AAB)**, not an APK. Two ways to ma
 1. Create a developer account (one-time fee) and verify your identity.
 2. Create app: name "LastSip", default language, App, Free.
 3. App integrity > App signing: keep **Play App Signing** on. Your `lastsip-upload.jks` becomes the *upload* key.
-4. Fill in the store listing, content rating, target audience (18+ only), and the **Data safety** form. LastSip stores health-related answers on the device only and collects no analytics; describe it that way and link the privacy policy.
+4. Fill in the store listing, content rating, target audience (18+ only), and the **Data safety** form. See docs/GOOGLE_PLAY.md; declarations must match the exact build and cloud sync includes health answers when enabled. Link the reviewed privacy policy.
 5. Health apps: complete the Health apps declaration (Policy > App content). The app gives health information and is not a medical device; keep "LastSip does not replace a doctor" visible.
 6. Testing > Internal testing > Create release > upload the AAB > add testers > roll out.
 7. Promote to closed, open and production tracks when ready.
