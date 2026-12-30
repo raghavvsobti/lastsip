@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Keyboard, Linking, Pressable, View } from 'react-native';
 
 import { Button } from '@/components/button';
+import { env } from '@/config/env';
 import { Card } from '@/components/card';
 import { Choice, Chips, Field, Reply, Tick } from '@/components/controls';
 import { Checklist } from '@/components/exercise-controls';
@@ -404,7 +405,7 @@ export default function Slip() {
               </Txt>
             </>
           )}
-          <Button title={H.buttons.coach} icon="message" variant="secondary" onPress={() => { setReply(H.replyCoach); router.push('/coach'); }} />
+          <Button title={H.buttons.coach} icon="message" variant="secondary" onPress={() => { if (!env.playBuild) setReply(H.replyCoach); router.push('/coach'); }} />
           <Button title={H.buttons.ok} variant="ghost" onPress={() => setReply(H.replyOk)} />
         </View>
       )}
