@@ -27,7 +27,7 @@ describe('Google Play Android configuration', () => {
       EXPO_PUBLIC_SMOKE_SEED: '0',
       EXPO_PUBLIC_PRIVACY_URL: 'https://example.invalid/privacy',
       EXPO_PUBLIC_SUPABASE_URL: 'https://example.invalid',
-      EXPO_PUBLIC_SUPABASE_ANON_KEY: 'synthetic-anon',
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: 'sb_publishable_synthetic',
       EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: 'synthetic-client',
       EAS_PROJECT_ID: 'synthetic-project',
     });
@@ -68,6 +68,14 @@ describe('Google Play Android configuration', () => {
       expect(() => validatePlayEnvironment(missingPrivacy)).toThrow(/privacy/i);
       expect(() => validatePlayEnvironment(missingClient)).toThrow(/sign-in/i);
       expect(() => validatePlayEnvironment(process.env)).not.toThrow();
+      const validEnv = { ...process.env };
+      expect(() => validatePlayEnvironment({ ...validEnv, EXPO_PUBLIC_SUPABASE_URL: 'http://example.invalid' })).toThrow(/HTTPS/i);
+      expect(() => validatePlayEnvironment({ ...validEnv, EXPO_PUBLIC_SUPABASE_URL: 'https://name:password@example.invalid' })).toThrow(/credentials/i);
+      const jwt = (role: string) => `a.${Buffer.from(JSON.stringify({ role })).toString('base64url')}.b`;
+      expect(() => validatePlayEnvironment({ ...validEnv, EXPO_PUBLIC_SUPABASE_ANON_KEY: jwt('anon') })).not.toThrow();
+      for (const key of [jwt('service_role'), 'sb_secret_synthetic', 'invalid', 'a.failure.b']) {
+        expect(() => validatePlayEnvironment({ ...validEnv, EXPO_PUBLIC_SUPABASE_ANON_KEY: key })).toThrow(/privileged/i);
+      }
     });
   });
 
