@@ -5017,3 +5017,12 @@ For the medical advisor. Every line below appears with a source tag. Each needs 
 61. About 1 in 3 people who stopped drinking or using drugs had drinking dreams (M7) [Kelly and Greene 2018] `[advisor]`.
 62. Helping others in recovery is linked with staying stopped longer (M10) [Pagano 2004] `[advisor]`.
 63. Two weeks: liver test numbers often start to get better (timeline 2-week card) [NHS] `[advisor]`.
+
+
+## Play release-only service availability (owner review before launch)
+
+Coach support
+
+Live coach chat and call booking are not available in this version. No message is sent and no call is scheduled. If you need urgent help, contact local emergency services.
+
+Urgent help
