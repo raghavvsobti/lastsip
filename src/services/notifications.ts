@@ -125,7 +125,7 @@ function planAll(s: AppState, now: number) {
     bestStreakDays: s.bestStreakDays,
     doctorRemindLaterAt: s.doctor.remindLaterAt,
     recentStopUntil: s.alreadyStopped && s.stopDate ? dateStart(addDays(s.stopDate, 8)) - 1 : undefined,
-    coachCallAt: s.coach.booking?.at,
+    coachCallAt: env.playBuild ? undefined : s.coach.booking?.at,
     healthRemindAt: s.health?.remindBookAt,
     moneyFor: (d) => formatMoney(moneySaved(dpw, cost, s.bankedFreeDays + d), region.currency, region.locale),
     usualDrinkingTimeLabel: s.numbers?.drinkingTime,
