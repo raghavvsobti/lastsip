@@ -6,19 +6,17 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
  * OTA updates (expo-updates) are configured but stay OFF until an EAS project
  * ID is provided through the EAS_PROJECT_ID environment variable. See docs/OTA.md.
  */
-const EAS_PROJECT_ID = process.env.EAS_PROJECT_ID?.trim() || undefined;
-const PLAY_BUILD = process.env.EXPO_PUBLIC_PLAY_BUILD === 'true';
-const UPDATES_ENABLED = !PLAY_BUILD && Boolean(EAS_PROJECT_ID);
-
-// Play releases must not rely on test bypasses or missing public privacy information.
-if (PLAY_BUILD) {
-  if (process.env.EXPO_PUBLIC_DEV_TOOLS !== 'false' || (process.env.EXPO_PUBLIC_SMOKE_SEED && process.env.EXPO_PUBLIC_SMOKE_SEED !== '0')) {
+// Expo evaluates this file in Node. Pass the environment explicitly so it is evaluated per build,
+// rather than relying on Expo's public-variable inlining or cached module evaluation.
+export function validatePlayEnvironment(buildEnv: NodeJS.ProcessEnv) {
+  if (buildEnv.EXPO_PUBLIC_PLAY_BUILD !== 'true') return;
+  if (buildEnv.EXPO_PUBLIC_DEV_TOOLS !== 'false' || (buildEnv.EXPO_PUBLIC_SMOKE_SEED && buildEnv.EXPO_PUBLIC_SMOKE_SEED !== '0')) {
     throw new Error('Play builds require developer shortcuts and smoke seeding to be disabled.');
   }
-  if (!/^https:\/\/[^\s]+$/i.test(process.env.EXPO_PUBLIC_PRIVACY_URL?.trim() ?? '')) {
+  if (!/^https:\/\/[^\s]+$/i.test(buildEnv.EXPO_PUBLIC_PRIVACY_URL?.trim() ?? '')) {
     throw new Error('Play builds require an HTTPS public privacy policy URL.');
   }
-  const authSettings = [process.env.EXPO_PUBLIC_SUPABASE_URL, process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY, process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID];
+  const authSettings = [buildEnv.EXPO_PUBLIC_SUPABASE_URL, buildEnv.EXPO_PUBLIC_SUPABASE_ANON_KEY, buildEnv.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID];
   const configured = authSettings.map((value) => Boolean(value?.trim()));
   if (!configured.every(Boolean)) {
     throw new Error('Configure the complete Google sign-in/Supabase settings for this Play build.');
@@ -40,7 +38,13 @@ const BRAND = {
   ink: '#0B1D1E',
 };
 
-export default ({ config }: ConfigContext): ExpoConfig => ({
+export default ({ config }: ConfigContext): ExpoConfig => {
+  const buildEnv = process.env;
+  validatePlayEnvironment(buildEnv);
+  const EAS_PROJECT_ID = buildEnv.EAS_PROJECT_ID?.trim() || undefined;
+  const PLAY_BUILD = buildEnv.EXPO_PUBLIC_PLAY_BUILD === 'true';
+  const UPDATES_ENABLED = !PLAY_BUILD && Boolean(EAS_PROJECT_ID);
+  return ({
   ...config,
   name: 'LastSip',
   slug: 'lastsip',
@@ -130,4 +134,5 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   extra: {
     ...(EAS_PROJECT_ID ? { eas: { projectId: EAS_PROJECT_ID } } : {}),
   },
-});
+  });
+};
