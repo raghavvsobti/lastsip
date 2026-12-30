@@ -58,11 +58,17 @@ describe('Google Play Android configuration', () => {
 
   it('requires an HTTPS privacy policy and rejects partially configured auth', () => {
     playSettings();
-    delete process.env.EXPO_PUBLIC_PRIVACY_URL;
-    expect(appConfig).toThrow(/privacy/i);
-    process.env.EXPO_PUBLIC_PRIVACY_URL = 'https://example.invalid/privacy';
-    delete process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
-    expect(appConfig).toThrow(/sign-in/i);
+    // Exercise the exact shared Node validation with explicit inputs. Expo's Babel
+    // public-env transform may inline direct property expressions in Jest.
+    const missingPrivacy = { ...process.env, EXPO_PUBLIC_PRIVACY_URL: undefined };
+    const missingClient = { ...process.env, EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: undefined };
+    jest.isolateModules(() => {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const { validatePlayEnvironment } = require('../../app.config');
+      expect(() => validatePlayEnvironment(missingPrivacy)).toThrow(/privacy/i);
+      expect(() => validatePlayEnvironment(missingClient)).toThrow(/sign-in/i);
+      expect(() => validatePlayEnvironment(process.env)).not.toThrow();
+    });
   });
 
   it('does not let a conflicting environment enable the developer panel in a Play JS bundle', () => {
