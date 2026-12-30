@@ -7,7 +7,24 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
  * ID is provided through the EAS_PROJECT_ID environment variable. See docs/OTA.md.
  */
 const EAS_PROJECT_ID = process.env.EAS_PROJECT_ID?.trim() || undefined;
-const UPDATES_ENABLED = Boolean(EAS_PROJECT_ID);
+const PLAY_BUILD = process.env.EXPO_PUBLIC_PLAY_BUILD === 'true';
+const UPDATES_ENABLED = !PLAY_BUILD && Boolean(EAS_PROJECT_ID);
+
+// Play releases must not rely on test bypasses or missing public privacy information.
+if (PLAY_BUILD) {
+  if (process.env.EXPO_PUBLIC_DEV_TOOLS !== 'false' || (process.env.EXPO_PUBLIC_SMOKE_SEED && process.env.EXPO_PUBLIC_SMOKE_SEED !== '0')) {
+    throw new Error('Play builds require developer shortcuts and smoke seeding to be disabled.');
+  }
+  if (!/^https:\/\/[^\s]+$/i.test(process.env.EXPO_PUBLIC_PRIVACY_URL?.trim() ?? '')) {
+    throw new Error('Play builds require an HTTPS public privacy policy URL.');
+  }
+  const authSettings = [process.env.EXPO_PUBLIC_SUPABASE_URL, process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY, process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID];
+  const configured = authSettings.map((value) => Boolean(value?.trim()));
+  if (!configured.every(Boolean)) {
+    throw new Error('Configure the complete Google sign-in/Supabase settings for this Play build.');
+  }
+}
+
 
 /**
  * Google sign-in on iPhone needs the reversed iOS client ID as a URL scheme
@@ -103,7 +120,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-secure-store',
     ['@react-native-google-signin/google-signin', { iosUrlScheme: GOOGLE_IOS_URL_SCHEME }],
     '@react-native-community/datetimepicker',
-    './plugins/with-android-release',
+    // EAS handles upload-key signing for the dedicated Play profile. Keep local APK signing unchanged.
+    ...(PLAY_BUILD ? [] : ['./plugins/with-android-release']),
   ],
   experiments: {
     typedRoutes: true,
