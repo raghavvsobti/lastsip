@@ -4,6 +4,7 @@ import { FlatList, KeyboardAvoidingView, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
+import { CoachUnavailable } from '@/components/coach-unavailable';
 import { Field } from '@/components/controls';
 import { Icon } from '@/components/icon';
 import { TopBar } from '@/components/screen';
@@ -19,6 +20,10 @@ import { spacing, useColors, useTypography } from '@/theme';
 
 /** Coach chat. Messages stay on the device until a coach backend is connected (see services/coach.ts). */
 export default function CoachChat() {
+  return env.playBuild ? <CoachUnavailable /> : <CoachChatStub />;
+}
+
+function CoachChatStub() {
   const { radius } = useTypography();
   const c = useColors();
   const insets = useSafeAreaInsets();
