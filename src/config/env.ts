@@ -4,6 +4,7 @@ import { devToolsEnabled } from '@/logic/dev-unlock';
 const trim = (v: string | undefined) => (v ?? '').trim();
 
 export const env = {
+  playBuild: process.env.EXPO_PUBLIC_PLAY_BUILD === 'true',
   videoBaseUrl: trim(process.env.EXPO_PUBLIC_VIDEO_BASE_URL).replace(/\/+$/, ''),
   whatsappInviteUrl: trim(process.env.EXPO_PUBLIC_WHATSAPP_INVITE_URL),
   coachName: trim(process.env.EXPO_PUBLIC_COACH_NAME) || 'Maya',
