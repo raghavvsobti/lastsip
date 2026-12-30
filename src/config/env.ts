@@ -16,8 +16,8 @@ export const env = {
   googleWebClientId: trim(process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID),
   googleIosClientId: trim(process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID),
   /** Developer shortcuts (5-tap day unlock, developer panel). Must be false in store builds. */
-  devTools: devToolsEnabled(process.env.EXPO_PUBLIC_DEV_TOOLS),
+  devTools: process.env.EXPO_PUBLIC_PLAY_BUILD !== 'true' && devToolsEnabled(process.env.EXPO_PUBLIC_DEV_TOOLS),
   /** Emulator smoke test build (never set in builds for people). Skips sign-in. */
-  smokeSeed: process.env.EXPO_PUBLIC_SMOKE_SEED === '1',
+  smokeSeed: process.env.EXPO_PUBLIC_PLAY_BUILD !== 'true' && process.env.EXPO_PUBLIC_SMOKE_SEED === '1',
   defaultEmergencyNumber: trim(process.env.EXPO_PUBLIC_DEFAULT_EMERGENCY_NUMBER) || '998',
 };
